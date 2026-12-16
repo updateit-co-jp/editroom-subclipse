@@ -53,6 +53,37 @@ public class ProjectPropertiesTest {
     list = p.getLinkList("Issue: 1,2");
     check(Arrays.equals(list.getTexts(), new String[] {"1", "2"}), "IDs without a URL");
     check(list.getUrls().length == 0 && list.getLinkRanges().length == 0, "No target, no link");
+    p.setLogregex("Issue: [0-9, ]+\n\\d+");
+    p.setUrl(URL + "%BUGID%");
+    expect(p, "📚 修正\nIssue: 12,34,56\nunrelated 77", "12", "34", "56");
+    expect(p, "Issue: 456, 789\nIssue: 456, 987\nother text", "456", "789", "456", "987");
+    p.setLogregex("Issue: [0-9, ]+\r\n(\\d+)");
+    expect(p, "Issue: 1, 2", "1", "2");
+    p.setLogregex("Issue: [#0-9, ]+\n#(\\d+)");
+    expect(p, "Issue: #12, #34", "12", "34");
+    p.setLogregex("Issue: (\\d+)(?:,(\\d+))?");
+    expect(p, "Issue: 12 and Issue: 34,56", "12", "34", "56");
+    p.setLogregex("Issue: (\\d*)");
+    expect(p, "Issue: \nIssue: 34", "34");
+    p.setLogregex("Issue: \\d+");
+    expect(p, "Issue: 77");
+    p.setLogregex("Issue: (\\d+)");
+    String mixed = "Issue: 12\nhttps://example.invalid/doc";
+    check(p.getLinkList(mixed).getUrls().length == 2, "History preserves both URLs");
+    check(Arrays.equals(p.getIssueLinks(mixed).getUrls(), new String[] {URL + "12"}), "Bug URL");
+    check(p.getIssueLinks("https://example.invalid/doc").getTexts().length == 0, "Plain URL");
+    p.setUrl(null);
+    check(p.getIssueLinks(mixed).getTexts().length == 1, "Issue without a configured URL");
+    check(p.getIssueLinks(mixed).getUrls().length == 0, "No issue URL configured");
+    p.setUrl(URL + "%BUGID%");
+    for (String invalid : new String[] {"[", "\n", "Issue: (\\d+)\n("}) {
+      p.setLogregex(invalid);
+      check(p.getIssueLinks(mixed).getTexts().length == 0, "Malformed rule");
+      check(p.getLinkList(mixed).getUrls().length == 1, "Plain URL with malformed rule");
+    }
+    p.setLogregex(null);
+    expect(p, "Issue: 1, 2", "1", "2");
+    check(p.getLinkList(null).getTexts().length == 0, "Absent message");
     System.out.println("ProjectPropertiesTest: " + checks + " checks passed");
   }
 }
