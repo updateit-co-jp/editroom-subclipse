@@ -385,20 +385,23 @@ public class ResolveTreeConflictWizard extends Wizard {
   public ISVNStatus getLocalCopiedTo(boolean getAll) throws SVNException, SVNClientException {
     if (!copiedToRetrieved) {
       copiedTo =
-          findLocalCopy(svnResource.getRepository(), svnResource.getUrl(), getStatuses(getAll));
+          findLocalCopy(svnResource.getRepository(), treeConflict.getStatus(), getStatuses(getAll));
       copiedToRetrieved = true;
     }
     return copiedTo;
   }
 
   static ISVNStatus findLocalCopy(
-      ISVNRepositoryLocation repository, SVNUrl source, ISVNStatus[] candidates)
+      ISVNRepositoryLocation repository, ISVNStatus conflict, ISVNStatus[] candidates)
       throws SVNException, SVNClientException {
     // A suffix can name a different file or even a different repository. Leave
     // the wizard unselected unless exactly one copy has the original URL.
+    // The workspace URL can be reconstructed from a decoded path. That can
+    // conflate a literal "%20" with a space, or normalize Unicode file names.
+    // Use the encoded working-copy URL from the actual conflict instead.
+    SVNUrl source = conflict == null ? null : conflict.getUrl();
     if (source == null || repository == null || candidates == null) return null;
-    // JavaHL may give us an escaped copy URL but an unescaped resource path.
-    // SVNUrl.equals compares the internal paths, not their encoded form.
+    // SVNUrl.equals compares internal paths, not their encoded form.
     String expected = source.toString();
     ISVNClientAdapter client = null;
     ISVNStatus match = null;

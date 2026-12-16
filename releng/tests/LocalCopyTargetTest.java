@@ -65,6 +65,15 @@ public final class LocalCopyTargetTest {
     SVNUrl japanese = root.appendPath("名前 変更.txt");
     ISVNStatus escaped = copy(new SVNUrl(japanese.toString()));
     check(escaped, japanese, escaped);
+    SVNUrl percent = new SVNUrl("file:///scratch/project/a%2520b.txt");
+    ISVNStatus literal = copy(percent);
+    ISVNStatus space = copy(new SVNUrl("file:///scratch/project/a%20b.txt"));
+    check(null, percent, space);
+    check(literal, percent, space, literal);
+    check(null, new SVNUrl("file:///scratch/project/a%2523b.txt"),
+        copy(new SVNUrl("file:///scratch/project/a%23b.txt")));
+    check(null, new SVNUrl("file:///scratch/project/e%CC%81.txt"),
+        copy(new SVNUrl("file:///scratch/project/%C3%A9.txt")));
     check(null, source, right, copy(null));
     ISVNStatus missing = copy(source);
     origins.put(missing.getFile(), null);
@@ -76,7 +85,7 @@ public final class LocalCopyTargetTest {
     } catch (SVNClientException ex) {
       if (ex != failure) throw ex;
     }
-    if (borrowed != returned || borrowed != 10) throw new AssertionError("Client leak");
+    if (borrowed != returned || borrowed != 14) throw new AssertionError("Client leak");
     System.out.println("PASS: local copy targets and client ownership");
   }
 
@@ -96,7 +105,11 @@ public final class LocalCopyTargetTest {
 
   private static void check(ISVNStatus wanted, SVNUrl source, ISVNStatus... candidates)
       throws Exception {
-    if (wanted != ResolveTreeConflictWizard.findLocalCopy(repository, source, candidates)) {
+    ISVNStatus conflict = stub(ISVNStatus.class, (proxy, method, args) -> {
+      if (!method.getName().equals("getUrl")) throw new AssertionError(method);
+      return source;
+    });
+    if (wanted != ResolveTreeConflictWizard.findLocalCopy(repository, conflict, candidates)) {
       throw new AssertionError("Unexpected merge target");
     }
   }
