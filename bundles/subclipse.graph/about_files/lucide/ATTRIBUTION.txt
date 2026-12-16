@@ -1,0 +1,15 @@
+Lucide icon assets
+==================
+Lucide 0.468.0 (f12b0de177fbc2a6795e99be065887e72b237123)
+https://github.com/lucide-icons/lucide/tree/f12b0de177fbc2a6795e99be065887e72b237123/icons
+Lucide copyright and ISC terms: LICENSE.lucide.
+Feather attribution and MIT terms: LICENSE.feather.
+The MIT notice is included in every bundle with these derived assets.
+
+Changes: rasterized to 16px transparent PNG with a dark stroke and a
+light surround for background contrast. SVG geometry was not changed.
+The matching unmodified SVGs and the conversion command are in the
+udi-subclipse source repository under releng/icon-source/.
+
+Icon source paths:
+trash-2.png: https://github.com/lucide-icons/lucide/blob/f12b0de177fbc2a6795e99be065887e72b237123/icons/trash-2.svg (Feather-derived or successor to a Feather icon)
