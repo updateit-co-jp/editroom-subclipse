@@ -74,6 +74,7 @@ public class RevertAction extends WorkbenchWindowAction {
       } else {
         revertOperation = new RevertOperation(getTargetPart(), resourcesToRevert);
       }
+      if (revertPage != null) revertOperation.setApproval(revertPage.takeApproval());
       revertOperation.setCanRunAsJob(canRunAsJob);
       revertOperation.run();
     } catch (SVNException e) {
@@ -170,6 +171,7 @@ public class RevertAction extends WorkbenchWindowAction {
     revertPage = new SvnWizardRevertPage(modifiedResources, url, statusMap, false);
     revertPage.setResourceRemoved(resourcesHidden);
     SvnWizard wizard = new SvnWizard(revertPage);
+    wizard.setNeedsProgressMonitor(true);
     SvnWizardDialog dialog = new SvnWizardDialog(getShell(), wizard);
     boolean revert = (dialog.open() == SvnWizardDialog.OK);
     url = null;

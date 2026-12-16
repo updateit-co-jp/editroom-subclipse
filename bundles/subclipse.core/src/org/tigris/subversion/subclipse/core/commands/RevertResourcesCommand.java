@@ -49,6 +49,7 @@ public class RevertResourcesCommand implements ISVNCommand {
   private IResource[] resourcesToRevert;
   private boolean recurse = false;
   private IProject project;
+  private RevertApproval approval;
 
   public RevertResourcesCommand(SVNWorkspaceRoot root, IResource[] resources) {
     this.root = root;
@@ -91,13 +92,16 @@ public class RevertResourcesCommand implements ISVNCommand {
         for (int i = 0; i < resourcesToRevert.length; i++) {
           checkCanceled(monitor);
           if (project == null || resourcesToRevert[i].getProject().equals(project)) {
+            // saveLocalHistory appends zero bytes and changes a file's workspace stamp.
+            // Never touch an unversioned file before verifying the user's selection.
+            if (SVNStatusKind.UNVERSIONED.equals(revertStatus(svnClient, resourcesToRevert[i]))) {
+              deleteUnversioned(resourcesToRevert[i], monitor);
+              continue;
+            }
             try {
               Util.saveLocalHistory(resourcesToRevert[i]);
             } catch (CoreException e) {
               SVNProviderPlugin.log(IStatus.ERROR, e.getMessage(), e);
-            }
-            if (SVNStatusKind.UNVERSIONED.equals(revertStatus(svnClient, resourcesToRevert[i]))) {
-              deleteUnversioned(resourcesToRevert[i], monitor);
             }
           }
         }
@@ -202,11 +206,17 @@ public class RevertResourcesCommand implements ISVNCommand {
     return current.getTextStatus();
   }
 
-  private static void deleteUnversioned(IResource resource, IProgressMonitor monitor)
+  public void setApproval(RevertApproval approval) {
+    this.approval = approval;
+  }
+
+  private void deleteUnversioned(IResource resource, IProgressMonitor monitor)
       throws SVNException {
     checkCanceled(monitor);
     try {
-      resource.delete(false, monitor);
+      if (approval != null) approval.verify(resource, monitor);
+      checkCanceled(monitor);
+      resource.delete(IResource.KEEP_HISTORY, monitor);
     } catch (CoreException ex) {
       throw SVNException.wrapException(ex);
     }
