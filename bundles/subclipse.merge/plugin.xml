@@ -154,7 +154,7 @@
          point="org.eclipse.ui.views">
       <view
             name="%viewName.mergeResults"
-            icon="icons/merge.gif"
+            icon="icons/lucide/git-merge.png"
             category="org.tigris.subversion.subclipse"
             class="com.collabnet.subversion.merge.views.MergeResultsView"
             id="com.collabnet.subversion.merge.views.MergeResultsView">

@@ -48,6 +48,7 @@ public interface ISVNUIConstants {
   public final String IMG_GET_ALL = "clcl16/get_all.gif"; // $NON-NLS-1$
   public final String IMG_GET_NEXT = "clcl16/get_next.gif"; // $NON-NLS-1$
   public final String IMG_FILTER_HISTORY = "clcl16/filter_history.gif"; // $NON-NLS-1$
+  // Legacy image identifier; ImageDescriptors supplies the actual resource path.
   public final String IMG_SHOW_DELETED = "tortoise/delete.gif"; // $NON-NLS-1$
 
   // toolbar (disabled)
@@ -235,7 +236,10 @@ public interface ISVNUIConstants {
   // Menu icon preferences
   public final String PREF_MENU_ICON_SET = "pref_menu_icon_set"; // $NON-NLS-1$
   public final int MENU_ICON_SET_DEFAULT = 1;
-  public final int MENU_ICON_SET_TORTOISESVN = 2;
+  public final int MENU_ICON_SET_LUCIDE = 2;
+  /** @deprecated The saved value now selects the Lucide icon set. */
+  @Deprecated
+  public final int MENU_ICON_SET_TORTOISESVN = MENU_ICON_SET_LUCIDE;
   public final int MENU_ICON_SET_SUBVERSIVE = 3;
 
   // svn commit comment font

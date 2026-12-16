@@ -42,6 +42,6 @@ public class ImageDescriptors {
     createImageDescriptor(IRevisionGraphConstants.IMG_EXPORT_IMAGE, baseURL);
     createImageDescriptor(IRevisionGraphConstants.IMG_FILTER_CONNECTIONS, baseURL);
     createImageDescriptor(IRevisionGraphConstants.IMG_REVISION_GRAPH_CHRONOLOGICAL, baseURL);
-    createImageDescriptor(IRevisionGraphConstants.IMG_SHOW_DELETED, baseURL);
+    createImageDescriptor(IRevisionGraphConstants.IMG_SHOW_DELETED, "lucide/trash-2.png", baseURL);
   }
 }
