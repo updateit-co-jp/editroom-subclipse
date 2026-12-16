@@ -21,6 +21,7 @@ import org.eclipse.core.resources.IResourceVisitor;
 import org.eclipse.core.runtime.CoreException;
 import org.eclipse.core.runtime.IProgressMonitor;
 import org.eclipse.core.runtime.IStatus;
+import org.eclipse.core.runtime.OperationCanceledException;
 import org.eclipse.core.runtime.Status;
 import org.tigris.subversion.subclipse.core.SVNException;
 import org.tigris.subversion.subclipse.core.SVNProviderPlugin;
@@ -78,6 +79,8 @@ public class RevertResourcesCommand implements ISVNCommand {
    * @see org.tigris.subversion.subclipse.core.commands.ISVNCommand#run(org.eclipse.core.runtime.IProgressMonitor)
    */
   public void run(IProgressMonitor monitor) throws SVNException {
+    monitor = IProgressMonitor.nullSafe(monitor);
+    checkCanceled(monitor);
     final Set<IResource> propertiesOnlyFolders = new LinkedHashSet<IResource>();
     // sort first, so that all children of a folder directly follow it in the array
     Arrays.sort(resources, resourceComparator);
@@ -89,6 +92,7 @@ public class RevertResourcesCommand implements ISVNCommand {
       // local history first.  Also remove unversioned resources.
       if (recurse && resourcesToRevert != null) {
         for (int i = 0; i < resourcesToRevert.length; i++) {
+          checkCanceled(monitor);
           if (project == null || resourcesToRevert[i].getProject().equals(project)) {
             try {
               Util.saveLocalHistory(resourcesToRevert[i]);
@@ -100,6 +104,7 @@ public class RevertResourcesCommand implements ISVNCommand {
             if (!(resourcesToRevert[i].getType() == IResource.FOLDER) || !status.isAdded()) {
               if (!status.isManaged()) {
                 try {
+                  checkCanceled(monitor);
                   resourcesToRevert[i].delete(true, monitor);
                 } catch (CoreException ex) {
                   throw SVNException.wrapException(ex);
@@ -110,12 +115,14 @@ public class RevertResourcesCommand implements ISVNCommand {
         }
       }
       for (int i = 0; i < resources.length; i++) {
+        checkCanceled(monitor);
         LocalResourceStatus status = SVNWorkspaceRoot.getSVNResourceFor(resources[i]).getStatus();
         // If a folder add is reverted, all the adds underneath it will be reverted too.
         // Don't try to revert them. Because the resources are sorted by path we can just
         // keep going along the IResource array until we find one that doesn't have the
         // current as a base path.
         if (resources[i].getType() == IResource.FOLDER && status.isAdded()) {
+          checkCanceled(monitor);
           svnClient.revert(resources[i].getLocation().toFile(), true);
           propertiesOnlyFolders.add(resources[i]);
           monitor.worked(100);
@@ -152,6 +159,7 @@ public class RevertResourcesCommand implements ISVNCommand {
         } else {
           if (!status.isManaged()) {
             try {
+              checkCanceled(monitor);
               resources[i].delete(true, monitor);
             } catch (CoreException ex) {
               throw SVNException.wrapException(ex);
@@ -165,6 +173,7 @@ public class RevertResourcesCommand implements ISVNCommand {
               }
             }
             File path = resources[i].getLocation().toFile();
+            checkCanceled(monitor);
             svnClient.revert(path, recurse);
             // If only properties were changed, svn 1.4.0 does not
             // notify the change. As workaround, do it manually.
@@ -187,6 +196,12 @@ public class RevertResourcesCommand implements ISVNCommand {
       }
       monitor.done();
     }
+  }
+
+  // JavaHL revert does not take a progress monitor. Do not start the next destructive
+  // operation if the user cancelled during status lookup or local history collection.
+  private static void checkCanceled(IProgressMonitor monitor) {
+    if (monitor.isCanceled()) throw new OperationCanceledException();
   }
 
   public void setRecurse(boolean recurse) {
