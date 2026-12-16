@@ -20,6 +20,7 @@ import org.tigris.subversion.subclipse.core.ISVNLocalResource;
 import org.tigris.subversion.subclipse.core.ISVNRepositoryLocation;
 import org.tigris.subversion.subclipse.core.SVNException;
 import org.tigris.subversion.subclipse.core.SVNTeamProvider;
+import org.tigris.subversion.subclipse.core.resources.LocalResourceStatus;
 import org.tigris.subversion.subclipse.core.resources.SVNWorkspaceRoot;
 import org.tigris.subversion.subclipse.ui.ISVNUIConstants;
 import org.tigris.subversion.subclipse.ui.Policy;
@@ -27,6 +28,7 @@ import org.tigris.subversion.subclipse.ui.SVNUIPlugin;
 import org.tigris.subversion.svnclientadapter.ISVNClientAdapter;
 import org.tigris.subversion.svnclientadapter.SVNClientException;
 import org.tigris.subversion.svnclientadapter.SVNRevision;
+import org.tigris.subversion.svnclientadapter.SVNStatusKind;
 import org.tigris.subversion.svnclientadapter.SVNUrl;
 
 /** @author Panagiotis K */
@@ -110,7 +112,21 @@ public class ReplaceOperation extends UpdateOperation {
             throw new SVNException(Policy.bind("ReplaceOperation.changed"));
           }
           if (delete) {
-            resource.delete(true, monitor);
+            // isManaged() reads the decoration cache. Recheck the working copy in case
+            // an add or ignore rule was applied without modifying the file itself.
+            if (!resource.isAccessible()
+                || resource.isLinked(IResource.CHECK_ANCESTORS)
+                || resource.getLocation() == null) {
+              throw new SVNException(Policy.bind("ReplaceOperation.changed"));
+            }
+            LocalResourceStatus current = SVNWorkspaceRoot.peekResourceStatusFor(resource);
+            checkCanceled(monitor);
+            if (current == null
+                || !SVNStatusKind.UNVERSIONED.equals(current.getTextStatus())
+                || resource.getModificationStamp() != stamp) {
+              throw new SVNException(Policy.bind("ReplaceOperation.changed"));
+            }
+            resource.delete(false, monitor);
           } else if (revert) {
             local.revert();
           }
