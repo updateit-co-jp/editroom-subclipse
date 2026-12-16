@@ -271,7 +271,7 @@ public class ChangePathsTableProvider extends TableViewer {
     public void dispose() {}
 
     public void inputChanged(Viewer viewer, Object oldInput, Object newInput) {
-      this.page.currentLogEntryChangePath = null;
+      this.page.resetChangePaths();
     }
   }
 

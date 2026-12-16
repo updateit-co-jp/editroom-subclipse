@@ -36,6 +36,7 @@ import org.eclipse.core.runtime.Platform;
 import org.eclipse.core.runtime.Status;
 import org.eclipse.core.runtime.SubProgressMonitor;
 import org.eclipse.core.runtime.jobs.Job;
+import org.eclipse.core.runtime.jobs.ISchedulingRule;
 import org.eclipse.jface.action.Action;
 import org.eclipse.jface.action.IAction;
 import org.eclipse.jface.action.IMenuListener;
@@ -74,6 +75,7 @@ import org.eclipse.jface.viewers.ViewerFilter;
 import org.eclipse.jface.window.Window;
 import org.eclipse.jface.wizard.WizardDialog;
 import org.eclipse.swt.SWT;
+import org.eclipse.swt.SWTException;
 import org.eclipse.swt.custom.BusyIndicator;
 import org.eclipse.swt.custom.SashForm;
 import org.eclipse.swt.custom.StyleRange;
@@ -185,7 +187,7 @@ public class SVNHistoryPage extends HistoryPage
   private boolean showComments;
   private boolean showAffectedPaths;
   private boolean wrapCommentsText;
-  boolean shutdown = false;
+  volatile boolean shutdown = false;
 
   private ProjectProperties projectProperties;
 
@@ -202,7 +204,18 @@ public class SVNHistoryPage extends HistoryPage
   AbstractFetchJob fetchLogEntriesJob = null;
   AbstractFetchJob fetchAllLogEntriesJob = null;
   AbstractFetchJob fetchNextLogEntriesJob = null;
-  FetchChangePathJob fetchChangePathJob = null;
+  private FetchChangePathJob fetchChangePathJob;
+  // Serialize requests for this page only. JavaHL may finish a call after cancellation.
+  private final ISchedulingRule changePathRule =
+      new ISchedulingRule() {
+        public boolean contains(ISchedulingRule rule) {
+          return rule == this;
+        }
+
+        public boolean isConflicting(ISchedulingRule rule) {
+          return rule == this;
+        }
+      };
   AliasManager tagManager;
 
   IResource resource;
@@ -268,6 +281,8 @@ public class SVNHistoryPage extends HistoryPage
   }
 
   public void dispose() {
+    shutdown = true;
+    resetChangePaths();
     super.dispose();
 
     SVNProviderPlugin.removeResourceStateChangeListener(this);
@@ -1229,30 +1244,12 @@ public class SVNHistoryPage extends HistoryPage
     textViewer.getTextWidget().setWordWrap(wrapCommentsText);
   }
 
-  void setCurrentLogEntryChangePath(final LogEntryChangePath[] currentLogEntryChangePath) {
-    this.currentLogEntryChangePath = currentLogEntryChangePath;
-    if (!shutdown) {
-      // Getting the changePaths
-      /*
-       * final SVNRevision.Number revisionId =
-       * remoteResource.getLastChangedRevision();
-       */
-      getSite()
-          .getShell()
-          .getDisplay()
-          .asyncExec(
-              new Runnable() {
-                public void run() {
-                  if (currentLogEntryChangePath != null
-                      && changePathsViewer != null
-                      && !changePathsViewer.getControl().isDisposed()) {
-                    // once we got the changePath, we refresh the table
-                    changePathsViewer.refresh();
-                    // selectRevision(revisionId);
-                  }
-                }
-              });
-    }
+  // Called on the UI thread when a viewer changes input, including an empty selection.
+  void resetChangePaths() {
+    currentLogEntryChangePath = null;
+    FetchChangePathJob previous = fetchChangePathJob;
+    fetchChangePathJob = null;
+    if (previous != null) previous.cancel();
   }
 
   /** Select the revision in the receiver. */
@@ -1276,21 +1273,16 @@ public class SVNHistoryPage extends HistoryPage
   }
 
   public void scheduleFetchChangePathJob(ILogEntry logEntry) {
-    if (fetchChangePathJob == null) {
-      fetchChangePathJob = new FetchChangePathJob();
-    }
-    if (fetchChangePathJob.getState() != Job.NONE) {
-      fetchChangePathJob.cancel();
-      try {
-        fetchChangePathJob.join();
-      } catch (InterruptedException e) {
-        SVNUIPlugin.log(IStatus.ERROR, e.getMessage(), e);
-        // SVNUIPlugin.log(new
-        // SVNException(Policy.bind("HistoryView.errorFetchingEntries",
-        // remoteResource.getName()), e)); //$NON-NLS-1$
-      }
-    }
-    fetchChangePathJob.setLogEntry(logEntry);
+    if (shutdown
+        || logEntry == null
+        || changePathsViewer == null
+        || changePathsViewer.getControl().isDisposed()) return;
+    if (fetchChangePathJob != null
+        && fetchChangePathJob.logEntry == logEntry
+        && fetchChangePathJob.getState() != Job.NONE) return;
+    resetChangePaths();
+    fetchChangePathJob =
+        new FetchChangePathJob(logEntry, changePathsViewer.getControl().getDisplay());
     Utils.schedule(fetchChangePathJob, getSite());
   }
 
@@ -3374,22 +3366,41 @@ public class SVNHistoryPage extends HistoryPage
     }
   }
 
-  class FetchChangePathJob extends Job {
-    public ILogEntry logEntry;
+  private final class FetchChangePathJob extends Job {
+    private final ILogEntry logEntry;
+    private final Display display;
 
-    public FetchChangePathJob() {
-      super(Policy.bind("HistoryView.fetchChangePathJob")); // $NON-NLS-1$;
-    }
-
-    public void setLogEntry(ILogEntry logEntry) {
+    FetchChangePathJob(ILogEntry logEntry, Display display) {
+      super(Policy.bind("HistoryView.fetchChangePathJob")); // $NON-NLS-1$
       this.logEntry = logEntry;
+      this.display = display;
+      setRule(changePathRule);
     }
 
     public IStatus run(IProgressMonitor monitor) {
-      if (logEntry.getResource() != null) {
-        setCurrentLogEntryChangePath(logEntry.getLogEntryChangePaths());
+      if (monitor.isCanceled() || logEntry.getResource() == null) return Status.CANCEL_STATUS;
+      LogEntryChangePath[] paths = logEntry.getLogEntryChangePaths();
+      if (monitor.isCanceled() || display.isDisposed()) return Status.CANCEL_STATUS;
+      try {
+        display.asyncExec(() -> publish(paths));
+      } catch (SWTException e) {
+        if (e.code != SWT.ERROR_DEVICE_DISPOSED) throw e;
+        return Status.CANCEL_STATUS;
       }
       return Status.OK_STATUS;
+    }
+
+    private void publish(LogEntryChangePath[] paths) {
+      // Check the request as well as the row: the user may have returned to the same row.
+      if (fetchChangePathJob != this) return;
+      fetchChangePathJob = null;
+      if (shutdown
+          || paths == null
+          || !showAffectedPaths
+          || changePathsViewer.getControl().isDisposed()
+          || changePathsViewer.getInput() != logEntry) return;
+      currentLogEntryChangePath = paths;
+      changePathsViewer.refresh();
     }
   }
 
