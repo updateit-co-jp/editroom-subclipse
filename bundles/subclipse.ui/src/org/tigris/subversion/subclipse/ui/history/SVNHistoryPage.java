@@ -10,7 +10,6 @@
 package org.tigris.subversion.subclipse.ui.history;
 
 import java.io.File;
-import java.io.InputStream;
 import java.lang.reflect.InvocationTargetException;
 import java.net.URL;
 import java.text.ParseException;
@@ -24,17 +23,16 @@ import org.eclipse.core.resources.IContainer;
 import org.eclipse.core.resources.IFile;
 import org.eclipse.core.resources.IProject;
 import org.eclipse.core.resources.IResource;
-import org.eclipse.core.resources.IWorkspaceRunnable;
 import org.eclipse.core.resources.ResourcesPlugin;
 import org.eclipse.core.runtime.CoreException;
 import org.eclipse.core.runtime.IAdaptable;
 import org.eclipse.core.runtime.IProgressMonitor;
 import org.eclipse.core.runtime.IStatus;
 import org.eclipse.core.runtime.NullProgressMonitor;
+import org.eclipse.core.runtime.OperationCanceledException;
 import org.eclipse.core.runtime.Path;
 import org.eclipse.core.runtime.Platform;
 import org.eclipse.core.runtime.Status;
-import org.eclipse.core.runtime.SubProgressMonitor;
 import org.eclipse.core.runtime.jobs.Job;
 import org.eclipse.jface.action.Action;
 import org.eclipse.jface.action.IAction;
@@ -94,11 +92,11 @@ import org.eclipse.swt.widgets.Menu;
 import org.eclipse.swt.widgets.TableItem;
 import org.eclipse.team.core.RepositoryProvider;
 import org.eclipse.team.core.TeamException;
-import org.eclipse.team.core.variants.IResourceVariant;
 import org.eclipse.team.ui.history.HistoryPage;
 import org.eclipse.team.ui.history.IHistoryPageSite;
 import org.eclipse.ui.IActionBars;
 import org.eclipse.ui.IWorkbenchActionConstants;
+import org.eclipse.ui.IWorkbenchPart;
 import org.eclipse.ui.IWorkbenchWindow;
 import org.eclipse.ui.PartInitException;
 import org.eclipse.ui.PlatformUI;
@@ -108,14 +106,12 @@ import org.eclipse.ui.editors.text.TextSourceViewerConfiguration;
 import org.eclipse.ui.part.IPageSite;
 import org.eclipse.ui.texteditor.ITextEditorActionConstants;
 import org.tigris.subversion.subclipse.core.IResourceStateChangeListener;
-import org.tigris.subversion.subclipse.core.ISVNLocalFile;
 import org.tigris.subversion.subclipse.core.ISVNLocalResource;
 import org.tigris.subversion.subclipse.core.ISVNRemoteFile;
 import org.tigris.subversion.subclipse.core.ISVNRemoteResource;
 import org.tigris.subversion.subclipse.core.ISVNResource;
 import org.tigris.subversion.subclipse.core.SVNException;
 import org.tigris.subversion.subclipse.core.SVNProviderPlugin;
-import org.tigris.subversion.subclipse.core.SVNStatus;
 import org.tigris.subversion.subclipse.core.SVNTeamProvider;
 import org.tigris.subversion.subclipse.core.commands.ChangeCommitPropertiesCommand;
 import org.tigris.subversion.subclipse.core.commands.GetLogsCommand;
@@ -133,6 +129,7 @@ import org.tigris.subversion.subclipse.ui.IHelpContextIds;
 import org.tigris.subversion.subclipse.ui.ISVNUIConstants;
 import org.tigris.subversion.subclipse.ui.Policy;
 import org.tigris.subversion.subclipse.ui.SVNUIPlugin;
+import org.tigris.subversion.subclipse.ui.compare.RevisionReplacement;
 import org.tigris.subversion.subclipse.ui.actions.CompareRemoteResourcesAction;
 import org.tigris.subversion.subclipse.ui.actions.ExportRemoteFolderAction;
 import org.tigris.subversion.subclipse.ui.actions.GenerateChangeLogAction;
@@ -2025,43 +2022,7 @@ public class SVNHistoryPage extends HistoryPage
   private IAction getGetContentsAction() {
     if (getContentsAction == null) {
       getContentsAction =
-          getContextMenuAction(
-              Policy.bind("HistoryView.getContentsAction"),
-              new IWorkspaceRunnable() { //$NON-NLS-1$
-                public void run(IProgressMonitor monitor) throws CoreException {
-                  ISelection selection = getSelection();
-                  if (!(selection instanceof IStructuredSelection)) return;
-                  IStructuredSelection ss = (IStructuredSelection) selection;
-                  ISVNRemoteFile remoteFile = (ISVNRemoteFile) getLogEntry(ss).getRemoteResource();
-                  monitor.beginTask(null, 100);
-                  try {
-                    if (remoteFile != null) {
-                      if (confirmOverwrite()) {
-                        if (remoteFile instanceof RemoteResource) {
-                          if (resource != null) {
-                            ISVNLocalResource localResource =
-                                SVNWorkspaceRoot.getSVNResourceFor(resource);
-                            ((RemoteResource) remoteFile)
-                                .setPegRevision(localResource.getRevision());
-                          } else {
-                            ((RemoteResource) remoteFile).setPegRevision(SVNRevision.HEAD);
-                          }
-                        }
-                        InputStream in =
-                            ((IResourceVariant) remoteFile)
-                                .getStorage(new SubProgressMonitor(monitor, 50))
-                                .getContents();
-                        IFile file = (IFile) resource;
-                        file.setContents(in, false, true, new SubProgressMonitor(monitor, 50));
-                      }
-                    }
-                  } catch (TeamException e) {
-                    throw new CoreException(e.getStatus());
-                  } finally {
-                    monitor.done();
-                  }
-                }
-              });
+          getContextMenuAction(Policy.bind("HistoryView.getContentsAction"), FileAction.GET_CONTENTS);
       PlatformUI.getWorkbench()
           .getHelpSystem()
           .setHelp(getContentsAction, IHelpContextIds.GET_FILE_CONTENTS_ACTION);
@@ -2073,42 +2034,7 @@ public class SVNHistoryPage extends HistoryPage
   private IAction getUpdateToRevisionAction() {
     if (updateToRevisionAction == null) {
       updateToRevisionAction =
-          getContextMenuAction(
-              Policy.bind("HistoryView.getRevisionAction"),
-              new IWorkspaceRunnable() { //$NON-NLS-1$
-                public void run(IProgressMonitor monitor) throws CoreException {
-                  ISelection selection = getSelection();
-                  if (!(selection instanceof IStructuredSelection)) return;
-                  IStructuredSelection ss = (IStructuredSelection) selection;
-                  ISVNRemoteFile remoteFile = (ISVNRemoteFile) getLogEntry(ss).getRemoteResource();
-                  try {
-                    if (remoteFile != null) {
-                      if (confirmOverwrite()) {
-                        IFile file = (IFile) resource;
-                        new ReplaceOperation(
-                                getSite().getPage().getActivePart(),
-                                file,
-                                remoteFile.getLastChangedRevision())
-                            .run(monitor);
-                        historyTableProvider.setRemoteResource(remoteFile);
-                        historyTableProvider.setProjectProperties(
-                            ProjectProperties.getProjectProperties(resource));
-                        Display.getDefault()
-                            .asyncExec(
-                                new Runnable() {
-                                  public void run() {
-                                    tableHistoryViewer.refresh();
-                                  }
-                                });
-                      }
-                    }
-                  } catch (InvocationTargetException e) {
-                    throw new CoreException(new SVNStatus(IStatus.ERROR, 0, e.getMessage()));
-                  } catch (InterruptedException e) {
-                    // Cancelled by user
-                  }
-                }
-              });
+          getContextMenuAction(Policy.bind("HistoryView.getRevisionAction"), FileAction.UPDATE);
       PlatformUI.getWorkbench()
           .getHelpSystem()
           .setHelp(updateToRevisionAction, IHelpContextIds.GET_FILE_REVISION_ACTION);
@@ -2750,86 +2676,112 @@ public class SVNHistoryPage extends HistoryPage
     return getNextAction;
   }
 
-  /**
-   * All context menu actions use this class This action : - updates currentSelection - action.run
-   */
-  private Action getContextMenuAction(String title, final IWorkspaceRunnable action) {
+  private enum FileAction {
+    GET_CONTENTS,
+    UPDATE
+  }
+
+  private Action getContextMenuAction(String title, FileAction operation) {
     return new Action(title) {
       public void run() {
+        // The history page can follow a different editor while the worker is running.
+        if (!(resource instanceof IFile file)
+            || !(getSelection() instanceof IStructuredSelection selected)
+            || selected.size() != 1) return;
+        ILogEntry entry = getLogEntry(selected);
+        if (entry == null || !(entry.getRemoteResource() instanceof ISVNRemoteFile revision)) return;
+        long stamp = file.getModificationStamp();
+        IWorkbenchPart part =
+            operation == FileAction.UPDATE ? getSite().getPage().getActivePart() : null;
         try {
-          if (resource == null) return;
           PlatformUI.getWorkbench()
               .getProgressService()
               .run(
                   true,
                   true,
-                  new IRunnableWithProgress() {
-                    public void run(IProgressMonitor monitor) throws InvocationTargetException {
-                      try {
-                        action.run(monitor);
-                      } catch (CoreException e) {
-                        throw new InvocationTargetException(e);
+                  monitor -> {
+                    try {
+                      if (monitor.isCanceled() || !confirmOverwrite(file) || monitor.isCanceled())
+                        return;
+                      if (operation == FileAction.UPDATE) {
+                        updateFile(file, stamp, revision, part, monitor);
+                      } else {
+                        if (revision instanceof RemoteResource remote) {
+                          remote.setPegRevision(
+                              SVNWorkspaceRoot.getSVNResourceFor(file).getRevision());
+                        }
+                        RevisionReplacement.apply(file, stamp, revision, monitor);
                       }
+                    } catch (OperationCanceledException canceled) {
+                      throw new InterruptedException();
+                    } catch (CoreException e) {
+                      throw new InvocationTargetException(e);
                     }
                   });
         } catch (InvocationTargetException e) {
           SVNUIPlugin.openError(
               getSite().getShell(), null, null, e, SVNUIPlugin.LOG_NONTEAM_EXCEPTIONS);
         } catch (InterruptedException e) {
-          // Do nothing
+          // Canceled by the user.
         }
       }
 
-      // we don't allow multiple selection
       public boolean isEnabled() {
-        ISelection selection = getSelection();
-        return selection instanceof IStructuredSelection
-            && ((IStructuredSelection) selection).size() == 1;
+        return resource instanceof IFile
+            && getSelection() instanceof IStructuredSelection selected
+            && selected.size() == 1;
       }
     };
   }
 
-  /**
-   * Ask the user to confirm the overwrite of the file if the file has been modified since last
-   * commit
-   */
-  private boolean confirmOverwrite() {
-    IFile file = (IFile) resource;
-    if (file != null && file.exists()) {
-      ISVNLocalFile svnFile = SVNWorkspaceRoot.getSVNFileFor(file);
-      try {
-        if (svnFile.isDirty()) {
-          String title = Policy.bind("HistoryView.overwriteTitle"); // $NON-NLS-1$
-          String msg = Policy.bind("HistoryView.overwriteMsg"); // $NON-NLS-1$
-          final MessageDialog dialog =
-              new MessageDialog(
-                  getSite().getShell(),
-                  title,
-                  null,
-                  msg,
-                  MessageDialog.QUESTION,
-                  new String[] {IDialogConstants.YES_LABEL, IDialogConstants.CANCEL_LABEL},
-                  0);
-          final int[] result = new int[1];
-          getSite()
-              .getShell()
-              .getDisplay()
-              .syncExec(
-                  new Runnable() {
-                    public void run() {
-                      result[0] = dialog.open();
-                    }
-                  });
-          if (result[0] != 0) {
-            // cancel
-            return false;
-          }
-        }
-      } catch (SVNException e) {
-        SVNUIPlugin.log(e.getStatus());
-      }
+  private void updateFile(
+      IFile file, long stamp, ISVNRemoteFile revision, IWorkbenchPart part, IProgressMonitor monitor)
+      throws CoreException, InvocationTargetException, InterruptedException {
+    if (file.getModificationStamp() != stamp || !file.isSynchronized(IResource.DEPTH_ZERO)) {
+      throw new SVNException(Policy.bind("SVNCompareRevisionsInput.targetChanged"));
     }
-    return true;
+    new ReplaceOperation(part, file, revision.getLastChangedRevision()).run(monitor);
+    if (monitor.isCanceled()) return;
+    ProjectProperties properties = ProjectProperties.getProjectProperties(file);
+    Display.getDefault()
+        .asyncExec(
+            () -> {
+              if (!file.equals(resource)
+                  || tableHistoryViewer == null
+                  || tableHistoryViewer.getControl().isDisposed()) return;
+              historyTableProvider.setRemoteResource(revision);
+              historyTableProvider.setProjectProperties(properties);
+              tableHistoryViewer.refresh();
+            });
+  }
+
+  /** A failed status lookup must not authorize an overwrite. */
+  private boolean confirmOverwrite(IFile file) throws SVNException {
+    // Do not rely on the decorator cache, which can still predate a local edit.
+    LocalResourceStatus status =
+        file.getLocation() == null ? null : SVNWorkspaceRoot.peekResourceStatusFor(file);
+    if (status == null || !status.isManaged()) {
+      throw new SVNException(Policy.bind("HistoryView.statusUnavailable"));
+    }
+    if (!status.isDirty()) return true;
+    boolean[] approved = {false};
+    Display.getDefault()
+        .syncExec(
+            () -> {
+              if (!file.equals(resource) || getSite() == null || getSite().getShell().isDisposed())
+                return;
+              MessageDialog dialog =
+                  new MessageDialog(
+                      getSite().getShell(),
+                      Policy.bind("HistoryView.overwriteTitle"),
+                      null,
+                      Policy.bind("HistoryView.overwriteMsg"),
+                      MessageDialog.QUESTION,
+                      new String[] {IDialogConstants.YES_LABEL, IDialogConstants.CANCEL_LABEL},
+                      0);
+              approved[0] = dialog.open() == 0;
+            });
+    return approved[0];
   }
 
   private ISelection getSelection() {
