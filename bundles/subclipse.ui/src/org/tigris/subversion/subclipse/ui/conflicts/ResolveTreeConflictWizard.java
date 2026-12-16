@@ -27,6 +27,7 @@ import org.eclipse.ui.IWorkbenchPart;
 import org.eclipse.ui.IWorkbenchPartReference;
 import org.tigris.subversion.subclipse.core.ISVNLocalResource;
 import org.tigris.subversion.subclipse.core.ISVNRemoteResource;
+import org.tigris.subversion.subclipse.core.ISVNRepositoryLocation;
 import org.tigris.subversion.subclipse.core.SVNException;
 import org.tigris.subversion.subclipse.core.commands.GetStatusCommand;
 import org.tigris.subversion.subclipse.core.commands.RevertResourcesCommand;
@@ -382,33 +383,43 @@ public class ResolveTreeConflictWizard extends Wizard {
   }
 
   public ISVNStatus getLocalCopiedTo(boolean getAll) throws SVNException, SVNClientException {
-    String endsWithCheck =
-        treeConflict.getConflictDescriptor().getSrcRightVersion().getPathInRepos();
-    IProject project = svnResource.getResource().getProject();
-    if (project != null) {
-      int index = endsWithCheck.indexOf("/" + project.getName() + "/"); // $NON-NLS-1$ //$NON-NLS-2$
-      if (index != -1) endsWithCheck = endsWithCheck.substring(index);
+    if (!copiedToRetrieved) {
+      copiedTo =
+          findLocalCopy(svnResource.getRepository(), svnResource.getUrl(), getStatuses(getAll));
+      copiedToRetrieved = true;
     }
-    if (copiedTo == null && !copiedToRetrieved) {
-      statuses = getStatuses(getAll);
-      ISVNClientAdapter svnClient = svnResource.getRepository().getSVNClient();
-      for (int i = 0; i < statuses.length; i++) {
-        if (statuses[i].isCopied() && statuses[i].getTextStatus().equals(SVNStatusKind.ADDED)) {
-          ISVNInfo info = svnClient.getInfoFromWorkingCopy(statuses[i].getFile());
-          if (info.getCopyUrl() != null) {
-            if ((svnResource.getUrl() != null
-                    && info.getCopyUrl().toString().equals(svnResource.getUrl().toString()))
-                || (info.getCopyUrl().toString().endsWith(endsWithCheck))) {
-              copiedTo = statuses[i];
-              break;
-            }
-          }
+    return copiedTo;
+  }
+
+  static ISVNStatus findLocalCopy(
+      ISVNRepositoryLocation repository, SVNUrl source, ISVNStatus[] candidates)
+      throws SVNException, SVNClientException {
+    // A suffix can name a different file or even a different repository. Leave
+    // the wizard unselected unless exactly one copy has the original URL.
+    if (source == null || repository == null || candidates == null) return null;
+    // JavaHL may give us an escaped copy URL but an unescaped resource path.
+    // SVNUrl.equals compares the internal paths, not their encoded form.
+    String expected = source.toString();
+    ISVNClientAdapter client = null;
+    ISVNStatus match = null;
+    try {
+      for (ISVNStatus candidate : candidates) {
+        if (!candidate.isCopied() || !SVNStatusKind.ADDED.equals(candidate.getTextStatus())) {
+          continue;
+        }
+        if (client == null) client = repository.getSVNClient();
+        ISVNInfo info = client.getInfoFromWorkingCopy(candidate.getFile());
+        SVNUrl from = info == null ? null : info.getCopyUrl();
+        if (from == null) return null;
+        if (expected.equals(from.toString())) {
+          if (match != null) return null;
+          match = candidate;
         }
       }
-      svnResource.getRepository().returnSVNClient(svnClient);
+      return match;
+    } finally {
+      if (client != null) repository.returnSVNClient(client);
     }
-    copiedToRetrieved = true;
-    return copiedTo;
   }
 
   public ISVNStatus getRemoteCopiedTo(boolean getAll) throws Exception {
