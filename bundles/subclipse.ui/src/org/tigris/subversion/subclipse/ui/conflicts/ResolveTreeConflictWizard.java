@@ -103,6 +103,7 @@ public class ResolveTreeConflictWizard extends Wizard {
   }
 
   public boolean performFinish() {
+    if (!mainPage.validateMergeTarget()) return false;
     if (mainPage.getReplace()) {
       mergeException = null;
       try {
