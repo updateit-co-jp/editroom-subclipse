@@ -38,11 +38,12 @@ import org.tigris.subversion.subclipse.ui.compare.SVNCompareRevisionsInput;
 import org.tigris.subversion.subclipse.ui.compare.SVNLocalCompareInput;
 import org.tigris.subversion.subclipse.ui.dialogs.HistoryDialog;
 import org.tigris.subversion.svnclientadapter.SVNRevision;
-import org.tigris.subversion.svnclientadapter.utils.Depth;
 
 /** Used when you want to compare local resource with remote ones */
 public class CompareWithRevisionAction extends WorkbenchWindowAction {
-  private boolean refresh;
+  static boolean needsRefresh(IResource resource) {
+    return resource instanceof IFile && !resource.isSynchronized(IResource.DEPTH_ZERO);
+  }
 
   /** Returns the selected remote resource */
   protected ISVNRemoteResource getSelectedRemoteResource() {
@@ -60,7 +61,10 @@ public class CompareWithRevisionAction extends WorkbenchWindowAction {
    * @see SVNAction#execute(IAction)
    */
   public void execute(IAction action) throws InvocationTargetException, InterruptedException {
-    refresh = false;
+    // Keep the local target fixed while the dialogs process selection changes.
+    IResource[] selection = getSelectedResources();
+    if (selection.length != 1) return;
+    final IResource selectedResource = selection[0];
 
     // Setup holders
     final ISVNRemoteResource[] resource = new ISVNRemoteResource[] {null};
@@ -85,14 +89,12 @@ public class CompareWithRevisionAction extends WorkbenchWindowAction {
       return;
     }
 
-    if (resource[0] instanceof IFile &&
-        !resource[0].getResource().isSynchronized(Depth.immediates)) {
-      refresh =
-          MessageDialog.openQuestion(
-              getShell(),
-              Policy.bind("DifferencesDialog.compare"),
-              Policy.bind("CompareWithRemoteAction.fileChanged"));
-    }
+    final boolean refresh =
+        needsRefresh(selectedResource)
+            && MessageDialog.openQuestion(
+                getShell(),
+                Policy.bind("DifferencesDialog.compare"),
+                Policy.bind("CompareWithRemoteAction.fileChanged"));
 
     // Fetch the log entries
     run(
@@ -101,10 +103,8 @@ public class CompareWithRevisionAction extends WorkbenchWindowAction {
             try {
               monitor.beginTask(
                   Policy.bind("CompareWithRevisionAction.fetching"), 100); // $NON-NLS-1$
-              AliasManager tagManager = null;
-              IResource[] resources = getSelectedResources();
-              if (refresh) resources[0].refreshLocal(Depth.immediates, monitor);
-              if (resources.length == 1) tagManager = new AliasManager(resources[0]);
+              if (refresh) selectedResource.refreshLocal(IResource.DEPTH_ZERO, monitor);
+              AliasManager tagManager = new AliasManager(selectedResource);
               GetLogsCommand logCmd =
                   new GetLogsCommand(
                       resource[0],
@@ -127,7 +127,6 @@ public class CompareWithRevisionAction extends WorkbenchWindowAction {
         PROGRESS_DIALOG);
 
     if (entries[0] == null) return;
-    final IResource selectedResource = getSelectedResources()[0];
     if (!(selectedResource instanceof IFile)) {
       HistoryDialog dialog = new HistoryDialog(getShell(), resource[0]);
       if (dialog.open() == HistoryDialog.CANCEL) {
