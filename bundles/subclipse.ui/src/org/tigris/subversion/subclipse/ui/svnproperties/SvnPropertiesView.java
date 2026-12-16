@@ -9,6 +9,7 @@
  */
 package org.tigris.subversion.subclipse.ui.svnproperties;
 
+import java.util.concurrent.CopyOnWriteArrayList;
 import org.eclipse.core.resources.IProject;
 import org.eclipse.core.resources.IResource;
 import org.eclipse.core.runtime.IAdaptable;
@@ -78,7 +79,7 @@ public class SvnPropertiesView extends ViewPart {
 
   private TableViewer tableViewer;
   private TextViewer textViewer;
-  private ISVNLocalResource resource;
+  private volatile ISVNLocalResource resource;
   private Action refreshAction;
   private Action addPropertyAction;
   private Action modifyPropertyAction;
@@ -90,14 +91,19 @@ public class SvnPropertiesView extends ViewPart {
   private PropertyConflict[] conflicts;
 
   private volatile Display viewDisplay;
-  private static volatile SvnPropertiesView view;
+  // Property actions can finish in any window. Do not lose older views when a newer one closes.
+  private static final CopyOnWriteArrayList<SvnPropertiesView> openViews =
+      new CopyOnWriteArrayList<>();
 
   class ResourceStateChangeListener implements IResourceStateChangeListener {
     /** the svn status of some resources changed. Refresh if we are concerned */
     public void resourceSyncInfoChanged(IResource[] changedResources) {
-      for (int i = 0; i < changedResources.length; i++) {
-        if (resource != null && changedResources[i].equals(resource.getIResource())) {
+      ISVNLocalResource target = resource;
+      if (target == null) return;
+      for (IResource changed : changedResources) {
+        if (changed.equals(target.getIResource())) {
           refresh();
+          return;
         }
       }
     }
@@ -111,17 +117,13 @@ public class SvnPropertiesView extends ViewPart {
     public void initialize() {}
   }
 
-  public SvnPropertiesView() {
-    view = this;
-  }
-
   /*
    *  (non-Javadoc)
    * @see org.eclipse.ui.IWorkbenchPart#dispose()
    */
   public void dispose() {
     viewDisplay = null;
-    if (view == this) view = null;
+    openViews.remove(this);
     SVNProviderPlugin.removeResourceStateChangeListener(resourceStateChangeListener);
     resourceStateChangeListener = null;
     getSite().getPage().removePostSelectionListener(pageSelectionListener);
@@ -242,6 +244,7 @@ public class SvnPropertiesView extends ViewPart {
     getSite().getPage().addPostSelectionListener(pageSelectionListener);
     resourceStateChangeListener = new ResourceStateChangeListener();
     SVNProviderPlugin.addResourceStateChangeListener(resourceStateChangeListener);
+    openViews.addIfAbsent(this);
   }
 
   /** called when the selection changed on another part */
@@ -505,8 +508,9 @@ public class SvnPropertiesView extends ViewPart {
   }
 
   public static void refreshView() {
-    SvnPropertiesView current = view;
-    if (current != null) current.refresh();
+    for (SvnPropertiesView current : openViews) {
+      current.refresh();
+    }
   }
 
   /** update the status text */
