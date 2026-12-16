@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
-  <title>udi-subclipse | Eclipse 向けの Subversion プラグイン</title>
-  <meta name="description" content="update it が Subclipse を基に開発している Eclipse 用の SVN プラグインです。基本機能と、SVNKit への依存解消や JavaHL の同梱に向けた開発状況を紹介します。">
+  <title>udi-subclipse | Eclipse で SVN を使い続けるために</title>
+  <meta name="description" content="Eclipse での SVN 作業を続けやすくするための Subclipse の公開フォークです。JavaHL への移行と、EPL 1.0 での配布に向けた開発状況を案内します。">
   <link rel="icon" href="mark.svg" type="image/svg+xml">
   <link rel="stylesheet" href="style.css">
 </head>
@@ -15,8 +15,8 @@
     <div class="wrap bar">
       <a class="brand" href="#top"><img src="mark.svg" alt="" width="32" height="32">udi-subclipse</a>
       <nav aria-label="主要メニュー">
+        <a href="#development">開発方針</a>
         <a href="#features">基本機能</a>
-        <a href="#development">開発状況</a>
         <a class="external" href="https://github.com/updateit-co-jp/udi-subclipse">GitHub<span aria-hidden="true">↗</span></a>
       </nav>
     </div>
@@ -25,9 +25,9 @@
     <section class="hero" aria-labelledby="name">
       <div class="wrap intro">
         <div>
-          <p class="eyebrow"><span>WIP</span> 開発中</p>
-          <h1 id="name">udi-subclipse</h1>
-          <p class="lead">Eclipse から Apache Subversion（SVN）を操作するためのプラグインです。update it が <a href="https://github.com/subclipse/subclipse">Subclipse</a> をフォークして開発しています。</p>
+          <p class="eyebrow"><span>WIP</span> 開発中・未リリース</p>
+          <h1 id="name">Eclipse で SVN を<br>使い続けるために</h1>
+          <p class="lead">udi-subclipse は、Eclipse 向けの Apache Subversion（SVN）プラグイン <a href="https://github.com/subclipse/subclipse">Subclipse</a> を、update it の開発環境で使い続けやすくするための公開フォークです。</p>
           <div class="actions">
             <a class="button" href="https://github.com/updateit-co-jp/udi-subclipse/issues">開発課題を見る<span aria-hidden="true">↗</span></a>
             <a class="source" href="https://github.com/updateit-co-jp/udi-subclipse/tree/master">ソースコード<span aria-hidden="true">↗</span></a>
@@ -57,6 +57,31 @@
         </svg>
       </div>
     </section>
+    <section class="wrap row" id="development" aria-labelledby="dev-title">
+      <h2 id="dev-title">開発方針</h2>
+      <div>
+        <p>JavaHL で SVN を使えるようにしてから、SVNKit への依存をなくします。本体を EPL 1.0 のまま配布できるよう、同梱物のライセンスも確認しています。</p>
+        <ol class="roadmap">
+          <li>
+            <h3>まず、JavaHL を使えるようにする</h3>
+            <p>Apache Subversion の JavaHL について、Windows・Linux・macOS ごとの導入方法と同梱方法を検討し、実機で動作を確認します。</p>
+            <a href="https://github.com/updateit-co-jp/udi-subclipse/issues/2">#2 JavaHL の導入と同梱<span aria-hidden="true"> ↗</span></a>
+          </li>
+          <li>
+            <h3>次に、SVNKit への依存をなくす</h3>
+            <p>JavaHL で必要な操作ができることを確認したうえで、プラグインと配布物から SVNKit への依存を取り除きます。</p>
+            <a href="https://github.com/updateit-co-jp/udi-subclipse/issues/1">#1 SVNKit への依存解除<span aria-hidden="true"> ↗</span></a>
+          </li>
+          <li>
+            <h3>EPL 1.0 で配布する準備を進める</h3>
+            <p>本体のライセンスは EPL 1.0 を踏襲し、同梱物はそれぞれの条件に従います。アイコンなどの由来と再配布条件を確認し、必要な素材を差し替えます。</p>
+            <a href="https://github.com/updateit-co-jp/udi-subclipse/issues/7">#7 配布物のライセンス確認<span aria-hidden="true"> ↗</span></a>
+            <a href="https://github.com/updateit-co-jp/udi-subclipse/issues/12">#12 同梱アイコンの差し替え<span aria-hidden="true"> ↗</span></a>
+          </li>
+        </ol>
+        <p class="release-note">このフォークのリリースはまだありません。対象環境や既存の Subclipse からの移行手順は確認中です。</p>
+      </div>
+    </section>
     <section class="wrap row" id="features" aria-labelledby="features-title">
       <h2 id="features-title">基本機能</h2>
       <div>
@@ -66,16 +91,6 @@
           <div><dt>履歴・差分の確認</dt><dd>ファイルの変更履歴をたどり、リビジョン間の差分を確認します。</dd></div>
           <div><dt>更新・コミット</dt><dd>チームの変更を作業コピーに反映し、自分の変更をコミットします。</dd></div>
         </dl>
-      </div>
-    </section>
-    <section class="wrap row" id="development" aria-labelledby="dev-title">
-      <h2 id="dev-title">開発状況</h2>
-      <div>
-        <p>SVN クライアントの構成を見直しています。以下は開発課題で、配布版の仕様ではありません。</p>
-        <ul class="issues">
-          <li><a href="https://github.com/updateit-co-jp/udi-subclipse/issues/1"><span class="number">#1</span>SVNKit への依存をなくす<span aria-hidden="true">↗</span></a></li>
-          <li><a href="https://github.com/updateit-co-jp/udi-subclipse/issues/2"><span class="number">#2</span>Windows・Linux・macOS 向けに JavaHL を同梱する<span aria-hidden="true">↗</span></a></li>
-        </ul>
       </div>
     </section>
   </main>
