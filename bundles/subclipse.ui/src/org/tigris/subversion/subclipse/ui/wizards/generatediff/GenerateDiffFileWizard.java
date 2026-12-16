@@ -130,7 +130,8 @@ public class GenerateDiffFileWizard extends Wizard {
                 eclipseFormat,
                 projectRelative,
                 getShell());
-        if (file.exists()) {
+        if (generateDiffFileOperation.requiresOverwriteConfirmation()) {
+          getContainer().run(true, true, generateDiffFileOperation::prepareOverwrite);
           String title = Policy.bind("GenerateSVNDiff.overwriteTitle"); // $NON-NLS-1$
           String msg = Policy.bind("GenerateSVNDiff.overwriteMsg"); // $NON-NLS-1$
           final MessageDialog dialog =

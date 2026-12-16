@@ -25,13 +25,14 @@ final class PatchDestination {
 
   private final Path path;
   private final Stamp confirmed;
+  private byte[] initial;
 
   PatchDestination(Path path) throws IOException {
     this.path = path.toAbsolutePath();
     this.confirmed = stamp();
   }
 
-  private boolean exists() {
+  boolean exists() {
     return confirmed != null;
   }
 
@@ -48,8 +49,17 @@ final class PatchDestination {
     }
   }
 
-  /** Called on the worker, not in the wizard's UI-thread overwrite prompt. */
-  byte[] snapshot(IProgressMonitor monitor) throws IOException, InterruptedException {
+  /** Keep the pre-confirmation digest even when the worker starts again after the prompt. */
+  void prepare(IProgressMonitor monitor) throws IOException, InterruptedException {
+    checkCanceled(monitor);
+    if (initial == null) {
+      initial = snapshot(monitor);
+    } else {
+      requireUnchanged();
+    }
+  }
+
+  private byte[] snapshot(IProgressMonitor monitor) throws IOException, InterruptedException {
     checkCanceled(monitor);
     requireUnchanged();
     if (!exists()) return null;
@@ -71,8 +81,7 @@ final class PatchDestination {
     return digest.digest();
   }
 
-  void publish(Path patch, byte[] initial, IProgressMonitor monitor)
-      throws IOException, InterruptedException {
+  void publish(Path patch, IProgressMonitor monitor) throws IOException, InterruptedException {
     checkCanceled(monitor);
     if (Files.size(patch) == 0) return;
     // An interrupted copy must never expose a partial file at the final path.

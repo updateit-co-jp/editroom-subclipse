@@ -19,37 +19,42 @@ public final class PatchDestinationTest {
     try {
       Files.createFile(patch);
       PatchDestination destination = new PatchDestination(result);
-      destination.publish(patch, null, MONITOR);
+      require(!destination.exists(), "unnecessary overwrite prompt");
+      destination.prepare(MONITOR);
+      destination.publish(patch, MONITOR);
       require(!Files.exists(result), "created an empty file");
 
       byte[] bytes = new byte[196609];
       for (int i = 0; i < bytes.length; i++) bytes[i] = (byte) i;
       Files.write(patch, bytes);
-      destination.publish(patch, null, MONITOR);
+      destination.publish(patch, MONITOR);
       require(Arrays.equals(Files.readAllBytes(result), bytes), "new output");
 
       Files.writeString(result, "original");
       destination = new PatchDestination(result);
-      byte[] initial = destination.snapshot(MONITOR);
+      destination.prepare(MONITOR);
+      require(destination.exists(), "missing overwrite prompt");
       FileTime time = Files.getLastModifiedTime(result);
       Files.writeString(result, "a change");
       Files.setLastModifiedTime(result, time);
-      reject(destination, patch, initial);
+      // An edit during the overwrite prompt must not become the worker's new baseline.
+      destination.prepare(MONITOR);
+      reject(destination, patch);
       require(Files.readString(result).equals("a change"), "same-size edit replaced");
 
       destination = new PatchDestination(result);
-      initial = destination.snapshot(MONITOR);
+      destination.prepare(MONITOR);
       Files.delete(result);
-      reject(destination, patch, initial);
+      reject(destination, patch);
       require(!Files.exists(result), "deleted output was recreated");
 
       destination = new PatchDestination(result);
       Files.writeString(result, "created later");
-      reject(destination, patch, null);
+      reject(destination, patch);
       require(Files.readString(result).equals("created later"), "new output overwritten");
 
       destination = new PatchDestination(result);
-      initial = destination.snapshot(MONITOR);
+      destination.prepare(MONITOR);
       NullProgressMonitor canceled =
           new NullProgressMonitor() {
             int checks;
@@ -59,17 +64,17 @@ public final class PatchDestinationTest {
             }
           };
       try {
-        destination.publish(patch, initial, canceled);
+        destination.publish(patch, canceled);
         throw new AssertionError("published a partial patch after cancellation");
       } catch (InterruptedException expected) {
         require(Files.readString(result).equals("created later"), "canceled output changed");
       }
 
       Files.write(patch, new byte[0]);
-      destination.publish(patch, initial, MONITOR);
+      destination.publish(patch, MONITOR);
       require(Files.readString(result).equals("created later"), "lost output on an empty diff");
       Files.write(patch, bytes);
-      destination.publish(patch, initial, MONITOR);
+      destination.publish(patch, MONITOR);
       require(Arrays.equals(Files.readAllBytes(result), bytes), "replacement truncated");
       try (var files = Files.list(dir)) {
         require(files.count() == 2, "staging file left behind");
@@ -82,10 +87,10 @@ public final class PatchDestinationTest {
     }
   }
 
-  private static void reject(PatchDestination destination, Path patch, byte[] original)
+  private static void reject(PatchDestination destination, Path patch)
       throws Exception {
     try {
-      destination.publish(patch, original, MONITOR);
+      destination.publish(patch, MONITOR);
     } catch (IOException expected) {
       return;
     }

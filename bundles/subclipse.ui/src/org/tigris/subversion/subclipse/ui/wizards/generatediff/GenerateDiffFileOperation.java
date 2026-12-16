@@ -84,6 +84,30 @@ public class GenerateDiffFileOperation implements IRunnableWithProgress {
     this.toClipboard = toClipboard;
   }
 
+  boolean requiresOverwriteConfirmation() {
+    return destination != null && destination.exists();
+  }
+
+  // Hash the existing file off the UI thread before the user sees the overwrite question.
+  void prepareOverwrite(IProgressMonitor monitor)
+      throws InvocationTargetException, InterruptedException {
+    try {
+      monitor.beginTask(Policy.bind("GenerateSVNDiff.working"), IProgressMonitor.UNKNOWN);
+      destination.prepare(monitor);
+    } catch (PatchDestination.Changed changed) {
+      throw destinationChanged(changed);
+    } catch (IOException e) {
+      throw new InvocationTargetException(e);
+    } finally {
+      monitor.done();
+    }
+  }
+
+  private static InvocationTargetException destinationChanged(PatchDestination.Changed changed) {
+    return new InvocationTargetException(
+        new IOException(Policy.bind("GenerateSVNDiff.destinationChanged"), changed));
+  }
+
   /**
    * Convenience method that maps the given resources to their providers. The returned Hashtable has
    * keys which are ITeamProviders, and values which are Lists of IResources that are shared with
@@ -112,7 +136,7 @@ public class GenerateDiffFileOperation implements IRunnableWithProgress {
       if (resources.length == 0) return;
 
       PatchDestination.checkCanceled(monitor);
-      byte[] initial = toClipboard ? null : destination.snapshot(monitor);
+      if (!toClipboard) destination.prepare(monitor);
       Path patch = Files.createTempFile("subclipse-diff-", ".patch");
       try {
         generatePatch(patch.toFile(), monitor);
@@ -144,14 +168,13 @@ public class GenerateDiffFileOperation implements IRunnableWithProgress {
                   });
           PatchDestination.checkCanceled(monitor);
         } else {
-          destination.publish(patch, initial, monitor);
+          destination.publish(patch, monitor);
         }
       } finally {
         Files.deleteIfExists(patch);
       }
     } catch (PatchDestination.Changed changed) {
-      throw new InvocationTargetException(
-          new IOException(Policy.bind("GenerateSVNDiff.destinationChanged"), changed));
+      throw destinationChanged(changed);
     } catch (InterruptedException canceled) {
       throw canceled;
     } catch (Exception e) {
