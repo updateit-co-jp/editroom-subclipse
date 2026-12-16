@@ -8,6 +8,7 @@ package org.tigris.subversion.subclipse.mylyn.tests;
 import java.util.Objects;
 import org.eclipse.core.runtime.Platform;
 import org.eclipse.mylyn.team.ui.AbstractTaskReference;
+import org.tigris.subversion.subclipse.core.history.LogEntry;
 
 /**
  * Workbench check for an SVN history row. Compile this class into a test-only copy of the
@@ -20,10 +21,20 @@ import org.eclipse.mylyn.team.ui.AbstractTaskReference;
  * </pre>
  *
  * Repeat without bugtraq:url (expect null for the task) and with a URL in the message (expect
- * that URL). A remote History row with no workspace resource should retain explicit URLs too.
+ * that URL). On a directory with both properties set directly, compare the same local and
+ * repository History rows with verifyPair(local, remote, expectedTask). Also try a second
+ * line with a documentation URL: the issue link should remain first in both views.
  */
 public final class MylynTaskReferenceTest {
   private MylynTaskReferenceTest() {}
+
+  public static void verifyPair(LogEntry local, LogEntry remote, String expectedTask) {
+    if (local.getResource().getResource() == null || remote.getResource().getResource() != null) {
+      throw new AssertionError("Expected a local row and a repository row");
+    }
+    verify(local, local.getComment(), null, expectedTask);
+    verify(remote, local.getComment(), null, expectedTask);
+  }
 
   public static void verify(Object row, String message, String repository, String task) {
     AbstractTaskReference first = adapt(row);
