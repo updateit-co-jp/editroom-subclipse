@@ -25,6 +25,7 @@ public class ReplaceWithRemoteOperation extends RepositoryProviderOperation {
   private IResource resource;
   private SVNUrl url;
   private SVNRevision revision;
+  private boolean replaced;
 
   public ReplaceWithRemoteOperation(
       IWorkbenchPart part, IResource resource, SVNUrl url, SVNRevision revision) {
@@ -47,6 +48,7 @@ public class ReplaceWithRemoteOperation extends RepositoryProviderOperation {
   @Override
   protected void execute(SVNTeamProvider provider, IResource[] resources, IProgressMonitor monitor)
       throws SVNException, InterruptedException {
+    replaced = false;
     Policy.checkCanceled(monitor);
     IPath location = resource.getLocation();
     if (location == null) {
@@ -54,7 +56,6 @@ public class ReplaceWithRemoteOperation extends RepositoryProviderOperation {
     }
     ISVNRepositoryLocation repository = provider.getSVNWorkspaceRoot().getRepository();
     ISVNClientAdapter client = repository.getSVNClient();
-    boolean replaced = false;
     try {
       replace(client, location.toFile(), url, revision, monitor);
       replaced = true;
@@ -64,9 +65,11 @@ public class ReplaceWithRemoteOperation extends RepositoryProviderOperation {
       repository.returnSVNClient(client);
       try {
         resource.refreshLocal(IResource.DEPTH_INFINITE, null);
-        if (replaced && resource instanceof IContainer) {
+        // An add/add tree conflict may replace a folder with a file (or vice versa).
+        IResource current = resource.getParent().findMember(resource.getName());
+        if (replaced && current instanceof IContainer) {
           CleanupResourcesCommand command =
-              new CleanupResourcesCommand(provider.getSVNWorkspaceRoot(), resources);
+              new CleanupResourcesCommand(provider.getSVNWorkspaceRoot(), new IResource[] {current});
           command.run(Policy.subMonitorFor(monitor, 100));
         }
       } catch (CoreException e) {
@@ -75,6 +78,11 @@ public class ReplaceWithRemoteOperation extends RepositoryProviderOperation {
         monitor.done();
       }
     }
+  }
+
+  /** An interrupted SVN operation can return normally without installing the replacement. */
+  public boolean wasReplaced() {
+    return replaced;
   }
 
   // Keep the incoming copy and the original under SVN control in the same working copy.

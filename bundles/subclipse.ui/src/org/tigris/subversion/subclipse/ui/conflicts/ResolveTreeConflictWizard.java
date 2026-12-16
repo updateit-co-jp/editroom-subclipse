@@ -1,6 +1,7 @@
 package org.tigris.subversion.subclipse.ui.conflicts;
 
 import java.io.File;
+import java.lang.reflect.InvocationTargetException;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
@@ -12,6 +13,7 @@ import org.eclipse.core.resources.IResource;
 import org.eclipse.core.runtime.CoreException;
 import org.eclipse.core.runtime.IStatus;
 import org.eclipse.core.runtime.NullProgressMonitor;
+import org.eclipse.core.runtime.OperationCanceledException;
 import org.eclipse.jface.action.Action;
 import org.eclipse.jface.action.IAction;
 import org.eclipse.jface.dialogs.MessageDialog;
@@ -35,6 +37,7 @@ import org.tigris.subversion.subclipse.core.resources.SVNWorkspaceRoot;
 import org.tigris.subversion.subclipse.ui.Messages;
 import org.tigris.subversion.subclipse.ui.SVNUIPlugin;
 import org.tigris.subversion.subclipse.ui.compare.SVNLocalCompareInput;
+import org.tigris.subversion.subclipse.ui.operations.ReplaceWithRemoteOperation;
 import org.tigris.subversion.subclipse.ui.operations.ResolveOperation;
 import org.tigris.subversion.subclipse.ui.operations.ShowDifferencesAsUnifiedDiffOperationWC;
 import org.tigris.subversion.subclipse.ui.wizards.SizePersistedWizardDialog;
@@ -45,6 +48,7 @@ import org.tigris.subversion.svnclientadapter.ISVNLogMessage;
 import org.tigris.subversion.svnclientadapter.ISVNLogMessageChangePath;
 import org.tigris.subversion.svnclientadapter.ISVNStatus;
 import org.tigris.subversion.svnclientadapter.SVNClientException;
+import org.tigris.subversion.svnclientadapter.SVNConflictVersion;
 import org.tigris.subversion.svnclientadapter.SVNRevision;
 import org.tigris.subversion.svnclientadapter.SVNStatusKind;
 import org.tigris.subversion.svnclientadapter.SVNUrl;
@@ -99,62 +103,27 @@ public class ResolveTreeConflictWizard extends Wizard {
 
   public boolean performFinish() {
     if (mainPage.getReplace()) {
-      mergeException = null;
       try {
-        BusyIndicator.showWhile(
-            Display.getDefault(),
-            new Runnable() {
-              public void run() {
-                try {
-                  svnClient = svnResource.getRepository().getSVNClient();
-                  File file = svnResource.getResource().getLocation().toFile();
-                  svnClient.remove(new File[] {file}, true);
-                  SVNUrl url =
-                      new SVNUrl(
-                          treeConflict.getConflictDescriptor().getSrcRightVersion().getReposURL()
-                              + "/"
-                              + treeConflict
-                                  .getConflictDescriptor()
-                                  .getSrcRightVersion()
-                                  .getPathInRepos()); //$NON-NLS-1$
-                  SVNRevision revision;
-                  int index =
-                      treeConflict
-                          .getConflictDescriptor()
-                          .getSrcRightVersion()
-                          .toString()
-                          .lastIndexOf("@"); // $NON-NLS-1$
-                  if (index == -1) {
-                    revision = SVNRevision.HEAD;
-                  } else {
-                    long number =
-                        Long.parseLong(
-                            treeConflict
-                                .getConflictDescriptor()
-                                .getSrcRightVersion()
-                                .toString()
-                                .substring(index + 1));
-                    revision = new SVNRevision.Number(number);
-                  }
-                  svnClient.copy(url, file, revision);
-                } catch (Exception e) {
-                  mergeException = e;
-                }
-              }
-            });
-        if (mergeException != null) {
-          SVNUIPlugin.log(IStatus.ERROR, mergeException.getMessage(), mergeException);
-          MessageDialog.openError(
-              getShell(), Messages.ResolveTreeConflictWizard_2, mergeException.getMessage());
-          return false;
-        }
-        svnResource.getResource().refreshLocal(IResource.DEPTH_INFINITE, new NullProgressMonitor());
+        SVNConflictVersion source = treeConflict.getConflictDescriptor().getSrcRightVersion();
+        SVNUrl url = new SVNUrl(source.getReposURL()).appendPath(source.getPathInRepos());
+        SVNRevision revision = new SVNRevision.Number(source.getPegRevision());
+        ReplaceWithRemoteOperation operation =
+            new ReplaceWithRemoteOperation(targetPart, svnResource.getResource(), url, revision);
+        // Use the same staged replacement as Replace with Branch/Tag. The wizard must
+        // stay open if fetching the incoming side fails or the user cancels.
+        getContainer().run(true, true, operation);
+        return operation.wasReplaced();
+      } catch (InterruptedException | OperationCanceledException e) {
+        return false;
       } catch (Exception e) {
-        SVNUIPlugin.log(IStatus.ERROR, e.getMessage(), e);
-        MessageDialog.openError(getShell(), Messages.ResolveTreeConflictWizard_2, e.getMessage());
+        Throwable cause =
+            e instanceof InvocationTargetException && e.getCause() != null ? e.getCause() : e;
+        if (cause instanceof OperationCanceledException) return false;
+        String message = cause.getMessage() == null ? cause.toString() : cause.getMessage();
+        SVNUIPlugin.log(IStatus.ERROR, message, cause);
+        MessageDialog.openError(getShell(), Messages.ResolveTreeConflictWizard_2, message);
         return false;
       }
-      return true;
     }
     compare = mainPage.getCompare();
     if (mainPage.getMergeFromRepository()) {
