@@ -4,7 +4,11 @@ package org.tigris.subversion.subclipse.ui.compare;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.lang.reflect.Proxy;
 import java.util.Arrays;
+import org.eclipse.core.resources.IFile;
+import org.eclipse.core.resources.IResource;
+import org.eclipse.core.resources.IResourceRuleFactory;
 import org.eclipse.core.runtime.NullProgressMonitor;
 import org.eclipse.core.runtime.OperationCanceledException;
 
@@ -47,7 +51,66 @@ public final class RevisionReplacementTest {
     } catch (OperationCanceledException expected) {
       // No partial bytes may be returned to the caller.
     }
-    System.out.println("Revision content checks passed (8).");
+    expectRule(IResource.NULL_STAMP, "createRule");
+    expectRule(123L, "modifyRule");
+    expectLocalChange();
+    System.out.println("Revision content, write rule and local edit checks passed (13).");
+  }
+
+  private static void expectLocalChange() throws Exception {
+    byte[] local = new byte[16_385];
+    IFile file =
+        (IFile)
+            Proxy.newProxyInstance(
+                IFile.class.getClassLoader(),
+                new Class<?>[] {IFile.class},
+                (p, method, args) ->
+                    switch (method.getName()) {
+                      case "exists" -> true;
+                      case "getContents" -> new ByteArrayInputStream(local);
+                      default -> throw new AssertionError(method);
+                    });
+    NullProgressMonitor monitor = new NullProgressMonitor();
+    byte[] original = RevisionReplacement.fingerprint(file, monitor);
+    if (!Arrays.equals(original, RevisionReplacement.fingerprint(file, monitor))) {
+      throw new AssertionError("unchanged file rejected");
+    }
+    local[16_384] = 1;
+    if (Arrays.equals(original, RevisionReplacement.fingerprint(file, monitor))) {
+      throw new AssertionError("same-length edit missed");
+    }
+    monitor.setCanceled(true);
+    try {
+      RevisionReplacement.fingerprint(file, monitor);
+      throw new AssertionError("canceled local read succeeded");
+    } catch (OperationCanceledException expected) {
+      // The caller must not overwrite a file after cancellation.
+    }
+  }
+
+  private static void expectRule(long stamp, String expected) {
+    IFile file =
+        (IFile)
+            Proxy.newProxyInstance(
+                IFile.class.getClassLoader(),
+                new Class<?>[] {IFile.class},
+                (p, method, args) -> {
+                  throw new AssertionError(method);
+                });
+    IResourceRuleFactory rules =
+        (IResourceRuleFactory)
+            Proxy.newProxyInstance(
+                IResourceRuleFactory.class.getClassLoader(),
+                new Class<?>[] {IResourceRuleFactory.class},
+                (p, method, args) -> {
+                  if (!expected.equals(method.getName()) || args[0] != file) {
+                    throw new AssertionError(method);
+                  }
+                  return file;
+                });
+    if (RevisionReplacement.writeRule(rules, file, stamp) != file) {
+      throw new AssertionError("Wrong scheduling rule");
+    }
   }
 
   private static void expectFailure(InputStream input) {
