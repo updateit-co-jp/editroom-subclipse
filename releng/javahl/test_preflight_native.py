@@ -16,6 +16,23 @@ def dll(cpu=0x8664):
     return buf
 
 
+def imports(regular="", delayed=""):
+    """One data section holding synthetic descriptors only, no executable code."""
+    buf = dll() + bytearray(512)
+    struct.pack_into("<H", buf, 128 + 6, 1)
+    struct.pack_into("<I", buf, 152 + 108, 16)
+    struct.pack_into("<III", buf, 152 + 240 + 12, 0x1000, 512, 512)
+    for kind, value, start, size, name_at in (
+            (1, regular, 0, 20, 12), (13, delayed, 128, 32, 4)):
+        if not value:
+            continue
+        struct.pack_into("<II", buf, 152 + 112 + kind * 8, 0x1000 + start, 2 * size)
+        struct.pack_into("<I", buf, 512 + start, 1)
+        struct.pack_into("<I", buf, 512 + start + name_at, 0x1000 + start + 80)
+        buf[512 + start + 80:512 + start + 80 + len(value)] = value.encode("ascii")
+    return buf
+
+
 def dylib(cpu, commands):
     body = bytearray()
     for kind, name in commands:
@@ -41,6 +58,36 @@ class PreflightTest(unittest.TestCase):
             (self.folder / "libapr-1.dll").write_bytes(data)
             with self.assertRaisesRegex(ValueError, "libapr-1.dll"):
                 verify("win32-x86_64", self.folder)
+
+    def test_windows_checks_imports_of_every_sibling(self):
+        (self.folder / "libsvnjavahl-1.dll").write_bytes(imports("LIBSVN_CLIENT-1.DLL"))
+        (self.folder / "libsvn_client-1.dll").write_bytes(imports("libapr-1.dll", "serf.dll"))
+        with self.assertRaisesRegex(ValueError, "libsvn_client-1.dll: missing import: libapr-1.dll"):
+            verify("win32-x86_64", self.folder)
+        (self.folder / "LiBaPr-1.DLL").write_bytes(imports("Kernel32.DLL"))
+        with self.assertRaisesRegex(ValueError, "libsvn_client-1.dll: missing delay-load: serf.dll"):
+            verify("win32-x86_64", self.folder)
+        (self.folder / "serf.dll").write_bytes(imports("api-ms-win-core-file-l1-1-0.dll"))
+        self.assertEqual(verify("win32-x86_64", self.folder), 4)
+
+    def test_windows_import_bounds(self):
+        (self.folder / "libsvn_client-1.dll").write_bytes(dll())
+        jni = self.folder / "libsvnjavahl-1.dll"
+        for field, value, message in (
+                (152 + 108, 17, "truncated PE data"),
+                (152 + 112 + 8, 0x1200, "outside DLL data"),
+                (152 + 112 + 12, 20, "unterminated DLL import table"),
+                (512 + 12, 0x1201, "outside DLL data"),
+                (512 + 128, 0, "expected RVA-based delay imports")):
+            with self.subTest(field=field):
+                buf = imports("kernel32.dll", "shell32.dll")
+                struct.pack_into("<I", buf, field, value)
+                jni.write_bytes(buf)
+                with self.assertRaisesRegex(ValueError, message):
+                    verify("win32-x86_64", self.folder)
+        jni.write_bytes(imports("folder/dependency.dll"))
+        with self.assertRaisesRegex(ValueError, "unexpected DLL import name"):
+            verify("win32-x86_64", self.folder)
 
     def test_mac(self):
         client = "libsvn_client-1.0.dylib"

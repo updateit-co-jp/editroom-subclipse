@@ -11,8 +11,11 @@ python3 releng/javahl/preflight_native.py macosx-x86_64 /path/to/macos-intel
 ```
 
 - Windows: `libsvnjavahl-1.dll` と `libsvn_client-1.dll` を必須とし、他の DLL も含めて [PE32+ / x86_64 の DLL](https://learn.microsoft.com/en-us/windows/win32/debug/pe-format) かを調べる。Windows ARM64 ネイティブ用ではない。
+  - 各 DLL の通常のインポートと遅延インポート（RVA 形式）を読み取り、同じフォルダーの実ファイル名と大文字・小文字を区別せず照合する。JNI の直接の依存だけではなく、同梱したすべての DLL を調べる。参照元、通常（`missing import`）か遅延（`missing delay-load`）か、欠落した名前を最初のエラーに表示する。
+  - OS 側にあると想定する名前は [`WINDOWS_SYSTEM`](preflight_native.py) と [Windows API セット](https://learn.microsoft.com/en-us/windows/win32/apiindex/windows-apisets)（`api-ms-win-` / `ext-ms-win-`）に限定する。この検査はホストの PATH を検索しない。実際の対象 OS・SDK で別のシステム DLL が必要なら、出所を確認してこの一覧を見直す。エラーを消すために OS や開発環境の DLL をそのままコピーしない。
+  - 名前をコード内で組み立てて読み込む DLL、エクスポートの転送、個々の関数の有無、Windows がどのファイルを選択するかは確認しない。検査で参照が見つからないファイルも、不要とは判断できない。
 - macOS: `libsvnjavahl-1.dylib` または `libsvnjavahl-1.jnilib` と `libsvn_client-1.*dylib` を必須とする。CPU 別の薄い [Mach-O](https://github.com/apple-oss-distributions/xnu/blob/main/EXTERNAL_HEADERS/mach-o/loader.h) を対象とする。システムの `/usr/lib/` と `/System/Library/` 以外の参照は、同じディレクトリ内のファイル名を `@loader_path/` で指定するか、`LC_RPATH` を `@loader_path` とした上で `@rpath/` を使う。ビルド環境の `/opt/local/` 等を参照していたら不合格。配布用に参照先を調整した場合は最終版の署名も別に検証する。
-- 失敗時は原因を標準エラーに出して非ゼロ終了する。成功はヘッダー検査の範囲に限る。配下のサブディレクトリ、Windows DLL の依存解決、バージョン・署名・ライセンス、実際の読み込み元や SVN 操作は判定しない。静的リンクと Universal バイナリは対象外。
+- 失敗時は原因を標準エラーに出して非ゼロ終了する。成功はヘッダー検査の範囲に限る。配下のサブディレクトリ、バージョン・署名・ライセンス、実際の読み込み元や SVN 操作は判定しない。静的リンクと Universal バイナリは対象外。
 
 ## ビルドと実機確認の区別
 
