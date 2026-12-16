@@ -47,31 +47,6 @@ jobs:
         name: ${{ env.ARTIFACT_NAME }}
         path: ${{ env.ARTIFACT_PATHNAME }}
 
-    - name: Publish Build
-      if: github.event_name == 'push'
-      uses: JamesIves/github-pages-deploy-action@v4
-      with:
-        token: ${{ secrets.SUBCLIPSE_TOKEN }}
-        repository-name: subclipse/snapshots
-        branch: main
-        folder: ./releng/update-site/target/repository
-        target-folder: subclipse
-        clean: false
-        single-commit: false
-        
-
-    - name: Publish Release
-      if: github.event_name == 'release'
-      uses: JamesIves/github-pages-deploy-action@v4
-      with:
-        token: ${{ secrets.SUBCLIPSE_TOKEN }}
-        repository-name: subclipse/updates
-        branch: main
-        folder: ./releng/update-site/target/repository
-        target-folder: subclipse/${{ github.event.release.tag_name }}
-        clean: false
-        single-commit: false
-
     - name: Attach Zipped Site to Release
       uses: actions/upload-release-asset@v1
       if: github.event_name == 'release'
