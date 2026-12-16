@@ -223,18 +223,32 @@ public class ProjectProperties {
     int marker = message.indexOf(bugID);
     if (marker == -1) return;
     String prefix = message.substring(0, marker);
-    int match = commitMessage.indexOf(prefix);
-    if (match == -1) return;
-    int start = match + prefix.length();
-    int end = start;
-    while (end < commitMessage.length()
-        && commitMessage.charAt(end) != '\n'
-        && commitMessage.charAt(end) != '\r') end++;
-
     String suffix = message.substring(marker + bugID.length()).stripTrailing();
-    while (end > start && Character.isWhitespace(commitMessage.charAt(end - 1))) end--;
-    if (end - start >= suffix.length() && commitMessage.startsWith(suffix, end - suffix.length()))
-      end -= suffix.length();
+
+    // The issue field emits a separate line. A quoted example in the body must not
+    // hide that line. With just %BUGID% we cannot tell it apart from ordinary text;
+    // preserve the historical first-line behavior in that case.
+    int start = -1;
+    int end = -1;
+    for (int line = 0; line < commitMessage.length(); ) {
+      int next = line;
+      while (next < commitMessage.length()
+          && commitMessage.charAt(next) != '\n'
+          && commitMessage.charAt(next) != '\r') next++;
+      if (commitMessage.startsWith(prefix, line)) {
+        int first = line + prefix.length();
+        int limit = next;
+        while (limit > first && Character.isWhitespace(commitMessage.charAt(limit - 1))) limit--;
+        int last = limit - suffix.length();
+        if (first <= last && commitMessage.startsWith(suffix, last)) {
+          start = first;
+          end = last;
+          if (!append || (prefix.isEmpty() && suffix.isEmpty())) break;
+        }
+      }
+      line = next + 1;
+    }
+    if (start < 0) return;
 
     // Use offsets in the original comment: trimming or splitting a copy loses link positions.
     for (int pos = start; pos <= end; pos++) {

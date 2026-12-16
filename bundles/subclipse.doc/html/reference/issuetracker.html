@@ -30,6 +30,12 @@ the issue numbers.</p>
 instead of after it.</li>
 </ul>
 
+<p>For example, <tt>%BUGID% fixed</tt> matches the line <tt>12,34 fixed</tt>,
+not the description on another line. Use a complete line with the configured
+prefix and suffix. If several lines match, the last one is used when appending,
+and the first one when prepending. A bare <tt>%BUGID%</tt> has no distinguishing
+text and keeps its legacy first-line behavior.</p>
+
 <h2>Recognizing issues in a comment</h2>
 <p>Set <tt>bugtraq:logregex</tt> to one Java regular expression with a
 capturing group for each issue ID, for example <tt>ticket #(\d+)</tt>.
