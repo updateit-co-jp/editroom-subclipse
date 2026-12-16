@@ -64,6 +64,27 @@ class PreflightTest(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, jni):
                     verify(target, self.folder)
 
+    def test_mac_install_name_identifies_the_staged_library(self):
+        for target, cpu in (("macosx-x86_64", 0x01000007), ("macosx-aarch64", 0x0100000C)):
+            with self.subTest(target=target):
+                client = self.folder / "libsvn_client-1.0.dylib"
+                jni = self.folder / "libsvnjavahl-1.dylib"
+                install = (0xD, "@rpath/" + client.name)
+                client.write_bytes(dylib(cpu, [install]))
+                # A second real file may be a byte-identical alias for a versioned library.
+                alias = self.folder / "libsvn_client-1.dylib"
+                alias.write_bytes(client.read_bytes())
+                jni_id = (0xD, "@rpath/" + jni.name)
+                link = (0xC, "@loader_path/" + client.name)
+                jni.write_bytes(dylib(cpu, [jni_id, link]))
+                self.assertEqual(verify(target, self.folder), 3)
+                jni.write_bytes(dylib(cpu, [install, link]))
+                with self.assertRaisesRegex(ValueError, "different staged library"):
+                    verify(target, self.folder)
+                jni.write_bytes(dylib(cpu, [jni_id, jni_id, link]))
+                with self.assertRaisesRegex(ValueError, "duplicate LC_ID_DYLIB"):
+                    verify(target, self.folder)
+
 
 if __name__ == "__main__":
     unittest.main()

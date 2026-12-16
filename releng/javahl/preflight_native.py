@@ -27,7 +27,8 @@ def check_dylib(data, target, names):
     pos, end = 32, 32 + size
     if not count or end > len(data):
         raise ValueError("missing or truncated Mach-O load commands")
-    has_id = has_rpath = needs_rpath = False
+    install_name = None
+    has_rpath = needs_rpath = False
     for _ in range(count):
         cmd, length = struct.unpack_from("<II", data, pos)
         cmd &= 0x7FFFFFFF
@@ -44,7 +45,9 @@ def check_dylib(data, target, names):
                 raise ValueError("invalid Mach-O path")
             path = name.decode("utf-8")
             if cmd == 0xD:
-                has_id = True
+                if install_name is not None:
+                    raise ValueError("duplicate LC_ID_DYLIB")
+                install_name = path
             elif path.startswith("@rpath/"):
                 needs_rpath = True
             if cmd == 0x1C:
@@ -59,12 +62,13 @@ def check_dylib(data, target, names):
             elif path.split("/", 1)[1] not in names:
                 raise ValueError(f"missing sibling: {path}")
         pos += length
-    if not has_id:
+    if not install_name:
         raise ValueError("missing LC_ID_DYLIB")
     if needs_rpath and not has_rpath:
         raise ValueError("missing LC_RPATH @loader_path")
     if pos != end:
         raise ValueError("inconsistent Mach-O command count")
+    return install_name.split("/", 1)[1]
 
 
 def verify(target, directory):
@@ -78,7 +82,14 @@ def verify(target, directory):
             if target == WINDOWS and path.suffix.lower() == ".dll":
                 check_dll(path.read_bytes())
             elif target in MAC_CPU and path.suffix in (".dylib", ".jnilib"):
-                check_dylib(path.read_bytes(), target, names)
+                data = path.read_bytes()
+                identity = check_dylib(data, target, names)
+                if identity != path.name:
+                    # Allow a versioned file and its unversioned regular-file alias,
+                    # but not a distinct library accidentally given the same identity.
+                    sibling = directory / identity
+                    if sibling.is_symlink() or not sibling.is_file() or sibling.read_bytes() != data:
+                        raise ValueError(f"LC_ID_DYLIB identifies a different staged library: {identity}")
             else:
                 raise ValueError(f"unexpected library for {target}")
         except (ValueError, struct.error) as e:
