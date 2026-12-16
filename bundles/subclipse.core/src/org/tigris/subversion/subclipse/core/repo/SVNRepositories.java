@@ -21,7 +21,6 @@ import java.util.Collection;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Properties;
-import java.util.Set;
 import org.eclipse.core.runtime.IPath;
 import org.eclipse.core.runtime.IProgressMonitor;
 import org.eclipse.core.runtime.NullProgressMonitor;
@@ -174,33 +173,39 @@ public class SVNRepositories {
   public ISVNRepositoryLocation getRepository(String location, boolean useRootUrl)
       throws SVNException {
 
-    Set<String> keys = repositories.keySet();
-    for (String url : keys) {
-      if (url.equals(location) || location.indexOf(url + "/") != -1) {
-        return (ISVNRepositoryLocation) repositories.get(url);
-      }
-    }
-
-    // If we haven't found a matching repository yet, check to see if the default
-    // port is redundantly specified in the location.  If it is, check the known
-    // repositories again to see if there is a match for the location with the
-    // default port stripped out (normalizedLocation).
-    String normalizedLocation = getNormalizedLocation(location);
-    if (!normalizedLocation.equals(location)) {
-      for (String url : keys) {
-        if (url.equals(normalizedLocation) || normalizedLocation.indexOf(url + "/") != -1) {
-          return (ISVNRepositoryLocation) repositories.get(url);
-        }
-      }
-    }
-
-    // else we couldn't find it, fall through to adding new repo.
+    ISVNRepositoryLocation known = findKnownRepository(location);
+    if (known != null) return known;
 
     ISVNRepositoryLocation repository =
         SVNRepositoryLocation.fromString(location, false, useRootUrl);
     addToRepositoriesCache(repository);
 
     return repository;
+  }
+
+  // Share the same lookup with the sharing wizard before it decides whether to validate.
+  private ISVNRepositoryLocation findKnownRepository(String location) {
+    ISVNRepositoryLocation match = findClosestRepository(location);
+    if (match != null) return match;
+
+    // Keep the fallback for callers that spell out the protocol's default port.
+    String normalized = getNormalizedLocation(location);
+    return normalized.equals(location) ? null : findClosestRepository(normalized);
+  }
+
+  private ISVNRepositoryLocation findClosestRepository(String location) {
+    ISVNRepositoryLocation exact = repositories.get(location);
+    if (exact != null) return exact;
+
+    // Parent and child locations can both be registered. Never rely on HashMap order.
+    String closest = null;
+    for (String url : repositories.keySet()) {
+      if (closest != null && url.length() <= closest.length()) continue;
+      if (location.startsWith(url.endsWith("/") ? url : url + "/")) { // $NON-NLS-1$ //$NON-NLS-2$
+        closest = url;
+      }
+    }
+    return closest == null ? null : repositories.get(closest);
   }
 
   // If the default port is redundantly specified in the location, strip it out.
@@ -361,14 +366,7 @@ public class SVNRepositories {
    * string corresponds to the Strin returned by ISVNRepositoryLocation#getLocation()
    */
   public boolean isKnownRepository(String location, boolean requireExactMatch) {
-    Set<String> keys = repositories.keySet();
-    for (String checkLocation : keys) {
-      if (!requireExactMatch && location.indexOf(checkLocation) != -1) {
-        return true;
-      }
-      if (location.equals(checkLocation)) return true;
-    }
-    return false;
+    return requireExactMatch ? exactMatchExists(location) : findKnownRepository(location) != null;
   }
 
   /**
@@ -376,12 +374,6 @@ public class SVNRepositories {
    * location string corresponds to the Strin returned by ISVNRepositoryLocation#getLocation()
    */
   public boolean exactMatchExists(String location) {
-    Set<String> keys = repositories.keySet();
-    for (String url : keys) {
-      if (url.equals(location)) {
-        return true;
-      }
-    }
-    return false;
+    return repositories.containsKey(location);
   }
 }
