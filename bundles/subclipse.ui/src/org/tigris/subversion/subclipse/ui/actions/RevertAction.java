@@ -56,6 +56,8 @@ public class RevertAction extends WorkbenchWindowAction {
 
   protected void execute(final IAction action)
       throws InvocationTargetException, InterruptedException {
+    // Reject a nested action before replacing the current worker's result fields.
+    if (isScanning()) return;
     url = null;
     statusMap = new HashMap();
     includesExternals = false;

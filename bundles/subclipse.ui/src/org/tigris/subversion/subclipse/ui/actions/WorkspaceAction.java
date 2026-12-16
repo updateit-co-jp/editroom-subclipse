@@ -44,6 +44,12 @@ import org.tigris.subversion.svnclientadapter.utils.SVNStatusUtils;
 /** This class represents an action performed on a local SVN workspace */
 public abstract class WorkspaceAction extends SVNAction {
   private String name;
+  private boolean scanning;
+
+  // The progress service can dispatch another action on the UI thread while a worker runs.
+  final boolean isScanning() {
+    return scanning;
+  }
 
   /**
    * Most SVN workspace actions modify the workspace and thus should save dirty editors.
@@ -341,8 +347,10 @@ public abstract class WorkspaceAction extends SVNAction {
   /** Scan off the UI thread; only a completed result may reach an overwrite or revert prompt. */
   final IResource[] scanModifiedResources(IResource[] resources)
       throws SVNException, InterruptedException {
+    if (scanning) throw new InterruptedException();
     IResource[] selection = resources.clone();
     IResource[][] result = new IResource[1][];
+    scanning = true;
     try {
       PlatformUI.getWorkbench()
           .getProgressService()
@@ -364,6 +372,8 @@ public abstract class WorkspaceAction extends SVNAction {
       throw SVNException.wrapException(e);
     } catch (OperationCanceledException e) {
       throw new InterruptedException();
+    } finally {
+      scanning = false;
     }
     return result[0];
   }
