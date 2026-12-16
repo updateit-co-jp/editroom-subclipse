@@ -1,15 +1,17 @@
 /* SPDX-License-Identifier: EPL-1.0 */
 package org.tigris.subversion.subclipse.ui.wizards.generatediff;
 
+import java.io.IOException;
 import java.lang.reflect.Proxy;
 import java.nio.file.Path;
 import java.util.List;
+import org.tigris.subversion.svnclientadapter.ISVNProperty;
 import org.tigris.subversion.svnclientadapter.ISVNStatus;
 import org.tigris.subversion.svnclientadapter.SVNStatusKind;
 
 /** Plain-Java regression coverage for the temporary patch additions. */
 public final class PatchAdditionsTest {
-  public static void main(String[] args) {
+  public static void main(String[] args) throws IOException {
     Path root = Path.of("p", "new");
     Path sub = root.resolve("inner");
     Path first = sub.resolve("a.txt");
@@ -24,6 +26,24 @@ public final class PatchAdditionsTest {
     check(new Path[] {first}, new Path[0]);
     check(new Path[0], roots);
 
+    byte[] binary = {0, (byte) 0xfe};
+    ISVNProperty mime = property("svn:mime-type", new byte[] {1});
+    var original = PatchAdditions.snapshot(new ISVNProperty[] {property("test", binary), mime});
+    if (!original.equals(PatchAdditions.snapshot(new ISVNProperty[] {mime, property("test", binary)}))) {
+      throw new AssertionError("Property order matters");
+    }
+    binary[1] = (byte) 0xff;
+    if (original.equals(PatchAdditions.snapshot(new ISVNProperty[] {property("test", binary), mime}))
+        || original.equals(PatchAdditions.snapshot(new ISVNProperty[] {mime}))) {
+      throw new AssertionError("Changed or missing property was not detected");
+    }
+    try {
+      PatchAdditions.snapshot(new ISVNProperty[] {property("test", null)});
+      throw new AssertionError("Missing property bytes should not authorize a revert");
+    } catch (IOException expected) {
+      // With no reliable snapshot, leave the temporary addition for the user to inspect.
+    }
+
     status(null, false, false);
     status(item(SVNStatusKind.UNVERSIONED, false), true, false);
     status(item(SVNStatusKind.ADDED, false), false, true);
@@ -37,6 +57,19 @@ public final class PatchAdditionsTest {
   private static void check(Path[] selected, Path[] roots, Path... expected) {
     var actual = PatchAdditions.plan(selected, roots, Path::getParent);
     if (!List.copyOf(actual).equals(List.of(expected))) throw new AssertionError(actual);
+  }
+
+  private static ISVNProperty property(String name, byte[] data) {
+    return (ISVNProperty)
+        Proxy.newProxyInstance(
+            ISVNProperty.class.getClassLoader(),
+            new Class<?>[] {ISVNProperty.class},
+            (proxy, method, args) ->
+                switch (method.getName()) {
+                  case "getName" -> name;
+                  case "getData" -> data;
+                  default -> throw new AssertionError(method);
+                });
   }
 
   private static ISVNStatus item(SVNStatusKind kind, boolean copied) {

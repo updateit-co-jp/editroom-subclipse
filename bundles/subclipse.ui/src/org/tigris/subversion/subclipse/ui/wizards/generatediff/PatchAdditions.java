@@ -3,6 +3,7 @@ package org.tigris.subversion.subclipse.ui.wizards.generatediff;
 
 import java.io.File;
 import java.io.IOException;
+import java.nio.ByteBuffer;
 import java.util.ArrayDeque;
 import java.util.Arrays;
 import java.util.Deque;
@@ -18,12 +19,14 @@ import org.tigris.subversion.subclipse.core.ISVNRepositoryLocation;
 import org.tigris.subversion.subclipse.core.resources.SVNWorkspaceRoot;
 import org.tigris.subversion.subclipse.ui.Policy;
 import org.tigris.subversion.svnclientadapter.ISVNClientAdapter;
+import org.tigris.subversion.svnclientadapter.ISVNProperty;
 import org.tigris.subversion.svnclientadapter.ISVNStatus;
+import org.tigris.subversion.svnclientadapter.SVNClientException;
 import org.tigris.subversion.svnclientadapter.SVNStatusKind;
 
 /** Scope the temporary working-copy changes needed to diff unversioned files. */
 final class PatchAdditions implements AutoCloseable {
-  private record Staged(IResource item, File file) {}
+  private record Staged(IResource item, File file, Map<String, ByteBuffer> properties) {}
 
   private final Map<ISVNRepositoryLocation, Deque<Staged>> added = new LinkedHashMap<>();
 
@@ -83,13 +86,50 @@ final class PatchAdditions implements AutoCloseable {
             if (!canAdd(client.getSingleStatus(file))) throw changed(add);
             if (add.getType() == IResource.FILE) client.addFile(file);
             else client.addDirectory(file, false);
-            staged.addFirst(new Staged(add, file));
+            // An add may set auto-properties (for example svn:mime-type for a binary file).
+            // Only revert a path if those properties still match our own addition.
+            staged.addFirst(new Staged(add, file, readProperties(client, add, file)));
           }
         }
       } finally {
         repository.returnSVNClient(client);
       }
     }
+  }
+
+  static Map<String, ByteBuffer> snapshot(ISVNProperty[] properties) throws IOException {
+    if (properties == null) throw new IOException();
+    if (properties.length == 0) return Map.of();
+    Map<String, ByteBuffer> values = new LinkedHashMap<>();
+    for (ISVNProperty property : properties) {
+      if (property == null || property.getName() == null) throw new IOException();
+      byte[] data = property.getData();
+      if (data == null || values.containsKey(property.getName())) throw new IOException();
+      values.put(property.getName(), ByteBuffer.wrap(data.clone()).asReadOnlyBuffer());
+    }
+    return Map.copyOf(values);
+  }
+
+  private static Map<String, ByteBuffer> readProperties(
+      ISVNClientAdapter client, IResource item, File file) throws IOException {
+    try {
+      return snapshot(client.getProperties(file));
+    } catch (IOException | SVNClientException error) {
+      throw propertiesChanged(item, error);
+    }
+  }
+
+  private static IOException propertiesChanged(IResource item, Exception cause) {
+    IOException error =
+        new IOException(
+            Policy.bind("GenerateSVNDiff.propertiesChanged", item.getFullPath().toString()), cause);
+    try {
+      // The temporary addition was retained. Do not keep showing the old unversioned status.
+      SVNWorkspaceRoot.getSVNResourceFor(item).refreshStatus();
+    } catch (Exception refresh) {
+      error.addSuppressed(refresh);
+    }
+    return error;
   }
 
   static boolean canAdd(ISVNStatus current) {
@@ -117,6 +157,9 @@ final class PatchAdditions implements AutoCloseable {
         for (Staged staged : entry.getValue()) {
           try {
             if (!canUndo(client.getSingleStatus(staged.file()))) throw changed(staged.item());
+            if (!staged.properties().equals(readProperties(client, staged.item(), staged.file()))) {
+              throw propertiesChanged(staged.item(), null);
+            }
             client.revert(staged.file(), false);
             SVNWorkspaceRoot.getSVNResourceFor(staged.item()).refreshStatus();
           } catch (Exception error) {
