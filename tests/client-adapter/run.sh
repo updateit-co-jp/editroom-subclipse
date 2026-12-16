@@ -9,8 +9,9 @@ test -f "$cp/org/tigris/subversion/clientadapter/Activator.class" || {
 }
 cp="$cp:bundles/subclipse.ui/target/classes:bundles/subclipse.core/target/classes"
 cp="$cp:bundles/subclipse.ui/src:bundles/subclipse.core/src"
-for jar in bundles/svnapi.core/lib/adapter-base-*.jar            "$cache"/org.eclipse.core.*/*/*.jar "$cache"/org.eclipse.equinox.*/*/*.jar \
-           "$cache"/org.eclipse.osgi/*/*.jar "$cache"/org.eclipse.jface/*/*.jar \
+for jar in bundles/svnapi.core/lib/adapter-base-*.jar \
+           "$cache"/org.eclipse.core.*/*/*.jar "$cache"/org.eclipse.equinox.*/*/*.jar \
+           "$cache"/org.osgi.service.prefs/*/*.jar "$cache"/org.eclipse.osgi/*/*.jar "$cache"/org.eclipse.jface/*/*.jar \
            "$cache"/org.eclipse.team.core/*/*.jar "$cache"/org.eclipse.swt*/*/*.jar; do
   cp="$cp:$jar"
 done
