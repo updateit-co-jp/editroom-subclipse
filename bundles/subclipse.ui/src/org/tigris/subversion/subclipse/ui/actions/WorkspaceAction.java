@@ -374,6 +374,7 @@ public abstract class WorkspaceAction extends SVNAction {
       return resources;
     }
 
+    beforeOverwritePrompt(dirtyResources);
     PromptingDialog dialog =
         new PromptingDialog(
             getShell(),
@@ -382,6 +383,9 @@ public abstract class WorkspaceAction extends SVNAction {
             Policy.bind("ReplaceWithAction.confirmOverwrite")); // $NON-NLS-1$
     return dialog.promptForMultiple();
   }
+
+  /** Let the replacement action remember which edits will be presented for confirmation. */
+  void beforeOverwritePrompt(IResource[] resources) throws SVNException, InterruptedException {}
 
   /**
    * This is a helper for the SVN UI automated tests. It allows the tests to ignore prompting
