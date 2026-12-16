@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <title>Using SVN in Eclipse</title>
+</head>
+<body>
+<h1>Using SVN in Eclipse</h1>
+
+<h2 id="history">Inspect a file’s revision history</h2>
+<p>Select a versioned file or folder and use Team → Show History. Select a revision to see its log message and changed paths. Use Show Annotation on a text file to find the revision associated with a line, then inspect that revision in History.</p>
+
+<h2 id="compare">Compare before replacing a file</h2>
+<p>Check the paths and revisions shown on both sides of the comparison. Replacing a file or its contents is different from viewing a diff: it can overwrite local edits. Save a separate copy of any work you need to keep.</p>
+
+<h2 id="patch">Save a unified diff</h2>
+<p>Select the resources to include, check the path layout and choose where to save the patch. Inspect the result before sharing it. A text patch is not a backup of binary files or unversioned resources.</p>
+
+<h2 id="properties">Edit versioned properties</h2>
+<p>Select the resource in the working copy, then use SVN Properties to add, edit or delete a property. For keyword expansion, set svn:keywords on the file. For ignore patterns, edit svn:ignore on the parent folder. Review and commit property changes like other local changes.</p>
+
+<h2 id="revision">Inspect revision properties</h2>
+<p>Select a revision in History to inspect metadata such as svn:author and svn:log. These properties belong to the repository revision, not to the selected file. Editing them changes the existing revision’s metadata without creating a new revision and requires permission from the server.</p>
+
+<h2 id="commit">Review and commit local changes</h2>
+<p>Check the outgoing changes, then open Team → Commit. Review the selected paths and their differences. Add only the unversioned files you intend to track. Enter a log message and confirm the selection before committing. Use History to check the resulting revision.</p>
+
+<h2 id="comments">Write and reuse commit messages</h2>
+<p>Use a comment template as a starting point, then describe this particular change. In the comment template preferences, create or edit templates and choose how many previous comments to retain. A commit set can use its title as the comment or keep a separate message.</p>
+
+<h2 id="revert">Discard local edits carefully</h2>
+<p>Compare the selected paths and keep a separate copy of changes you may still need. Revert discards local changes; it does not undo an earlier commit or update the working copy to the latest repository revision.</p>
+
+<h2 id="locks">Acquire or release a file lock</h2>
+<p>Check the file path and lock owner before requesting or releasing a repository lock. A lock is not a substitute for a commit. Once editing is complete, check whether the lock was kept after commit and release it if it is no longer needed.</p>
+
+<h2 id="locations">Connect to an SVN repository</h2>
+<p>In SVN Repositories, add the repository URL and browse to the project. Check out the folder you want to work on. Removing a saved location from the view does not delete the repository on the server.</p>
+
+<h2 id="access">Check a connection prompt</h2>
+<p>Before answering a prompt, check that the server and account match the repository you chose. Cancel if you do not recognize the request. If a certificate warning appears, verify the server details with the administrator before accepting it.</p>
+
+<h2 id="share">Share an Eclipse project</h2>
+<p>For an existing working copy, use Team → Share Project and confirm the detected SVN connection. For an unversioned project, choose the repository and destination folder. Check what will be added before finishing. Generated files and local settings may not belong in the repository.</p>
+
+<h2 id="remote">Distinguish remote and local operations</h2>
+<p>Creating, moving or importing resources in the repository can create a revision immediately. Verify both the source and destination before confirming. Export writes an unversioned copy to a local folder. Use checkout instead if you need to commit later.</p>
+
+<h2 id="branches">Choose a branch or tag</h2>
+<p>Check the source path and revision before creating a branch or tag. Switch changes the path followed by your current working copy. Merge applies changes to a target working copy: review the result and resolve conflicts before committing. Do not use Relocate to switch branches.</p>
+
+<h2 id="connection">Change a working copy’s connection</h2>
+<p>Use Relocate only when the same repository has moved to a different root URL. To stop using the Eclipse SVN provider, use Disconnect. If you still need the working copy, keep the SVN metadata so the project can be connected again.</p>
+
+<h2 id="preferences">Adjust SVN settings in Eclipse</h2>
+<p>Open Preferences → Team → SVN. For activity output, check the Console settings and choose the SVN console in the Console view. Label decorations affect the workspace display, not the files. Check the configured comparison or merge program before opening a conflict.</p>
+</body>
+</html>

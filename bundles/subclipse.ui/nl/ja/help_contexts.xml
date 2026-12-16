@@ -1,0 +1,255 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?NLS TYPE="org.eclipse.help.contexts"?>
+<!-- The UI registers these local IDs through IHelpContextIds. -->
+<contexts>
+
+	<!-- Views -->
+	<context id="resource_history_view_context">
+		<description>選択したファイルやフォルダーの履歴を表示します。リビジョンを選ぶと、ログと変更パスを確認できます。</description>
+		<topic href="help/svn.html#history" label="ファイルの履歴を調べる"/>
+	</context>
+	<context id="console_view_context">
+		<description>SVN コンソールにはプラグインが実行した処理が表示されます。出力は SVN の Console 設定で変更できます。</description>
+		<topic href="help/svn.html#preferences" label="Eclipse で SVN の設定を見直す"/>
+	</context>
+	<context id="repositories_view_context">
+		<description>リポジトリの場所を登録し、リモートのフォルダーを参照したり、プロジェクトをチェックアウトしたりできます。</description>
+		<topic href="help/svn.html#locations" label="SVN リポジトリに接続する"/>
+	</context>
+	<context id="compare_revision_view_context">
+		<description>手元のファイルと選択したリビジョンを比較します。置き換えを実行する前に両方の内容を確認してください。</description>
+		<topic href="help/svn.html#compare" label="ファイルを置き換える前に比較する"/>
+	</context>
+	<context id="annotations_view_context">
+		<description>行を選ぶと、その箇所に対応するリビジョンと変更者を確認できます。</description>
+		<topic href="help/svn.html#history" label="ファイルの履歴を調べる"/>
+	</context>
+	<context id="properties_view_context">
+		<description>選択したファイルやフォルダーのバージョン管理対象プロパティを参照・編集します。</description>
+		<topic href="help/svn.html#properties" label="ファイルやフォルダーのプロパティを編集する"/>
+	</context>
+	<context id="rev_properties_view_context">
+		<description>個々のファイルではなく、選択したリビジョンのプロパティを表示します。</description>
+		<topic href="help/svn.html#revision" label="リビジョンのプロパティを調べる"/>
+	</context>
+	<context id="pending_operations_view_context">
+		<description>送信する変更を確認します。受信と送信の両方を調べるときはチーム同期を使います。</description>
+		<topic href="help/svn.html#commit" label="ローカルの変更を確認してコミットする"/>
+	</context>
+
+	<!-- Actions -->
+	<context id="get_file_revision_action_context">
+		<description>作業コピーのファイルを選択したリビジョンに更新します。先にローカルの変更を確認してください。</description>
+		<topic href="help/svn.html#compare" label="ファイルを置き換える前に比較する"/>
+	</context>
+	<context id="get_file_contents_action_context">
+		<description>作業コピーの基準リビジョンを変えずに、ファイルの内容だけを選択したリビジョンのものに置き換えます。</description>
+		<topic href="help/svn.html#compare" label="ファイルを置き換える前に比較する"/>
+	</context>
+	<context id="new_repository_location_action_context">
+		<description>ワークスペースに追加する SVN リポジトリの URL を入力します。</description>
+		<topic href="help/svn.html#locations" label="SVN リポジトリに接続する"/>
+	</context>
+	<context id="remove_root_action_context">
+		<description>ワークスペースの登録から削除するリポジトリの場所を確認します。</description>
+		<topic href="help/svn.html#locations" label="SVN リポジトリに接続する"/>
+	</context>
+	<context id="disconnect_action_context">
+		<description>プロジェクトの連携を解除するとき、SVN の管理情報を残すか選びます。再接続する場合は残してください。</description>
+		<topic href="help/svn.html#connection" label="作業コピーの接続先を変更する"/>
+	</context>
+
+	<!-- Dialogs -->
+	<context id="release_comment_dialog_context">
+		<description>今回の変更についてリポジトリのログに記録するメッセージを入力します。</description>
+		<topic href="help/svn.html#comments" label="コミットメッセージを作成・再利用する"/>
+	</context>
+	<context id="switch_dialog_context">
+		<description>この作業コピーが追跡するリポジトリのパスとリビジョンを選びます。</description>
+		<topic href="help/svn.html#branches" label="ブランチやタグを選ぶ"/>
+	</context>
+	<context id="branch_tag_dialog_context">
+		<description>ブランチやタグを作成する前に、コピー元のリビジョンとコピー先の URL を確認します。</description>
+		<topic href="help/svn.html#branches" label="ブランチやタグを選ぶ"/>
+	</context>
+	<context id="merge_dialog_context">
+		<description>マージする変更の範囲と、反映先の作業コピーを確認します。</description>
+		<topic href="help/svn.html#branches" label="ブランチやタグを選ぶ"/>
+	</context>
+	<context id="revert_dialog_context">
+		<description>取り消すローカルの変更を選びます。リポジトリに記録したコミットを取り消す操作ではありません。</description>
+		<topic href="help/svn.html#revert" label="ローカルの変更を取り消す"/>
+	</context>
+	<context id="commit_dialog_context">
+		<description>コミットするパスと差分を確認し、今回のログメッセージを入力します。</description>
+		<topic href="help/svn.html#commit" label="ローカルの変更を確認してコミットする"/>
+	</context>
+	<context id="commit_set_dialog_context">
+		<description>コミットセットに名前を付けます。名前をコミットコメントに使うか、別のコメントを入力するか選びます。</description>
+		<topic href="help/svn.html#comments" label="コミットメッセージを作成・再利用する"/>
+	</context>
+	<context id="compare_dialog_context">
+		<description>リソースのどの版を比較するか確認します。</description>
+		<topic href="help/svn.html#compare" label="ファイルを置き換える前に比較する"/>
+	</context>
+	<context id="add_to_version_control_dialog_context">
+		<description>管理対象外のリソースを確認し、SVN に追加するかどうかを選びます。</description>
+		<topic href="help/svn.html#commit" label="ローカルの変更を確認してコミットする"/>
+	</context>
+	<context id="add_to_svnignore_dialog_context">
+		<description>親フォルダーで除外する名前またはパターンを選びます。範囲が広いと、ほかの未管理ファイルも表示されなくなることがあります。</description>
+		<topic href="help/svn.html#properties" label="ファイルやフォルダーのプロパティを編集する"/>
+	</context>
+	<context id="add_keywords_dialog_context">
+		<description>選択したファイルの svn:keywords プロパティで展開するキーワードを選びます。</description>
+		<topic href="help/svn.html#properties" label="ファイルやフォルダーのプロパティを編集する"/>
+	</context>
+	<context id="lock_dialog_context">
+		<description>編集中にリポジトリでロックするファイルを選びます。</description>
+		<topic href="help/svn.html#locks" label="ファイルをロック・解除する"/>
+	</context>
+	<context id="unlock_dialog_context">
+		<description>不要になったファイルのロックを選んで解除します。</description>
+		<topic href="help/svn.html#locks" label="ファイルをロック・解除する"/>
+	</context>
+	<context id="import_folder_dialog_context">
+		<description>インポートの前にフォルダーの内容とリポジトリの登録先を確認します。</description>
+		<topic href="help/svn.html#remote" label="リポジトリ上の操作とローカルの操作を区別する"/>
+	</context>
+	<context id="annotate_dialog_context">
+		<description>選択したテキストファイルの注釈を調べるリビジョンの範囲を選びます。</description>
+		<topic href="help/svn.html#history" label="ファイルの履歴を調べる"/>
+	</context>
+	<context id="set_svn_property_dialog_context">
+		<description>変更前に対象リソース、プロパティ名、値を確認します。</description>
+		<topic href="help/svn.html#properties" label="ファイルやフォルダーのプロパティを編集する"/>
+	</context>
+	<context id="password_prompt_dialog_context">
+		<description>接続先のリポジトリと求められているアカウントを確認してから認証情報を入力します。</description>
+		<topic href="help/svn.html#access" label="接続時の確認画面を確認する"/>
+	</context>
+	<context id="user_prompt_dialog_context">
+		<description>接続先を確認し、SVN で使用するユーザー名を入力します。</description>
+		<topic href="help/svn.html#access" label="接続時の確認画面を確認する"/>
+	</context>
+	<context id="question_dialog_context">
+		<description>SVN クライアントからの質問を読み、心当たりがない場合はキャンセルします。</description>
+		<topic href="help/svn.html#access" label="接続時の確認画面を確認する"/>
+	</context>
+	<context id="ssh_prompt_dialog_context">
+		<description>SSH のホストとアカウントを確認してから接続の要求に応答します。</description>
+		<topic href="help/svn.html#access" label="接続時の確認画面を確認する"/>
+	</context>
+	<context id="trust_ssl_server_dialog_context">
+		<description>サーバー名と証明書の詳細を確認します。正当性を確認できない証明書は拒否してください。</description>
+		<topic href="help/svn.html#access" label="接続時の確認画面を確認する"/>
+	</context>
+	<context id="choose_url_dialog_context">
+		<description>リポジトリの URL を選び、対象のフォルダー、ブランチ、タグを確認します。</description>
+		<topic href="help/svn.html#locations" label="SVN リポジトリに接続する"/>
+	</context>
+	<context id="history_dialog_context">
+		<description>このリソースの履歴からリビジョンを選びます。</description>
+		<topic href="help/svn.html#history" label="ファイルの履歴を調べる"/>
+	</context>
+	<context id="show_unified_diff_dialog_context">
+		<description>統一差分の保存先を選びます。</description>
+		<topic href="help/svn.html#patch" label="統一差分を保存する"/>
+	</context>
+	<context id="export_remote_folder_dialog_context">
+		<description>SVN の管理情報を含まないコピーをローカルのどこに保存するか選びます。</description>
+		<topic href="help/svn.html#remote" label="リポジトリ上の操作とローカルの操作を区別する"/>
+	</context>
+	<context id="remote_resource_properties_dialog_context">
+		<description>リポジトリで選択したリソースの SVN 情報、ロック状態、プロパティを確認します。</description>
+		<topic href="help/svn.html#properties" label="ファイルやフォルダーのプロパティを編集する"/>
+	</context>
+	<context id="branch_tag_property_update_dialog_context">
+		<description>作成したブランチやタグを subclipse:tags プロパティに記録するか選びます。</description>
+		<topic href="help/svn.html#branches" label="ブランチやタグを選ぶ"/>
+	</context>
+	<context id="configure_tags_dialog_context">
+		<description>このリソースに関連するブランチとタグの場所を設定します。</description>
+		<topic href="help/svn.html#branches" label="ブランチやタグを選ぶ"/>
+	</context>
+	<context id="search_history_dialog_context">
+		<description>SVN 履歴ビューでリビジョンを検索する条件を入力します。</description>
+		<topic href="help/svn.html#history" label="ファイルの履歴を調べる"/>
+	</context>
+
+	<!-- Wizards -->
+	<context id="sharing_autoconnect_page_context">
+		<description>Eclipse プロジェクトを接続する前に、検出された SVN 作業コピーを確認します。</description>
+		<topic href="help/svn.html#share" label="Eclipse プロジェクトを共有する"/>
+	</context>
+	<context id="sharing_select_repository_page_context">
+		<description>プロジェクトの共有先を登録済みのリポジトリから選ぶか、新たに追加します。</description>
+		<topic href="help/svn.html#share" label="Eclipse プロジェクトを共有する"/>
+	</context>
+	<context id="sharing_new_repository_page_context">
+		<description>このプロジェクトを共有するリポジトリの URL を入力します。</description>
+		<topic href="help/svn.html#locations" label="SVN リポジトリに接続する"/>
+	</context>
+	<context id="sharing_module_page_context">
+		<description>リポジトリ内のプロジェクトの共有先フォルダーを選びます。</description>
+		<topic href="help/svn.html#share" label="Eclipse プロジェクトを共有する"/>
+	</context>
+	<context id="sharing_finish_page_context">
+		<description>ウィザードを完了する前に、対象プロジェクトとリポジトリの共有先を確認します。</description>
+		<topic href="help/svn.html#share" label="Eclipse プロジェクトを共有する"/>
+	</context>
+	<context id="patch_selection_page_context">
+		<description>パッチに含めるローカルの変更を選びます。</description>
+		<topic href="help/svn.html#patch" label="統一差分を保存する"/>
+	</context>
+	<context id="patch_options_page_context">
+		<description>パッチの形式を指定し、保存する前にパスを確認します。</description>
+		<topic href="help/svn.html#patch" label="統一差分を保存する"/>
+	</context>
+	<context id="create_remote_folder_page_context">
+		<description>作成するフォルダーの名前を入力し、リポジトリの親パスを確認します。</description>
+		<topic href="help/svn.html#remote" label="リポジトリ上の操作とローカルの操作を区別する"/>
+	</context>
+	<context id="move_rename_remote_resource_page_context">
+		<description>選択したリソースの新しい名前またはリポジトリ内の移動先を確認します。</description>
+		<topic href="help/svn.html#remote" label="リポジトリ上の操作とローカルの操作を区別する"/>
+	</context>
+	<context id="comment_commit_page_context">
+		<description>リポジトリに対する操作のログメッセージを入力します。</description>
+		<topic href="help/svn.html#comments" label="コミットメッセージを作成・再利用する"/>
+	</context>
+	<context id="relocate_page_context">
+		<description>同じリポジトリのルート URL を更新します。ブランチの切り替えには Switch を使います。</description>
+		<topic href="help/svn.html#connection" label="作業コピーの接続先を変更する"/>
+	</context>
+
+	<!-- Preferences and properties -->
+	<context id="svn_preference_page_context">
+		<description>この Eclipse ワークスペースで使う SVN の設定を確認します。</description>
+		<topic href="help/svn.html#preferences" label="Eclipse で SVN の設定を見直す"/>
+	</context>
+	<context id="console_preference_page_context">
+		<description>Console ビューに SVN の出力を表示する条件を選びます。</description>
+		<topic href="help/svn.html#preferences" label="Eclipse で SVN の設定を見直す"/>
+	</context>
+	<context id="decorators_preference_page_context">
+		<description>ワークスペースのリソース名に添える SVN の状態情報を選びます。</description>
+		<topic href="help/svn.html#preferences" label="Eclipse で SVN の設定を見直す"/>
+	</context>
+	<context id="diff_merge_preferences_page_context">
+		<description>組み込みの比較・マージ機能を使うか、外部プログラムを設定するか選びます。</description>
+		<topic href="help/svn.html#preferences" label="Eclipse で SVN の設定を見直す"/>
+	</context>
+	<context id="comment_template_preference_page_context">
+		<description>コメントテンプレートを追加、編集、削除し、過去のコメントの保存件数を設定します。</description>
+		<topic href="help/svn.html#comments" label="コミットメッセージを作成・再利用する"/>
+	</context>
+	<context id="svn_resource_properties_page_context">
+		<description>作業コピーで選択したリソースの SVN 情報を確認します。</description>
+		<topic href="help/svn.html#properties" label="ファイルやフォルダーのプロパティを編集する"/>
+	</context>
+	<context id="change_revprops_context">
+		<description>ログメッセージや変更者を編集する前に対象のリビジョンを確認します。リビジョンプロパティの変更にはリポジトリ側の許可が必要です。</description>
+		<topic href="help/svn.html#revision" label="リビジョンのプロパティを調べる"/>
+	</context>
+</contexts>
