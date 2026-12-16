@@ -18,6 +18,8 @@ public class Activator extends Plugin {
   // The plug-in ID
   public static final String PLUGIN_ID = "org.tigris.subversion.clientadapter";
 
+  public static final String JAVAHL_CLIENT = "javahl"; //$NON-NLS-1$
+
   public static final String LOAD_ERROR_HANDLERS =
       "org.tigris.subversion.clientadapter.loadErrorHandlers";
 
@@ -55,7 +57,7 @@ public class Activator extends Plugin {
   }
 
   public ISVNClientWrapper getClientWrapper(String id) {
-    if (id == null) return null;
+    if (!JAVAHL_CLIENT.equals(id)) return null;
     if (wrappers == null) wrappers = adapterManager.getClientWrappers();
     ISVNClientWrapper wrapper = wrappers.get(id);
     try {
@@ -80,32 +82,22 @@ public class Activator extends Plugin {
   }
 
   public ISVNClientAdapter getAnyClientAdapter() {
-    if (wrappers == null) wrappers = adapterManager.getClientWrappers();
-    for (String id : wrappers.keySet()) {
-      if (id == null) continue;
-      ISVNClientAdapter adapter = getClientAdapter(id);
-      if (adapter != null) return adapter;
-    }
-    return null;
+    // Kept for callers of the old API; no alternative implementation is supported.
+    return getClientAdapter(JAVAHL_CLIENT);
   }
 
   static void logClientError(String id, Throwable error) {
     Activator active = getDefault();
-    if (active != null) {
+    if (active != null && active.getBundle() != null) {
       active.getLog().log(
           new Status(IStatus.ERROR, PLUGIN_ID, "Unable to load SVN client adapter: " + id, error));
     }
   }
 
-  /**
-   * Get all available client wrappers. This method also always refreshes the internal cache. In
-   * theory perhaps a new wrapper could be installed after plugin is started
-   *
-   * @return
-   */
+  /** Returns the supported and available JavaHL wrapper, if present. */
   public ISVNClientWrapper[] getAllClientWrappers() {
-    wrappers = adapterManager.getClientWrappers();
-    return wrappers.values().toArray(new ISVNClientWrapper[wrappers.size()]);
+    ISVNClientWrapper wrapper = getClientWrapper(JAVAHL_CLIENT);
+    return wrapper == null ? new ISVNClientWrapper[0] : new ISVNClientWrapper[] {wrapper};
   }
 
   /**

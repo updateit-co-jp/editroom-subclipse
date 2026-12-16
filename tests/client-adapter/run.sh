@@ -8,12 +8,16 @@ test -f "$cp/org/tigris/subversion/clientadapter/Activator.class" || {
   exit 1
 }
 cp="$cp:bundles/subclipse.ui/target/classes:bundles/subclipse.core/target/classes"
-for jar in "$cache"/org.eclipse.jface/*/*.jar bundles/svnapi.core/lib/adapter-base-*.jar \
-           "$cache"/org.eclipse.core.runtime/*/*.jar "$cache"/org.eclipse.osgi/*/*.jar \
-           "$cache"/org.eclipse.equinox.common/*/*.jar "$cache"/org.eclipse.equinox.registry/*/*.jar; do
+cp="$cp:bundles/subclipse.ui/src:bundles/subclipse.core/src"
+for jar in bundles/svnapi.core/lib/adapter-base-*.jar            "$cache"/org.eclipse.core.*/*/*.jar "$cache"/org.eclipse.equinox.*/*/*.jar \
+           "$cache"/org.eclipse.osgi/*/*.jar "$cache"/org.eclipse.jface/*/*.jar \
+           "$cache"/org.eclipse.team.core/*/*.jar "$cache"/org.eclipse.swt*/*/*.jar; do
   cp="$cp:$jar"
 done
 out=target/client-adapter-test
 mkdir -p "$out"
-javac -encoding UTF-8 -cp "$cp" -d "$out" tests/client-adapter/ClientSelectionTest.java
-java -cp "$out:$cp" org.tigris.subversion.subclipse.ui.ClientSelectionTest
+javac -encoding UTF-8 -cp "$cp" -d "$out" tests/client-adapter/*.java
+java -cp "$out:$cp" org.tigris.subversion.clientadapter.JavaHLRegistrationTest
+for language in en ja; do
+  java -Duser.language="$language" -cp "$out:$cp" org.tigris.subversion.subclipse.ui.ClientSelectionTest
+done

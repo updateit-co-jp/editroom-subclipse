@@ -1,17 +1,23 @@
 package org.tigris.subversion.subclipse.ui;
 
+import java.io.File;
 import java.lang.reflect.Field;
 import java.lang.reflect.InvocationHandler;
 import java.lang.reflect.Method;
 import java.lang.reflect.Proxy;
 import java.util.LinkedHashMap;
+import java.util.Locale;
 import java.util.Map;
 import org.tigris.subversion.clientadapter.Activator;
 import org.tigris.subversion.clientadapter.ISVNClientWrapper;
+import org.tigris.subversion.subclipse.core.SVNClientManager;
+import org.tigris.subversion.subclipse.core.SVNException;
+import org.tigris.subversion.subclipse.core.SVNProviderPlugin;
 import org.tigris.subversion.svnclientadapter.ISVNClientAdapter;
 
-/** Runs against the built client adapter without loading native libraries or a workbench. */
+/** Tests the production client entry points with test-only registration and no JNI. */
 public class ClientSelectionTest {
+  private static File configDirectory;
   private static final ISVNClientAdapter CLIENT =
       (ISVNClientAdapter)
           Proxy.newProxyInstance(
@@ -19,29 +25,36 @@ public class ClientSelectionTest {
               new Class<?>[] {ISVNClientAdapter.class},
               new InvocationHandler() {
                 public Object invoke(Object proxy, Method method, Object[] args) {
+                  if ("getAdminDirectoryName".equals(method.getName())) return ".svn";
+                  if ("isThreadsafe".equals(method.getName())) return Boolean.TRUE;
+                  if ("setConfigDirectory".equals(method.getName())) {
+                    configDirectory = (File) args[0];
+                    return null;
+                  }
                   throw new AssertionError("Unexpected SVN operation: " + method);
                 }
               });
 
   private enum Kind implements ISVNClientWrapper {
-    UNAVAILABLE, BAD_PROBE, BAD_CREATION, EMPTY, READY, UNUSED, FATAL, LEGACY;
+    UNAVAILABLE, BAD_PROBE, BAD_CREATION, EMPTY, READY, SVN_KIT, FATAL, LEGACY;
 
     int calls;
 
     public boolean isAvailable() {
+      if (this == SVN_KIT) throw new AssertionError("SVNKit availability must not be checked");
       if (this == BAD_PROBE) throw new NoClassDefFoundError("missing API");
       return this != UNAVAILABLE;
     }
 
     public ISVNClientAdapter getAdapter() {
       calls++;
-      if (this == UNAVAILABLE || this == UNUSED) throw new AssertionError(name());
+      if (this == UNAVAILABLE || this == SVN_KIT) throw new AssertionError(name());
       if (this == BAD_CREATION) throw new UnsatisfiedLinkError("missing JNI");
       if (this == FATAL) throw new AssertionError("propagate");
       return this == EMPTY ? null : CLIENT;
     }
 
-    public String getAdapterID() { return name(); }
+    public String getAdapterID() { return this == SVN_KIT ? "svnkit" : Activator.JAVAHL_CLIENT; }
     public String getVersionString() {
       if (this == LEGACY) return "1.8.10";
       if (this == READY) return "1.8.11";
@@ -56,38 +69,72 @@ public class ClientSelectionTest {
     if (!result) throw new AssertionError(message);
   }
 
+  private static void checkBlocked(SVNClientManager manager) throws Exception {
+    try {
+      manager.getSVNClient();
+      throw new AssertionError("SVN operations must be blocked without JavaHL");
+    } catch (SVNException e) {
+      String message = e.getStatus().getMessage();
+      boolean japanese = "ja".equals(Locale.getDefault().getLanguage());
+      check(message.contains("JavaHL"), "name the missing JavaHL dependency");
+      check(message.contains(japanese ? "再起動" : "restart Eclipse"), "show installation guidance");
+      check(message.contains(japanese ? "エラー・ログ" : "Error Log"), "name the diagnostic log");
+    }
+  }
+
+  private static void setField(Class<?> owner, Object receiver, String name, Object value)
+      throws Exception {
+    Field field = owner.getDeclaredField(name);
+    field.setAccessible(true);
+    field.set(receiver, value);
+  }
+
   public static void main(String[] args) throws Exception {
     Activator plugin = new Activator();
-    // Substitute registry contents, not the production selection methods.
     Map<String, ISVNClientWrapper> providers = new LinkedHashMap<String, ISVNClientWrapper>();
-    Field cache = Activator.class.getDeclaredField("wrappers");
-    cache.setAccessible(true);
-    cache.set(plugin, providers);
-    check(plugin.getAnyClientAdapter() == null, "empty registry");
-    providers.put("disabled", Kind.UNAVAILABLE);
-    check(plugin.getAnyClientAdapter() == null, "all unavailable");
-    providers.put("probe", Kind.BAD_PROBE);
-    providers.put("javahl", Kind.BAD_CREATION);
-    providers.put("empty", Kind.EMPTY);
-    check(plugin.getAnyClientAdapter() == null, "all failed");
-    providers.put("working", Kind.READY);
-    providers.put("unused", Kind.UNUSED);
-    check(plugin.getClientAdapter("missing") == null, "missing id");
-    check(plugin.getClientWrapper("probe") == null, "probe failure");
-    check(plugin.getClientAdapter("javahl") == null, "explicit id must not fall back");
-    check(plugin.getClientAdapter(null) == CLIENT, "null id must use automatic selection");
-    check(Kind.READY.calls == 1 && Kind.EMPTY.calls == 2, "stop at the first usable client");
-    providers.put("fatal", Kind.FATAL);
+    setField(Activator.class, plugin, "wrappers", providers);
+    setField(Activator.class, null, "plugin", plugin);
+    new SVNProviderPlugin();
+    SVNClientManager manager = new SVNClientManager();
+
+    checkBlocked(manager);
+    providers.put("svnkit", Kind.SVN_KIT);
+    manager.setSvnClientInterface("svnkit"); // A stale selection must not change the backend.
+    check(Activator.JAVAHL_CLIENT.equals(manager.getSvnClientInterface()), "ignore stale setting");
+    check(plugin.getClientAdapter("svnkit") == null, "explicit SVNKit is disabled");
+    check(plugin.getClientAdapter(null) == null, "automatic selection never uses SVNKit");
+    check(plugin.getAllClientWrappers().length == 0, "legacy enumeration must not offer SVNKit");
+    checkBlocked(manager);
+
+    for (Kind broken : new Kind[] {Kind.UNAVAILABLE, Kind.BAD_PROBE, Kind.BAD_CREATION, Kind.EMPTY}) {
+      providers.put(Activator.JAVAHL_CLIENT, broken);
+      checkBlocked(manager);
+    }
+    check(Kind.UNAVAILABLE.calls == 0, "do not construct an unavailable adapter");
+    check(Kind.BAD_CREATION.calls == 1, "attempt native creation exactly once");
+
+    providers.put(Activator.JAVAHL_CLIENT, Kind.FATAL);
     try {
-      plugin.getClientAdapter("fatal");
+      manager.getSVNClient();
       throw new AssertionError("unrelated error was swallowed");
     } catch (AssertionError e) {
       if (!"propagate".equals(e.getMessage())) throw e;
     }
+
+    providers.put(Activator.JAVAHL_CLIENT, Kind.READY);
+    File first = new File("test-config-one");
+    manager.setConfigDir(first);
+    check(plugin.getAllClientWrappers().length == 1, "only JavaHL offered");
+    check(manager.getSVNClient() == CLIENT && first.equals(configDirectory), "JavaHL initialized");
+    File next = new File("test-config-two");
+    manager.setConfigDir(next);
+    check(manager.getSVNClient() == CLIENT && next.equals(configDirectory), "refresh cached config");
+    check(Kind.READY.calls == 1 && Kind.SVN_KIT.calls == 0, "no replacement client created");
+
     check(!Preferences.requiresPasswordStoreWorkaround(null), "missing JavaHL");
     check(!Preferences.requiresPasswordStoreWorkaround(Kind.EMPTY), "unknown version");
     check(Preferences.requiresPasswordStoreWorkaround(Kind.LEGACY), "JavaHL 1.8.10");
     check(!Preferences.requiresPasswordStoreWorkaround(Kind.READY), "JavaHL 1.8.11");
-    System.out.println("Client selection checks passed.");
+    System.out.println("JavaHL-only client and diagnostic checks passed (" + Locale.getDefault() + ").");
   }
 }
