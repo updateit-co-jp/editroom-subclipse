@@ -24,6 +24,8 @@ import org.eclipse.core.runtime.Status;
 import org.eclipse.jface.resource.ImageDescriptor;
 import org.eclipse.jface.resource.ImageRegistry;
 import org.eclipse.swt.graphics.Image;
+import org.eclipse.ui.ISharedImages;
+import org.eclipse.ui.PlatformUI;
 import org.eclipse.ui.plugin.AbstractUIPlugin;
 import org.osgi.framework.Bundle;
 import org.osgi.framework.BundleContext;
@@ -278,6 +280,13 @@ public class Activator extends AbstractUIPlugin {
    * Returns the image descriptor for the given image ID. Returns null if there is no such image.
    */
   public ImageDescriptor getImageDescriptor(String id) {
+    // Keep the old descriptor key without redistributing the copied GIF.
+    if (IMAGE_REMOVE.equals(id)) {
+      if (!PlatformUI.isWorkbenchRunning()) return null;
+      return PlatformUI.getWorkbench()
+          .getSharedImages()
+          .getImageDescriptor(ISharedImages.IMG_ELCL_REMOVE);
+    }
     if (imageDescriptors == null) ;
     this.initializeImages();
     return (ImageDescriptor) imageDescriptors.get(id);
@@ -308,7 +317,6 @@ public class Activator extends AbstractUIPlugin {
     createImageDescriptor(IMAGE_LAYOUT_COMPRESSED);
     createImageDescriptor(IMAGE_LAYOUT_FLAT);
     createImageDescriptor(IMAGE_CONFLICT);
-    createImageDescriptor(IMAGE_REMOVE);
     createImageDescriptor(IMAGE_REMOVE_ALL);
     createImageDescriptor(IMAGE_PRESENTATION);
     createImageDescriptor(IMAGE_OVERLAY_ADD);
