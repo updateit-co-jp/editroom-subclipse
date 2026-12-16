@@ -29,7 +29,7 @@
 		<topic href="help/svn.html#properties" label="Edit versioned properties"/>
 	</context>
 	<context id="rev_properties_view_context">
-		<description>Inspect properties of the selected revision, not the properties of an individual file.</description>
+		<description>This view lists custom properties of the selected revision. See History for the author and log message.</description>
 		<topic href="help/svn.html#revision" label="Inspect revision properties"/>
 	</context>
 	<context id="pending_operations_view_context">

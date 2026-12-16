@@ -29,7 +29,7 @@
 		<topic href="help/svn.html#properties" label="ファイルやフォルダーのプロパティを編集する"/>
 	</context>
 	<context id="rev_properties_view_context">
-		<description>個々のファイルではなく、選択したリビジョンのプロパティを表示します。</description>
+		<description>このビューには、選択したリビジョンのカスタムプロパティだけを表示します。変更者とログメッセージは履歴で確認してください。</description>
 		<topic href="help/svn.html#revision" label="リビジョンのプロパティを調べる"/>
 	</context>
 	<context id="pending_operations_view_context">

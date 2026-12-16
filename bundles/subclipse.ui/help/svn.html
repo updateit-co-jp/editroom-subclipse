@@ -20,7 +20,7 @@
 <p>Select the resource in the working copy, then use SVN Properties to add, edit or delete a property. For keyword expansion, set svn:keywords on the file. For ignore patterns, edit svn:ignore on the parent folder. Review and commit property changes like other local changes.</p>
 
 <h2 id="revision">Inspect revision properties</h2>
-<p>Select a revision in History to inspect metadata such as svn:author and svn:log. These properties belong to the repository revision, not to the selected file. Editing them changes the existing revision’s metadata without creating a new revision and requires permission from the server.</p>
+<p>Check the author (svn:author) and log message (svn:log) in History. Show Revision Properties lists only custom properties: it omits names starting with svn:, tsvn: or bugtraq:. The list can be empty even when the author and log message are present. Revision properties apply to the whole revision, not to a single file. Editing them requires permission from the server and does not create a new revision.</p>
 
 <h2 id="commit">Review and commit local changes</h2>
 <p>Check the outgoing changes, then open Team → Commit. Review the selected paths and their differences. Add only the unversioned files you intend to track. Enter a log message and confirm the selection before committing. Use History to check the resulting revision.</p>
