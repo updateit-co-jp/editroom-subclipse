@@ -3,7 +3,9 @@ package org.tigris.subversion.subclipse.ui.wizards.dialogs;
 import java.io.File;
 import java.lang.reflect.InvocationTargetException;
 import java.net.URL;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.concurrent.atomic.AtomicBoolean;
 import org.eclipse.core.runtime.IStatus;
 import org.eclipse.jface.resource.JFaceColors;
@@ -51,6 +53,7 @@ public class SvnWizardSetPropertyPage extends SvnWizardDialogPage {
   private String propertyValue;
   private File propertyFile;
   private boolean recurse;
+  private boolean replacementRequired;
 
   private ArrayList allPropertyTypes = new ArrayList();
   private SVNPropertyDefinition[] propertyTypes;
@@ -180,7 +183,19 @@ public class SvnWizardSetPropertyPage extends SvnWizardDialogPage {
     statusMessageLabel.setFont(parent.getFont());
 
     if (property != null) {
-      propertyValueText.setText(property.getValue());
+      // JavaHL exposes arbitrary bytes as UTF-8; SWT Text cannot preserve embedded NULs.
+      byte[] originalBytes = property.getData();
+      String value = originalBytes == null ? null : property.getValue();
+      replacementRequired =
+          value == null
+              || value.indexOf('\0') >= 0
+              || !Arrays.equals(originalBytes, value.getBytes(StandardCharsets.UTF_8));
+      if (replacementRequired) {
+        textRadio.setSelection(false);
+        fileRadio.setSelection(true);
+      } else {
+        propertyValueText.setText(value);
+      }
       getProperty();
     }
     propertyValueText.addListener(SWT.Modify, updatePropertiesListener);
@@ -323,6 +338,12 @@ public class SvnWizardSetPropertyPage extends SvnWizardDialogPage {
     setErrorMessage(null);
     // update the properties from the controls
     updateProperties();
+
+    if (replacementRequired
+        && (propertyFile == null ? propertyValue.isEmpty() : fileText.getText().isEmpty())) {
+      setError(Policy.bind("SetSvnPropertyDialog.replaceValue")); // $NON-NLS-1$
+      return;
+    }
 
     // verify property name
     if (propertyName.equals("")) { // $NON-NLS-1$
