@@ -89,7 +89,8 @@ public class SvnPropertiesView extends ViewPart {
 
   private PropertyConflict[] conflicts;
 
-  private static SvnPropertiesView view;
+  private volatile Display viewDisplay;
+  private static volatile SvnPropertiesView view;
 
   class ResourceStateChangeListener implements IResourceStateChangeListener {
     /** the svn status of some resources changed. Refresh if we are concerned */
@@ -119,7 +120,8 @@ public class SvnPropertiesView extends ViewPart {
    * @see org.eclipse.ui.IWorkbenchPart#dispose()
    */
   public void dispose() {
-    view = null;
+    viewDisplay = null;
+    if (view == this) view = null;
     SVNProviderPlugin.removeResourceStateChangeListener(resourceStateChangeListener);
     resourceStateChangeListener = null;
     getSite().getPage().removePostSelectionListener(pageSelectionListener);
@@ -225,6 +227,7 @@ public class SvnPropertiesView extends ViewPart {
     sashForm.setLayoutData(new GridData(GridData.FILL_BOTH));
     tableViewer = createTable(sashForm);
     textViewer = createText(sashForm);
+    viewDisplay = parent.getDisplay();
     sashForm.setWeights(new int[] {70, 30});
 
     contributeActions();
@@ -480,25 +483,30 @@ public class SvnPropertiesView extends ViewPart {
   /** refresh the view */
   public void refresh() {
 
-    Display.getDefault()
-        .syncExec(
-            new Runnable() {
-              public void run() {
-                try {
-                  updateStatus();
-                  tableViewer.setInput(getSvnProperties());
-                  tableViewer.refresh();
-                } catch (SVNException e) {
-                  // silently ignore exception
-                }
-              }
-            });
+    Display display = viewDisplay;
+    if (display == null || display.isDisposed()) return;
+    display.syncExec(
+        () -> {
+          if (viewDisplay == null || tableViewer.getControl().isDisposed()) return;
+          updateStatus();
+          ISVNProperty[] properties = null;
+          try {
+            properties = getSvnProperties();
+          } catch (SVNException e) {
+            // The title already refers to the new resource. Never leave another file's rows active.
+            conflicts = null;
+            statusLabel.setText(Policy.bind("SvnPropertiesView.errorGettingProperties")); // $NON-NLS-1$
+          }
+          tableViewer.setInput(properties);
+          if (properties == null || properties.length == 0) {
+            textViewer.setDocument(new Document("")); // $NON-NLS-1$
+          }
+        });
   }
 
   public static void refreshView() {
-    if (view != null) {
-      view.refresh();
-    }
+    SvnPropertiesView current = view;
+    if (current != null) current.refresh();
   }
 
   /** update the status text */
