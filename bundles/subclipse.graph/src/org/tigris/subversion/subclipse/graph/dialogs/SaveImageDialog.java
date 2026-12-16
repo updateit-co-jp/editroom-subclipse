@@ -10,12 +10,12 @@ import org.eclipse.draw2d.geometry.Rectangle;
 import org.eclipse.gef.GraphicalViewer;
 import org.eclipse.gef.LayerConstants;
 import org.eclipse.gef.editparts.LayerManager;
-import org.eclipse.gef.editparts.ScalableRootEditPart;
 import org.eclipse.jface.dialogs.IDialogConstants;
 import org.eclipse.jface.dialogs.IDialogSettings;
 import org.eclipse.jface.dialogs.MessageDialog;
 import org.eclipse.jface.dialogs.TrayDialog;
 import org.eclipse.swt.SWT;
+import org.eclipse.swt.SWTException;
 import org.eclipse.swt.custom.BusyIndicator;
 import org.eclipse.swt.events.FocusAdapter;
 import org.eclipse.swt.events.FocusEvent;
@@ -34,7 +34,6 @@ import org.eclipse.swt.widgets.Button;
 import org.eclipse.swt.widgets.Combo;
 import org.eclipse.swt.widgets.Composite;
 import org.eclipse.swt.widgets.Control;
-import org.eclipse.swt.widgets.Display;
 import org.eclipse.swt.widgets.FileDialog;
 import org.eclipse.swt.widgets.Label;
 import org.eclipse.swt.widgets.Shell;
@@ -71,7 +70,7 @@ public class SaveImageDialog extends TrayDialog {
   }
 
   protected Control createDialogArea(Composite parent) {
-    getShell().setText("Save Image to File");
+    getShell().setText(Policy.bind("GraphImageSave.title"));
 
     Composite composite = new Composite(parent, SWT.NULL);
     GridLayout layout = new GridLayout();
@@ -80,7 +79,7 @@ public class SaveImageDialog extends TrayDialog {
     composite.setLayoutData(new GridData(GridData.FILL_BOTH));
 
     Label typeLabel = new Label(composite, SWT.NONE);
-    typeLabel.setText("Save as file type:");
+    typeLabel.setText(Policy.bind("GraphImageSave.type"));
     fileTypeCombo = new Combo(composite, SWT.READ_ONLY);
     GridData gd = new GridData();
     gd.horizontalSpan = 2;
@@ -90,13 +89,13 @@ public class SaveImageDialog extends TrayDialog {
     fileTypeCombo.add("PNG");
 
     Label fileLabel = new Label(composite, SWT.NONE);
-    fileLabel.setText("Save to file:");
+    fileLabel.setText(Policy.bind("GraphImageSave.file"));
     fileText = new Text(composite, SWT.BORDER);
     gd = new GridData(GridData.HORIZONTAL_ALIGN_FILL | GridData.GRAB_HORIZONTAL);
     gd.widthHint = 300;
     fileText.setLayoutData(gd);
     browseButton = new Button(composite, SWT.PUSH);
-    browseButton.setText("Browse...");
+    browseButton.setText(Policy.bind("GraphImageSave.browse"));
     browseButton.addSelectionListener(
         new SelectionAdapter() {
           public void widgetSelected(SelectionEvent arg0) {
@@ -163,60 +162,72 @@ public class SaveImageDialog extends TrayDialog {
             Policy.bind("HistoryView.overwriteOutfile", fileName))) return;
     if (!fileName.equals(fileText.getText())) fileText.setText(fileName);
 
-    settings.put(LAST_OUTPUT, fileTypeCombo.getSelectionIndex());
+    int format = fileTypeCombo.getSelectionIndex();
+    int imageType =
+        switch (format) {
+          case JPEG -> SWT.IMAGE_JPEG;
+          case PNG -> SWT.IMAGE_PNG;
+          default -> SWT.IMAGE_BMP;
+        };
+    try {
+      BusyIndicator.showWhile(
+          getShell().getDisplay(),
+          () -> {
+            ImageLoader loader = new ImageLoader();
+            loader.data = new ImageData[] {renderGraph()};
+            loader.save(fileName, imageType);
+          });
+    } catch (SWTException | IllegalArgumentException e) {
+      MessageDialog.openError(
+          getShell(),
+          Policy.bind("GraphImageSave.errorTitle"),
+          Policy.bind("GraphImageSave.error", fileName, e.getLocalizedMessage()));
+      return;
+    }
 
-    BusyIndicator.showWhile(
-        Display.getDefault(),
-        new Runnable() {
-          public void run() {
-            GraphicalViewer viewer = editor.getViewer();
-            ScalableRootEditPart rootEditPart =
-                (ScalableRootEditPart) viewer.getEditPartRegistry().get(LayerManager.ID);
-            IFigure rootFigure =
-                ((LayerManager) rootEditPart).getLayer(LayerConstants.PRINTABLE_LAYERS);
-            Rectangle rootFigureBounds = rootFigure.getBounds();
-            Control figureCanvas = viewer.getControl();
-            GC figureCanvasGC = new GC(figureCanvas);
-            Image img = new Image(null, rootFigureBounds.width, rootFigureBounds.height);
-            GC imageGC = new GC(img);
-            imageGC.setBackground(figureCanvasGC.getBackground());
-            imageGC.setForeground(figureCanvasGC.getForeground());
-            imageGC.setFont(figureCanvasGC.getFont());
-            imageGC.setLineStyle(figureCanvasGC.getLineStyle());
-            imageGC.setLineWidth(figureCanvasGC.getLineWidth());
-            //				imageGC.setXORMode(figureCanvasGC.getXORMode());
-            Graphics imgGraphics = new SWTGraphics(imageGC);
-
-            rootFigure.paint(imgGraphics);
-
-            ImageData[] imgData = new ImageData[1];
-            imgData[0] = img.getImageData();
-
-            ImageLoader imgLoader = new ImageLoader();
-            imgLoader.data = imgData;
-            int imageType = SWT.IMAGE_BMP;
-            switch (fileTypeCombo.getSelectionIndex()) {
-              case BMP:
-                imageType = SWT.IMAGE_BMP;
-                break;
-              case JPEG:
-                imageType = SWT.IMAGE_JPEG;
-                break;
-              case PNG:
-                imageType = SWT.IMAGE_PNG;
-                break;
-              default:
-                break;
-            }
-            imgLoader.save(fileName, imageType);
-
-            figureCanvasGC.dispose();
-            imageGC.dispose();
-            img.dispose();
-          }
-        });
-
+    settings.put(LAST_OUTPUT, format);
     super.okPressed();
+  }
+
+  private ImageData renderGraph() {
+    GraphicalViewer viewer = editor.getViewer();
+    LayerManager layers = (LayerManager) viewer.getEditPartRegistry().get(LayerManager.ID);
+    IFigure figure = layers.getLayer(LayerConstants.PRINTABLE_LAYERS);
+    Rectangle bounds = figure.getBounds();
+    if (bounds.width <= 0 || bounds.height <= 0)
+      throw new IllegalArgumentException(Policy.bind("GraphImageSave.empty"));
+
+    Image image = new Image(viewer.getControl().getDisplay(), bounds.width, bounds.height);
+    try {
+      GC target = new GC(image);
+      try {
+        copyCanvasStyle(viewer.getControl(), target);
+        Graphics graphics = new SWTGraphics(target);
+        try {
+          figure.paint(graphics);
+        } finally {
+          graphics.dispose();
+        }
+      } finally {
+        target.dispose();
+      }
+      return image.getImageData();
+    } finally {
+      image.dispose();
+    }
+  }
+
+  private static void copyCanvasStyle(Control canvas, GC target) {
+    GC source = new GC(canvas);
+    try {
+      target.setBackground(source.getBackground());
+      target.setForeground(source.getForeground());
+      target.setFont(source.getFont());
+      target.setLineStyle(source.getLineStyle());
+      target.setLineWidth(source.getLineWidth());
+    } finally {
+      source.dispose();
+    }
   }
 
   private File outputFile() {
@@ -232,7 +243,7 @@ public class SaveImageDialog extends TrayDialog {
 
   private void selectFile() {
     FileDialog d = new FileDialog(getShell(), SWT.PRIMARY_MODAL | SWT.SAVE);
-    d.setText("Save Revision Graph As");
+    d.setText(Policy.bind("GraphImageSave.choose"));
     d.setFileName(
         GraphImageName.complete(editor.getEditorInput().getName(), fileTypeCombo.getText()));
     String file = d.open();
