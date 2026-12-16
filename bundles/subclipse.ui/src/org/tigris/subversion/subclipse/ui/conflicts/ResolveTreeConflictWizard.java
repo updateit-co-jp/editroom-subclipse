@@ -1,5 +1,7 @@
 package org.tigris.subversion.subclipse.ui.conflicts;
 
+import static org.tigris.subversion.svnclientadapter.SVNConflictDescriptor.Action.delete;
+
 import java.io.File;
 import java.util.ArrayList;
 import java.util.Iterator;
@@ -46,6 +48,7 @@ import org.tigris.subversion.svnclientadapter.ISVNLogMessage;
 import org.tigris.subversion.svnclientadapter.ISVNLogMessageChangePath;
 import org.tigris.subversion.svnclientadapter.ISVNStatus;
 import org.tigris.subversion.svnclientadapter.SVNClientException;
+import org.tigris.subversion.svnclientadapter.SVNConflictVersion;
 import org.tigris.subversion.svnclientadapter.SVNRevision;
 import org.tigris.subversion.svnclientadapter.SVNStatusKind;
 import org.tigris.subversion.svnclientadapter.SVNUrl;
@@ -59,6 +62,7 @@ public class ResolveTreeConflictWizard extends Wizard {
 
   //	private ISVNClientAdapter svnClient;
   private ISVNStatus[] statuses;
+  private boolean allStatuses;
   private boolean copiedToRetrieved;
   private boolean remoteCopiedToRetrieved;
   private ISVNStatus copiedTo;
@@ -423,34 +427,64 @@ public class ResolveTreeConflictWizard extends Wizard {
   }
 
   public ISVNStatus getRemoteCopiedTo(boolean getAll) throws Exception {
-    if (remoteCopiedTo == null && !remoteCopiedToRetrieved) {
-      remoteCopiedToRetrieved = true;
-      logMessages = getLogMessages();
-      if (logMessages != null) {
-        for (int i = 0; i < logMessages.length; i++) {
-          ISVNLogMessageChangePath[] changePaths = logMessages[i].getChangedPaths();
-          for (int j = 0; j < changePaths.length; j++) {
-            if (changePaths[j].getAction() == 'A' && changePaths[j].getCopySrcPath() != null) {
-              if ((svnResource.getUrl() != null
-                      && svnResource.getUrl().toString().endsWith(changePaths[j].getCopySrcPath()))
-                  || changePaths[j]
-                      .getCopySrcPath()
-                      .endsWith(svnResource.getIResource().getFullPath().toString())) {
-                statuses = getStatuses(getAll);
-                for (int k = 0; k < statuses.length; k++) {
-                  if (statuses[k].getUrl() != null
-                      && statuses[k].getUrl().toString().endsWith(changePaths[j].getPath())) {
-                    remoteCopiedTo = statuses[k];
-                    return remoteCopiedTo;
-                  }
-                }
-              }
-            }
+    if (!remoteCopiedToRetrieved) {
+      SVNConflictVersion before = treeConflict.getConflictDescriptor().getSrcLeftVersion();
+      SVNConflictVersion after = treeConflict.getConflictDescriptor().getSrcRightVersion();
+      if (before == null || after == null || before.getReposURL() == null) return null;
+      SVNUrl root = new SVNUrl(before.getReposURL());
+      boolean deleted = treeConflict.getConflictDescriptor().getAction() == delete;
+      String target = remoteCopyUrl(root, svnResource.getUrl(), getLogMessages(), deleted);
+      if (target != null) {
+        ISVNStatus match = null;
+        for (ISVNStatus status : getStatuses(getAll)) {
+          SVNUrl url = status.getUrl();
+          if (url == null || !target.equals(url.toString())) continue;
+          File destination = status.getFile();
+          if (destination == null || !destination.exists()) continue;
+          if (match != null) {
+            match = null;
+            break;
           }
+          match = status;
         }
+        remoteCopiedTo = match;
       }
+      remoteCopiedToRetrieved = true;
     }
     return remoteCopiedTo;
+  }
+
+  static String remoteCopyUrl(
+      SVNUrl root, SVNUrl source, ISVNLogMessage[] history, boolean deleted) {
+    if (source == null || history == null) return null;
+    String expected = source.toString();
+    String target = null;
+    for (ISVNLogMessage entry : history) {
+      ISVNLogMessageChangePath[] changes = entry.getChangedPaths();
+      if (changes == null) return null;
+      // For an incoming delete, only a copy in that very revision is a move.
+      // Older copies (including one at the starting revision) are unrelated.
+      if (deleted && !deletesSource(root, expected, changes)) continue;
+      for (ISVNLogMessageChangePath change : changes) {
+        if (change.getAction() != 'A' || change.getCopySrcPath() == null) continue;
+        if (!expected.equals(root.appendPath(change.getCopySrcPath()).toString())) continue;
+        if (change.getPath() == null) return null;
+        String next = root.appendPath(change.getPath()).toString();
+        if (target != null && !target.equals(next)) return null;
+        target = next;
+      }
+    }
+    return target;
+  }
+
+  private static boolean deletesSource(
+      SVNUrl root, String expected, ISVNLogMessageChangePath[] changes) {
+    for (ISVNLogMessageChangePath change : changes) {
+      if (change.getAction() == 'D'
+          && change.getPath() != null
+          && expected.equals(root.appendPath(change.getPath()).toString())) return true;
+    }
+    return false;
   }
 
   public ISVNStatus[] getAdds() throws SVNException {
@@ -469,13 +503,14 @@ public class ResolveTreeConflictWizard extends Wizard {
   }
 
   private ISVNStatus[] getStatuses(boolean getAll) throws SVNException {
-    if (statuses == null) {
+    if (statuses == null || (getAll && !allStatuses)) {
       IProject project = treeConflict.getResource().getProject();
       if (project == null) return new ISVNStatus[0];
       ISVNLocalResource svnProject = SVNWorkspaceRoot.getSVNResourceFor(project);
       GetStatusCommand command = new GetStatusCommand(svnProject, true, getAll);
       command.run(new NullProgressMonitor());
       statuses = command.getStatuses();
+      allStatuses = getAll;
     }
     return statuses;
   }

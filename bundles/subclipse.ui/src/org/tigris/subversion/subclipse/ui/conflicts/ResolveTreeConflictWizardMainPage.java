@@ -8,7 +8,6 @@ import org.eclipse.core.runtime.IProgressMonitor;
 import org.eclipse.core.runtime.IStatus;
 import org.eclipse.core.runtime.NullProgressMonitor;
 import org.eclipse.core.runtime.Path;
-import org.eclipse.jface.operation.IRunnableWithProgress;
 import org.eclipse.jface.wizard.WizardPage;
 import org.eclipse.swt.SWT;
 import org.eclipse.swt.events.SelectionAdapter;
@@ -162,8 +161,8 @@ public class ResolveTreeConflictWizardMainPage extends WizardPage {
             || reason == SVNConflictDescriptor.Reason.missing)
         && action == SVNConflictDescriptor.Action.edit) {
       if (operation == SVNConflictDescriptor.Operation._merge)
-        remoteCopiedTo = getRemoteCopiedTo(true);
-      else copiedTo = getCopiedTo(false);
+        remoteCopiedTo = findCopy(w -> w.getRemoteCopiedTo(true));
+      else copiedTo = findCopy(w -> w.getLocalCopiedTo(false));
       getRemoteResource(wizard, treeConflict);
       compareButton = new Button(resolutionGroup, SWT.CHECK);
       compareButton.setText(
@@ -300,7 +299,7 @@ public class ResolveTreeConflictWizardMainPage extends WizardPage {
         mergeFromRepositoryButton.setSelection(true);
         mergeFromUrl = wizard.getSvnResource().getUrl().toString();
       } else {
-        remoteCopiedTo = getRemoteCopiedTo(false);
+        remoteCopiedTo = findCopy(w -> w.getRemoteCopiedTo(true));
       }
 
       Composite mergeTargetGroup = new Composite(resolutionGroup, SWT.NONE);
@@ -509,8 +508,8 @@ public class ResolveTreeConflictWizardMainPage extends WizardPage {
     if (reason == SVNConflictDescriptor.Reason.deleted
         && action == SVNConflictDescriptor.Action.delete
         && operation != SVNConflictDescriptor.Operation._merge) {
-      copiedTo = getCopiedTo(true);
-      remoteCopiedTo = getRemoteCopiedTo(true);
+      copiedTo = findCopy(w -> w.getLocalCopiedTo(true));
+      remoteCopiedTo = findCopy(w -> w.getRemoteCopiedTo(true));
 
       theirs = null;
       mine = null;
@@ -654,7 +653,7 @@ public class ResolveTreeConflictWizardMainPage extends WizardPage {
     if (reason == SVNConflictDescriptor.Reason.deleted
         && action == SVNConflictDescriptor.Action.delete
         && operation == SVNConflictDescriptor.Operation._merge) {
-      remoteCopiedTo = getRemoteCopiedTo(true);
+      remoteCopiedTo = findCopy(w -> w.getRemoteCopiedTo(true));
       if (remoteCopiedTo != null) mine = File2Resource.getResource(remoteCopiedTo.getFile());
       if (mine != null && mine.exists()) {
         try {
@@ -973,11 +972,16 @@ public class ResolveTreeConflictWizardMainPage extends WizardPage {
     else return mergeFromUrl;
   }
 
-  private ISVNStatus getCopiedTo(final boolean getAll) {
+  @FunctionalInterface
+  private interface CopyLookup {
+    ISVNStatus find(ResolveTreeConflictWizard wizard) throws Exception;
+  }
+
+  private ISVNStatus findCopy(CopyLookup lookup) {
     ResolveTreeConflictWizard wizard = (ResolveTreeConflictWizard) getWizard();
     ISVNStatus[] result = new ISVNStatus[1];
     try {
-      // Checking uniqueness can require an info lookup for every copied item.
+      // Both the remote log and working-copy status queries may take time.
       getContainer()
           .run(
               true,
@@ -987,7 +991,7 @@ public class ResolveTreeConflictWizardMainPage extends WizardPage {
                     Messages.ResolveTreeConflictWizardMainPage_lookingForCopiedToUrl,
                     IProgressMonitor.UNKNOWN);
                 try {
-                  result[0] = wizard.getLocalCopiedTo(getAll);
+                  result[0] = lookup.find(wizard);
                 } catch (Exception e) {
                   throw new InvocationTargetException(e);
                 } finally {
@@ -1001,32 +1005,6 @@ public class ResolveTreeConflictWizardMainPage extends WizardPage {
       return null;
     }
     return result[0];
-  }
-
-  private ISVNStatus getRemoteCopiedTo(final boolean getAll) {
-    IRunnableWithProgress runnable =
-        new IRunnableWithProgress() {
-          public void run(IProgressMonitor monitor)
-              throws InvocationTargetException, InterruptedException {
-            monitor.setTaskName(Messages.ResolveTreeConflictWizardMainPage_lookingForCopiedToUrl);
-            monitor.beginTask(
-                Messages.ResolveTreeConflictWizardMainPage_lookingForCopiedToUrl,
-                IProgressMonitor.UNKNOWN);
-            ResolveTreeConflictWizard wizard = (ResolveTreeConflictWizard) getWizard();
-            try {
-              remoteCopiedTo = wizard.getRemoteCopiedTo(getAll);
-            } catch (Exception e) {
-              SVNUIPlugin.log(IStatus.ERROR, e.getMessage(), e);
-            }
-            monitor.done();
-          }
-        };
-    try {
-      getContainer().run(false, false, runnable);
-    } catch (Exception e) {
-      SVNUIPlugin.log(IStatus.ERROR, e.getMessage(), e);
-    }
-    return remoteCopiedTo;
   }
 
   private boolean isContainer() {
