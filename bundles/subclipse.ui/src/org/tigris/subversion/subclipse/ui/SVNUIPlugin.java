@@ -351,6 +351,7 @@ public class SVNUIPlugin extends AbstractUIPlugin {
         SVNUIPlugin.getPlugin().getPreferenceStore().getString(ISVNUIConstants.PREF_SVNINTERFACE);
     boolean loadError =
         svnInterface.equals("javahl")
+            && LoadErrorHandler.loadErrorHandled()
             && status != null
             && status.getMessage() != null
             && status.getMessage().equals(SVNClientManager.UNABLE_TO_LOAD_DEFAULT_CLIENT);

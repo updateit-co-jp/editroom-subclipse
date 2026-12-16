@@ -1,13 +1,14 @@
 package org.tigris.subversion.clientadapter;
 
 import java.util.ArrayList;
-import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import org.eclipse.core.runtime.IConfigurationElement;
 import org.eclipse.core.runtime.IExtensionRegistry;
+import org.eclipse.core.runtime.IStatus;
 import org.eclipse.core.runtime.Platform;
 import org.eclipse.core.runtime.Plugin;
+import org.eclipse.core.runtime.Status;
 import org.osgi.framework.BundleContext;
 import org.tigris.subversion.svnclientadapter.ISVNClientAdapter;
 
@@ -26,7 +27,7 @@ public class Activator extends Plugin {
   private AdapterManager adapterManager;
 
   // cache of available wrappers
-  private Map wrappers;
+  private Map<String, ISVNClientWrapper> wrappers;
 
   private ILoadErrorHandler[] loadErrorHandlers;
 
@@ -54,39 +55,46 @@ public class Activator extends Plugin {
   }
 
   public ISVNClientWrapper getClientWrapper(String id) {
-    ISVNClientWrapper wrapper = null;
-    if (id != null) {
-      if (wrappers == null) {
-        wrappers = adapterManager.getClientWrappers();
-      }
-      wrapper = (ISVNClientWrapper) wrappers.get(id);
-      if (wrapper == null || !wrapper.isAvailable()) {
-        wrapper = null;
-      }
+    if (id == null) return null;
+    if (wrappers == null) wrappers = adapterManager.getClientWrappers();
+    ISVNClientWrapper wrapper = wrappers.get(id);
+    try {
+      return wrapper != null && wrapper.isAvailable() ? wrapper : null;
+    } catch (LinkageError e) {
+      logClientError(id, e);
+      return null;
     }
-    return wrapper;
   }
 
   public ISVNClientAdapter getClientAdapter(String id) {
-    if (id == null) return this.getAnyClientAdapter();
-    if (wrappers == null) wrappers = adapterManager.getClientWrappers();
-    ISVNClientWrapper wrapper = (ISVNClientWrapper) wrappers.get(id);
-    if (wrapper == null || !wrapper.isAvailable()) {
+    if (id == null) return getAnyClientAdapter();
+    ISVNClientWrapper wrapper = getClientWrapper(id);
+    if (wrapper == null) return null;
+    try {
+      return wrapper.getAdapter();
+    } catch (LinkageError e) {
+      // Some wrappers first link the native library when creating the client.
+      logClientError(id, e);
       return null;
     }
-    return wrapper.getAdapter();
   }
 
   public ISVNClientAdapter getAnyClientAdapter() {
     if (wrappers == null) wrappers = adapterManager.getClientWrappers();
-    if (wrappers.isEmpty()) return null;
-    ISVNClientWrapper wrapper = null;
-    for (Iterator iterator = wrappers.values().iterator(); iterator.hasNext(); ) {
-      wrapper = (ISVNClientWrapper) iterator.next();
-      if (wrapper.isAvailable()) break;
+    for (String id : wrappers.keySet()) {
+      if (id == null) continue;
+      ISVNClientAdapter adapter = getClientAdapter(id);
+      if (adapter != null) return adapter;
     }
-    if (wrapper == null) return null;
-    return wrapper.getAdapter();
+    return null;
+  }
+
+  static void logClientError(String id, Throwable error) {
+    Activator active = getDefault();
+    if (active != null) {
+      active.getLog().log(
+          new Status(IStatus.ERROR, PLUGIN_ID, "Unable to load SVN client adapter: " + id, error));
+    }
   }
 
   /**
@@ -97,7 +105,7 @@ public class Activator extends Plugin {
    */
   public ISVNClientWrapper[] getAllClientWrappers() {
     wrappers = adapterManager.getClientWrappers();
-    return (ISVNClientWrapper[]) wrappers.values().toArray(new ISVNClientWrapper[wrappers.size()]);
+    return wrappers.values().toArray(new ISVNClientWrapper[wrappers.size()]);
   }
 
   /**

@@ -9,11 +9,11 @@ import org.eclipse.core.runtime.Platform;
 public class AdapterManager {
 
   // All available client adapters
-  private Map clients;
+  private Map<String, ISVNClientWrapper> clients;
 
-  public synchronized Map getClientWrappers() {
+  public synchronized Map<String, ISVNClientWrapper> getClientWrappers() {
     if (clients == null) {
-      clients = new HashMap();
+      clients = new HashMap<String, ISVNClientWrapper>();
       IExtensionRegistry pluginRegistry = Platform.getExtensionRegistry();
       IConfigurationElement[] configurationElements =
           pluginRegistry.getConfigurationElementsFor("org.tigris.subversion.clientadapter.wrapper");
@@ -25,6 +25,9 @@ public class AdapterManager {
           client.setDisplayName(configurationElement.getAttribute("name"));
           clients.put(client.getAdapterID(), client);
         } catch (Exception e) {
+          Activator.logClientError(configurationElement.getAttribute("id"), e);
+        } catch (LinkageError e) {
+          Activator.logClientError(configurationElement.getAttribute("id"), e);
         }
       }
     }

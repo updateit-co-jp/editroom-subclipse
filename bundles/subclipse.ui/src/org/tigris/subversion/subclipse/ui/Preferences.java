@@ -63,14 +63,7 @@ public class Preferences implements IPropertyChangeListener {
             .getBoolean(UnsupportedPasswordStoresDialog.SETTING_DO_NOT_SHOW_AGAIN)) {
       if (!SVNUIPlugin.TEST_MODE) {
         ISVNClientWrapper clientWrapper = Activator.getDefault().getClientWrapper("javahl");
-        String version = null;
-        if (clientWrapper != null) {
-          version = clientWrapper.getVersionString();
-        }
-        boolean bugFixed =
-            version != null
-                && new SvnVersion(version).isNewerThanOrEqualTo(SvnVersion.VERSION_1_8_11);
-        if (!bugFixed) {
+        if (requiresPasswordStoreWorkaround(clientWrapper)) {
           Display.getDefault()
               .syncExec(
                   new Runnable() {
@@ -109,6 +102,21 @@ public class Preferences implements IPropertyChangeListener {
       File configDirFile = new File(configDir);
       svnClientManager.setConfigDir(configDirFile);
     }
+  }
+
+  // A missing provider is not evidence of an affected JavaHL version.
+  static boolean requiresPasswordStoreWorkaround(ISVNClientWrapper client) {
+    if (client == null) return false;
+    try {
+      String version = client.getVersionString();
+      return version != null
+          && !new SvnVersion(version).isNewerThanOrEqualTo(SvnVersion.VERSION_1_8_11);
+    } catch (NumberFormatException e) {
+      SVNUIPlugin.log(IStatus.WARNING, Policy.bind("SVNPreferencePage.clientLoadFailed"), e);
+    } catch (LinkageError e) {
+      SVNUIPlugin.log(IStatus.WARNING, Policy.bind("SVNPreferencePage.clientLoadFailed"), e);
+    }
+    return false;
   }
 
   /** @see IPropertyChangeListener#propertyChange(PropertyChangeEvent) */

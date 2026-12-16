@@ -14,6 +14,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Iterator;
 import java.util.List;
+import org.eclipse.core.runtime.IStatus;
 import org.eclipse.jface.dialogs.MessageDialogWithToggle;
 import org.eclipse.jface.preference.IPreferenceStore;
 import org.eclipse.jface.preference.PreferencePage;
@@ -92,21 +93,24 @@ public class SVNPreferencesPage extends PreferencePage implements IWorkbenchPref
 
   public SVNPreferencesPage() {
     fFields = new ArrayList();
-    // sort the options by display text
     setDescription(Policy.bind("SVNPreferencePage.description")); // $NON-NLS-1$
-    ISVNClientWrapper[] clients = null;
-    clients = Activator.getDefault().getAllClientWrappers();
-    if (clients != null) {
-      CLIENT_LABELS = new String[clients.length];
-      CLIENT_VALUES = new String[clients.length];
-      for (int i = 0; i < clients.length; i++) {
-        CLIENT_LABELS[i] = clients[i].getDisplayName();
-        CLIENT_VALUES[i] = clients[i].getAdapterID();
+    List<String> labels = new ArrayList<String>();
+    List<String> values = new ArrayList<String>();
+    for (ISVNClientWrapper client : Activator.getDefault().getAllClientWrappers()) {
+      try {
+        if (!client.isAvailable()) continue;
+        String id = client.getAdapterID();
+        String name = client.getDisplayName();
+        if (id != null && name != null) {
+          values.add(id);
+          labels.add(name);
+        }
+      } catch (LinkageError e) {
+        SVNUIPlugin.log(IStatus.ERROR, Policy.bind("SVNPreferencePage.clientLoadFailed"), e);
       }
-    } else {
-      CLIENT_LABELS = new String[0];
-      CLIENT_VALUES = new String[0];
     }
+    CLIENT_LABELS = labels.toArray(new String[labels.size()]);
+    CLIENT_VALUES = values.toArray(new String[values.size()]);
   }
 
   /**
@@ -263,13 +267,17 @@ public class SVNPreferencesPage extends PreferencePage implements IWorkbenchPref
     layout = new GridLayout();
     layout.numColumns = 2;
     group.setLayout(layout);
-    new StringComboBox(
-        group,
-        ISVNUIConstants.PREF_SVNINTERFACE,
-        Policy.bind("SVNPreferencePage.client"), // $NON-NLS-1$
-        "", //$NON-NLS-1$
-        CLIENT_LABELS,
-        CLIENT_VALUES);
+    if (CLIENT_VALUES.length == 0) {
+      SWTUtils.createLabel(group, Policy.bind("SVNPreferencePage.noClients"), 2);
+    } else {
+      new StringComboBox(
+          group,
+          ISVNUIConstants.PREF_SVNINTERFACE,
+          Policy.bind("SVNPreferencePage.client"), // $NON-NLS-1$
+          "", //$NON-NLS-1$
+          CLIENT_LABELS,
+          CLIENT_VALUES);
+    }
 
     createLabel(composite, "", 2); // $NON-NLS-1$
 
@@ -649,7 +657,6 @@ public class SVNPreferencesPage extends PreferencePage implements IWorkbenchPref
       final Label label = SWTUtils.createLabel(composite, text);
       fCombo = new Combo(composite, SWT.READ_ONLY);
       fCombo.setLayoutData(SWTUtils.createHFillGridData());
-      fCombo.setItems(labels);
 
       if (((GridLayout) composite.getLayout()).numColumns > 1) {
         label.setLayoutData(SWTUtils.createGridData(SWT.DEFAULT, SWT.DEFAULT, false, false));
@@ -665,12 +672,19 @@ public class SVNPreferencesPage extends PreferencePage implements IWorkbenchPref
     public void initializeValue(IPreferenceStore store) {
       final Object value = getValue(store, fKey);
       final int index = fValues.indexOf(value);
-      if (index >= 0 && index < fLabels.length) fCombo.select(index);
-      else fCombo.select(0);
+      fCombo.setItems(fLabels);
+      if (index >= 0) {
+        fCombo.select(index);
+      } else {
+        fCombo.add(Policy.bind("SVNPreferencePage.preferredClientUnavailable"));
+        fCombo.select(fLabels.length);
+      }
     }
 
     public void performOk(IPreferenceStore store) {
-      saveValue(store, fKey, fValues.get(fCombo.getSelectionIndex()));
+      // A missing provider must not overwrite a saved choice on an unrelated Apply.
+      int index = fCombo.getSelectionIndex();
+      if (index >= 0 && index < fValues.size()) saveValue(store, fKey, fValues.get(index));
     }
 
     protected abstract void saveValue(IPreferenceStore store, String key, Object object);
