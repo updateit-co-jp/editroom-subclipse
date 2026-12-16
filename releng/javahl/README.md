@@ -23,12 +23,21 @@ bash releng/javahl/smoke-linux.sh 1.15.0 \
 
 これは標準リリースと独立した任意ビルドです。JDK 21、Eclipse Platform 4.36 (2025-06) 以降、Linux GTK x86_64 が対象。JavaHL 1.15.0 の API JAR・JNI と同じビルドの動的 libsvn、対応する LICENSE／NOTICE、入手元・バージョン・検証したハッシュを記録したファイルを用意します。同梱する候補の来歴・再配布条件は公開前に配布者が確認してください。通常の GitHub Actions はこの候補を組み立てたり公開したりしません。
 
-既存環境を変更しないように、sudo を使わず別 worktree で作業します。確認済みの候補ファイルと patchelf を使います。
+既存環境を変更しないように、sudo を使わず別 worktree で作業します。上記のスモークに必要な環境に加え、GNU coreutils、grep、cmp、patchelf を使います。
 
-    bash releng/javahl/stage-linux.sh \
+**このコマンドは指定したネイティブコードを実行します。** 配布元の署名とハッシュを確認した入力だけを、検証中に変更されない場所に置いてください。旧来の 6 引数だけの呼び出しは、意図せず実行しないように停止します。
+
+    bash releng/javahl/stage-linux.sh --run-smoke \
       /path/to/svn-javahl.jar /path/to/libsvn-dir /path/to/libsvnjavahl-1.so \
       /path/to/LICENSE /path/to/NOTICE /path/to/PROVENANCE.md
     ./mvnw -B -ntp -Pjavahl-linux clean verify
+
+ステージングでは、各 ELF のアーキテクチャ、libsvn の SONAME と直接の依存関係を調べ、選んだ API・JNI・libsvn で上記のローカルスモークを実施します。版やロード元が合わない場合や、必要な libsvn が不足している場合はビルド用の配置を行いません。
+
+- PROVENANCE.md には出典、対象バージョン、確認した配布元の SHA-256 を記録します。スクリプトは版とハッシュの記載を確認しますが、署名の検証や配布元との照合を代行しません。
+- フラグメントの native/INPUT-SHA256SUMS に RPATH 設定前、native/SHA256SUMS に設定後のハッシュを記録します。対象はホストの JAR、JNI、libsvn、権利表示、出典です。後者には前者自身のハッシュも含みます。個別に読み込まれない任意モジュールの版までスモークで判断できるわけではないため、すべて同じビルドから選んでください。
+
+ステージングの分岐だけを確認するには、Linux x86_64 で `python3 releng/javahl/test_stage_linux.py` を実行します。これはダミーの入力と処理を使うため、ネイティブコードの検証にはなりません。
 
 生成する候補は releng/javahl-site/target/*.zip です。Eclipse の「新規ソフトウェアのインストール」でアーカイブとして追加し、「udi-subclipse JavaHL (Linux x86_64)」を選びます。専用の native fragment は Linux x86_64 に限定され、JavaHL feature は本体 feature をあわせて導入します。既存の別の JavaHL adapter と同時に入れる運用は対象外です。警告が出た場合は、別の JavaHL plugin や eclipse.ini の subversion.native.library 指定を確認して Eclipse を再起動します。
 
