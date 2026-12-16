@@ -19,6 +19,7 @@ import org.eclipse.core.resources.IContainer;
 import org.eclipse.core.resources.IResource;
 import org.eclipse.jface.dialogs.Dialog;
 import org.eclipse.jface.dialogs.IDialogSettings;
+import org.eclipse.jface.util.IPropertyChangeListener;
 import org.eclipse.jface.viewers.CheckStateChangedEvent;
 import org.eclipse.jface.viewers.DecoratingLabelProvider;
 import org.eclipse.jface.viewers.ICheckStateListener;
@@ -77,6 +78,7 @@ public class GlobalRefreshResourceSelectionPage extends WizardPage {
   // Working set label and holder
   private Text workingSetLabel;
   private IWorkingSet[] workingSets;
+  private List<IResource> previewedMembers = List.of();
   private List resources;
   private IDialogSettings settings;
 
@@ -289,6 +291,27 @@ public class GlobalRefreshResourceSelectionPage extends WizardPage {
     selectWorkingSetButton.setLayoutData(data);
     Dialog.applyDialogFont(selectWorkingSetButton);
 
+    IWorkingSetManager manager = PlatformUI.getWorkbench().getWorkingSetManager();
+    var display = top.getDisplay();
+    IPropertyChangeListener listener =
+        event -> {
+          String property = event.getProperty();
+          if (!IWorkingSetManager.CHANGE_WORKING_SET_CONTENT_CHANGE.equals(property)
+              && !IWorkingSetManager.CHANGE_WORKING_SET_NAME_CHANGE.equals(property)
+              && !IWorkingSetManager.CHANGE_WORKING_SET_REMOVE.equals(property)) return;
+          display.execute(
+              () -> {
+                if (top.isDisposed() || workingSets == null) return;
+                for (IWorkingSet set : workingSets) {
+                  if (set == event.getOldValue() || set == event.getNewValue()) {
+                    checkWorkingSets();
+                    return;
+                  }
+                }
+              });
+        };
+    manager.addPropertyChangeListener(listener);
+    top.addDisposeListener(e -> manager.removePropertyChangeListener(listener));
     initializeScopingHint();
     Dialog.applyDialogFont(top);
   }
@@ -438,20 +461,43 @@ public class GlobalRefreshResourceSelectionPage extends WizardPage {
     workingSetScope.setSelection(true);
   }
 
+  private List<IResource> members() {
+    List<IResource> selected = new ArrayList<>();
+    for (IWorkingSet set : workingSets) {
+      selected.addAll(IDE.computeSelectedResources(new StructuredSelection(set.getElements())));
+    }
+    return selected;
+  }
+
+  private boolean checkWorkingSets() {
+    if (workingSets == null) return false;
+    IWorkingSetManager manager = PlatformUI.getWorkbench().getWorkingSetManager();
+    if (Arrays.stream(workingSets).anyMatch(set -> manager.getWorkingSet(set.getName()) != set)
+        || !previewedMembers.equals(members())) {
+      // The live scope must never silently switch to files the user did not see.
+      workingSets = null;
+      if (workingSetScope.getSelection()) requireWorkingSetSelection();
+      else updateWorkingSetLabel();
+      return false;
+    }
+    updateWorkingSetLabel();
+    return true;
+  }
+
+  /** Also check at Finish, in case a workbench notification is still queued. */
+  public boolean validateSelection() {
+    return isPageComplete() && (!workingSetScope.getSelection() || checkWorkingSets());
+  }
+
   private void updateWorkingSetScope() {
     if (workingSets != null) {
-      List allWorkingSetResources = new ArrayList();
-      for (int i = 0; i < workingSets.length; i++) {
-        IWorkingSet set = workingSets[i];
-        allWorkingSetResources.addAll(
-            IDE.computeSelectedResources(new StructuredSelection(set.getElements())));
-      }
+      previewedMembers = members();
       scopeCheckingElement = true;
-      fViewer.setCheckedElements(
-          allWorkingSetResources.toArray(new IResource[allWorkingSetResources.size()]));
+      fViewer.setCheckedElements(previewedMembers.toArray(IResource[]::new));
       scopeCheckingElement = false;
       setPageComplete(getRootResources().length > 0);
     } else {
+      previewedMembers = List.of();
       scopeCheckingElement = true;
       fViewer.setCheckedElements(new Object[0]);
       scopeCheckingElement = false;
