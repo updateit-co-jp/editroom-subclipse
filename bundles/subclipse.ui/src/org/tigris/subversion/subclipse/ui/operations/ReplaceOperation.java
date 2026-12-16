@@ -35,6 +35,7 @@ import org.tigris.subversion.svnclientadapter.SVNUrl;
 public class ReplaceOperation extends UpdateOperation {
 
   private final SVNRevision revision;
+  private final ReplaceApproval approval;
   private IResource[] resourcesToUpdate;
 
   /**
@@ -42,8 +43,14 @@ public class ReplaceOperation extends UpdateOperation {
    * @param resources
    */
   public ReplaceOperation(IWorkbenchPart part, IResource[] resources, SVNRevision revision) {
+    this(part, resources, revision, null);
+  }
+
+  public ReplaceOperation(
+      IWorkbenchPart part, IResource[] resources, SVNRevision revision, ReplaceApproval approval) {
     super(part, resources, revision);
     this.revision = revision;
+    this.approval = approval != null ? approval : new ReplaceApproval(resources);
   }
 
   /**
@@ -51,8 +58,7 @@ public class ReplaceOperation extends UpdateOperation {
    * @param resource
    */
   public ReplaceOperation(IWorkbenchPart part, IResource resource, SVNRevision revision) {
-    super(part, resource, revision);
-    this.revision = revision;
+    this(part, new IResource[] {resource}, revision);
   }
 
   /* (non-Javadoc)
@@ -85,6 +91,8 @@ public class ReplaceOperation extends UpdateOperation {
       for (IResource resource : resources) {
         checkCanceled(monitor);
         long stamp = resource.getModificationStamp();
+        if (!approval.matches(resource))
+          throw new SVNException(Policy.bind("ReplaceOperation.changed"));
         ISVNLocalResource local = SVNWorkspaceRoot.getSVNResourceFor(resource);
         boolean delete = removeUnAdded && !local.isManaged();
         boolean revert = !delete && local.isDirty();
@@ -128,6 +136,9 @@ public class ReplaceOperation extends UpdateOperation {
                 || resource.getModificationStamp() != stamp) {
               throw new SVNException(Policy.bind("ReplaceOperation.changed"));
             }
+            if (!approval.matchesDeletion(resource, monitor))
+              throw new SVNException(Policy.bind("ReplaceOperation.changed"));
+            checkCanceled(monitor);
             resource.delete(false, monitor);
           } else if (revert) {
             local.revert();
