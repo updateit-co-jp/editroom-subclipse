@@ -9,12 +9,12 @@
  * <p>Contributors: IBM Corporation - initial API and implementation
  * *****************************************************************************
  */
+// Update It: keep working-set names separate from labels and require a valid SVN selection.
 package org.tigris.subversion.subclipse.ui.internal;
 
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
-import java.util.StringTokenizer;
 import org.eclipse.core.resources.IContainer;
 import org.eclipse.core.resources.IResource;
 import org.eclipse.jface.dialogs.Dialog;
@@ -24,6 +24,7 @@ import org.eclipse.jface.viewers.DecoratingLabelProvider;
 import org.eclipse.jface.viewers.ICheckStateListener;
 import org.eclipse.jface.viewers.LabelProvider;
 import org.eclipse.jface.viewers.StructuredSelection;
+import org.eclipse.jface.window.Window;
 import org.eclipse.jface.wizard.WizardPage;
 import org.eclipse.swt.SWT;
 import org.eclipse.swt.events.SelectionAdapter;
@@ -88,6 +89,9 @@ public class GlobalRefreshResourceSelectionPage extends WizardPage {
    */
   private static final String STORE_WORKING_SETS =
       "SynchronizeResourceSelectionDialog.STORE_WORKING_SETS"; //$NON-NLS-1$
+
+  private static final String STORE_WORKING_SET_NAMES =
+      STORE_SECTION + ".workingSetNames"; //$NON-NLS-1$
 
   /**
    * Content provider that accepts a <code>SubscriberParticipant</code> as input and returns the
@@ -345,44 +349,66 @@ public class GlobalRefreshResourceSelectionPage extends WizardPage {
   }
 
   private void initializeScopingHint() {
-    String working_sets = settings.get(STORE_WORKING_SETS);
-    if (working_sets == null) {
+    String[] names = settings.getArray(STORE_WORKING_SET_NAMES);
+    if (names == null) {
+      String old = settings.get(STORE_WORKING_SETS);
+      if (old != null && !old.isEmpty()) {
+        // The old label joined names with " ,". That sequence is legal in a name,
+        // so a combined label is ambiguous. Never guess which resources to sync.
+        if (old.contains(" ,")) { //$NON-NLS-1$
+          requireWorkingSetSelection();
+          return;
+        }
+        names = new String[] {old};
+      }
+    }
+    if (names == null) {
       participantScope.setSelection(true);
       updateParticipantScope();
-    } else {
-      StringTokenizer st = new StringTokenizer(working_sets, " ,"); // $NON-NLS-1$
-      ArrayList ws = new ArrayList();
-      while (st.hasMoreTokens()) {
-        String workingSetName = st.nextToken();
-        if (workingSetName != null && workingSetName.equals("") == false) { // $NON-NLS-1$
-          IWorkingSetManager workingSetManager = PlatformUI.getWorkbench().getWorkingSetManager();
-          IWorkingSet workingSet = workingSetManager.getWorkingSet(workingSetName);
-          if (workingSet != null) {
-            ws.add(workingSet);
-          }
-        }
-      }
-      if (!ws.isEmpty()) {
-        this.workingSets = (IWorkingSet[]) ws.toArray(new IWorkingSet[ws.size()]);
-        updateWorkingSetScope();
-        updateWorkingSetLabel();
-        participantScope.setSelection(false);
-        selectedResourcesScope.setSelection(false);
-        workingSetScope.setSelection(true);
+      return;
+    }
+
+    if (names.length == 0) {
+      requireWorkingSetSelection();
+      return;
+    }
+    IWorkingSetManager manager = PlatformUI.getWorkbench().getWorkingSetManager();
+    IWorkingSet[] restored = new IWorkingSet[names.length];
+    for (int i = 0; i < names.length; i++) {
+      restored[i] = manager.getWorkingSet(names[i]);
+      if (restored[i] == null) {
+        requireWorkingSetSelection();
+        return;
       }
     }
+    workingSets = restored;
+    workingSetScope.setSelection(true);
+    updateWorkingSetScope();
+    updateWorkingSetLabel();
   }
 
-  /* (non-Javadoc)
-   * @see org.eclipse.jface.dialogs.IDialogPage#dispose()
-   */
+  private void requireWorkingSetSelection() {
+    workingSetScope.setSelection(true);
+    workingSetLabel.setText(
+        Policy.bind("GlobalRefreshResourceSelectionPage.reselect")); //$NON-NLS-1$
+    updateWorkingSetScope();
+  }
+
+  @Override
   public void dispose() {
-    if (workingSets != null && workingSetScope.getSelection()) {
-      String concatsWorkingSets = makeWorkingSetLabel();
-      settings.put(STORE_WORKING_SETS, concatsWorkingSets);
-    } else {
+    if (workingSetScope != null && !workingSetScope.isDisposed()) {
+      // No value means workspace; an empty list requires an explicit new choice.
+      String[] names = null;
+      if (workingSetScope.getSelection()) {
+        names =
+            workingSets == null
+                ? new String[0]
+                : Arrays.stream(workingSets).map(IWorkingSet::getName).toArray(String[]::new);
+      }
+      settings.put(STORE_WORKING_SET_NAMES, names);
       settings.put(STORE_WORKING_SETS, (String) null);
     }
+    super.dispose();
   }
 
   private void updateParticipantScope() {
@@ -401,14 +427,9 @@ public class GlobalRefreshResourceSelectionPage extends WizardPage {
   private void selectWorkingSetAction() {
     IWorkingSetManager manager = PlatformUI.getWorkbench().getWorkingSetManager();
     IWorkingSetSelectionDialog dialog = manager.createWorkingSetSelectionDialog(getShell(), true);
-    dialog.open();
+    if (dialog.open() != Window.OK) return;
     IWorkingSet[] sets = dialog.getSelection();
-    if (sets != null) {
-      workingSets = sets;
-    } else {
-      // dialog cancelled
-      return;
-    }
+    workingSets = sets != null && sets.length > 0 ? sets : null;
     updateWorkingSetScope();
     updateWorkingSetLabel();
 
@@ -429,7 +450,7 @@ public class GlobalRefreshResourceSelectionPage extends WizardPage {
       fViewer.setCheckedElements(
           allWorkingSetResources.toArray(new IResource[allWorkingSetResources.size()]));
       scopeCheckingElement = false;
-      setPageComplete(true);
+      setPageComplete(getRootResources().length > 0);
     } else {
       scopeCheckingElement = true;
       fViewer.setCheckedElements(new Object[0]);
@@ -458,14 +479,17 @@ public class GlobalRefreshResourceSelectionPage extends WizardPage {
     }
   }
 
-  /** @return */
   private String makeWorkingSetLabel() {
-    StringBuffer buffer = new StringBuffer();
-    for (int i = 0; i < workingSets.length; i++) {
-      IWorkingSet set = workingSets[i];
-      if (i != 0) buffer.append(" ,"); // $NON-NLS-1$
-      buffer.append(set.getName());
+    StringBuilder label = new StringBuilder();
+    for (IWorkingSet set : workingSets) {
+      if (!label.isEmpty()) label.append(", "); // $NON-NLS-1$
+      String name = set.getName();
+      if (name.contains(",") || name.contains("\"")) { // $NON-NLS-1$ //$NON-NLS-2$
+        label.append('"').append(name.replace("\"", "\"\"")).append('"'); // $NON-NLS-1$ //$NON-NLS-2$
+      } else {
+        label.append(name);
+      }
     }
-    return buffer.toString();
+    return label.toString();
   }
 }
