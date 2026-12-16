@@ -334,6 +334,7 @@ public class CommentTemplatesPreferencePage extends PreferencePage
           .replaceAndSaveCommentTemplates(templates);
     } catch (TeamException e) {
       SVNUIPlugin.openError(getShell(), null, null, e, SVNUIPlugin.LOG_OTHER_EXCEPTIONS);
+      return false;
     }
 
     SVNUIPlugin.getPlugin()

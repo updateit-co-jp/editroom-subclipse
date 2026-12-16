@@ -238,49 +238,22 @@ public class CommentsManager implements IPropertyChangeListener {
   }
 
   public void saveCommentTemplates() throws TeamException {
-    IPath pluginStateLocation = SVNUIPlugin.getPlugin().getStateLocation();
-    File tempFile =
-        pluginStateLocation.append(COMMENT_TEMPLATES_FILE + ".tmp").toFile(); // $NON-NLS-1$
-    File histFile = pluginStateLocation.append(COMMENT_TEMPLATES_FILE).toFile();
+    saveCommentTemplates(commentTemplates);
+  }
+
+  private void saveCommentTemplates(String[] templates) throws TeamException {
+    File file = SVNUIPlugin.getPlugin().getStateLocation().append(COMMENT_TEMPLATES_FILE).toFile();
     try {
-      XMLWriter writer = new XMLWriter(new BufferedOutputStream(new FileOutputStream(tempFile)));
-      try {
-        writeCommentTemplates(writer);
-      } finally {
-        writer.close();
-      }
-      if (histFile.exists()) {
-        histFile.delete();
-      }
-      boolean renamed = tempFile.renameTo(histFile);
-      if (!renamed) {
-        throw new TeamException(
-            new Status(
-                IStatus.ERROR,
-                SVNUIPlugin.ID,
-                TeamException.UNABLE,
-                NLS.bind(
-                    Policy.bind("RepositoryManager.rename"),
-                    new String[] {tempFile.getAbsolutePath()}),
-                null));
-      }
+      CommentTemplateFile.save(file.toPath(), templates);
     } catch (IOException e) {
       throw new TeamException(
           new Status(
               IStatus.ERROR,
               SVNUIPlugin.ID,
               TeamException.UNABLE,
-              NLS.bind(
-                  Policy.bind("RepositoryManager.save"), new String[] {histFile.getAbsolutePath()}),
+              Policy.bind("RepositoryManager.save", file.getAbsolutePath()),
               e));
     }
-  }
-
-  private void writeCommentTemplates(XMLWriter writer) {
-    writer.startTag(ELEMENT_COMMENT_TEMPLATES, null, false);
-    for (int i = 0; i < commentTemplates.length; i++)
-      writer.printSimpleTag(ELEMENT_COMMIT_COMMENT, commentTemplates[i]);
-    writer.endTag(ELEMENT_COMMENT_TEMPLATES);
   }
 
   private boolean containsCommentTemplate(String comment) {
@@ -298,8 +271,8 @@ public class CommentsManager implements IPropertyChangeListener {
   }
 
   public void replaceAndSaveCommentTemplates(String[] templates) throws TeamException {
+    saveCommentTemplates(templates);
     commentTemplates = templates;
-    saveCommentTemplates();
   }
 
   public void propertyChange(PropertyChangeEvent event) {
