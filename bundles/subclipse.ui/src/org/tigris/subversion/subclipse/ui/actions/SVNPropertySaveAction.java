@@ -12,6 +12,7 @@ package org.tigris.subversion.subclipse.ui.actions;
 import java.io.ByteArrayInputStream;
 import java.lang.reflect.InvocationTargetException;
 import org.eclipse.core.resources.IFile;
+import org.eclipse.core.resources.IResource;
 import org.eclipse.core.resources.ResourcesPlugin;
 import org.eclipse.core.runtime.CoreException;
 import org.eclipse.jface.action.IAction;
@@ -36,7 +37,13 @@ public class SVNPropertySaveAction extends SVNPropertyAction {
     IFile file = ResourcesPlugin.getWorkspace().getRoot().getFile(dialog.getResult());
     try {
       ByteArrayInputStream is = new ByteArrayInputStream(svnProperty.getData());
-      file.create(is, true, null);
+      // SaveAsDialog confirms replacement of existing workspace files. Do not force
+      // either write: the file on disk may have appeared or changed outside Eclipse.
+      if (file.exists()) {
+        file.setContents(is, IResource.KEEP_HISTORY, null);
+      } else {
+        file.create(is, IResource.NONE, null);
+      }
     } catch (CoreException e) {
       throw new InvocationTargetException(e);
     }
