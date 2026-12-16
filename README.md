@@ -36,5 +36,12 @@ Newer versions of the SVNKit library are available for download at: https://svnk
 
 When it is possible, we have always recommended using the native Subversion JavaHL implementation but we recognize this is not always easy to do and using SVNKit is often the simpler path to take.
 
-# License
-The source code for this project is licensed under Eclipse 1.0 license.
+# このフォークのソースとライセンス
+
+このリポジトリは Update It (updateit-co-jp) が管理する [Subclipse](https://github.com/subclipse/subclipse) のフォークです。
+EPL 対象部分のソースは [このフォーク](https://github.com/updateit-co-jp/udi-subclipse) にあり、
+ライセンスは [Eclipse Public License 1.0](LICENSE.md) です。同梱する第三者素材にはそれぞれの条件が適用されます。
+
+[配布リリース](https://github.com/updateit-co-jp/udi-subclipse/releases) の更新サイト ZIP に対応するソースは、同じタグの **Source code** から取得できます。
+CI の成果物は、作成した Actions 実行のコミットを参照してください。
+配布時の確認手順は [対応ソースの案内](docs/release-source.md) にまとめています。
