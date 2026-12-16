@@ -52,11 +52,9 @@ import org.tigris.subversion.subclipse.ui.IHelpContextIds;
 import org.tigris.subversion.subclipse.ui.ISVNUIConstants;
 import org.tigris.subversion.subclipse.ui.Policy;
 import org.tigris.subversion.subclipse.ui.SVNUIPlugin;
-import org.tigris.subversion.subclipse.ui.conflicts.PropertyConflict;
 import org.tigris.subversion.subclipse.ui.settings.UnversionedCustomProperty;
 import org.tigris.subversion.svnclientadapter.ISVNProperty;
 import org.tigris.subversion.svnclientadapter.SVNRevision;
-import org.tigris.subversion.svnclientadapter.SVNStatusKind;
 import org.tigris.subversion.svnclientadapter.SVNUrl;
 
 public class SvnRevPropertiesView extends ViewPart {
@@ -73,8 +71,6 @@ public class SvnRevPropertiesView extends ViewPart {
   //  private ISelectionListener pageSelectionListener;
   //  private ISelectionChangedListener historyRevisionListener;
   //  private IResourceStateChangeListener resourceStateChangeListener;
-
-  private PropertyConflict[] conflicts;
 
   class ResourceStateChangeListener implements IResourceStateChangeListener {
     /** the svn status of some resources changed. Refresh if we are concerned */
@@ -118,14 +114,6 @@ public class SvnRevPropertiesView extends ViewPart {
 
     /** @see org.eclipse.jface.viewers.ITableLabelProvider#getColumnImage(java.lang.Object, int) */
     public Image getColumnImage(Object element, int columnIndex) {
-      if (columnIndex == 0 && element != null && conflicts != null) {
-        ISVNProperty svnProperty = (ISVNProperty) element;
-        for (int i = 0; i < conflicts.length; i++) {
-          if (conflicts[i].getPropertyName().equals(svnProperty.getName())) {
-            return SVNUIPlugin.getImage(ISVNUIConstants.IMG_PROPERTY_CONFLICTED);
-          }
-        }
-      }
       return null;
     }
 
@@ -136,10 +124,10 @@ public class SvnRevPropertiesView extends ViewPart {
 
       String result = null;
       switch (columnIndex) {
-        case 1:
+        case 0:
           result = svnProperty.getName();
           break;
-        case 2:
+        case 1:
           result = svnProperty.getValue();
           break;
       }
@@ -343,11 +331,6 @@ public class SvnRevPropertiesView extends ViewPart {
 
     // name
     col = new TableColumn(table, SWT.NONE);
-    col.setResizable(false);
-    layout.addColumnData(new ColumnWeightData(1, true));
-
-    // name
-    col = new TableColumn(table, SWT.NONE);
     col.setResizable(true);
     col.setText(Policy.bind("SvnPropertiesView.propertyName")); // $NON-NLS-1$
     layout.addColumnData(new ColumnWeightData(60, true));
@@ -389,7 +372,6 @@ public class SvnRevPropertiesView extends ViewPart {
                   if (load != this || tableViewer.getControl().isDisposed()) return;
                   load = null;
                   setTitleFor(target, result.revision());
-                  conflicts = result.conflicts();
                   statusLabel.setText(result.status());
                   tableViewer.setInput(result.properties());
                 });
@@ -408,10 +390,9 @@ public class SvnRevPropertiesView extends ViewPart {
     }
   }
 
-  private record Result(
-      SVNRevision revision, ISVNProperty[] properties, String status, PropertyConflict[] conflicts) {
+  private record Result(SVNRevision revision, ISVNProperty[] properties, String status) {
     static Result empty(SVNRevision revision, String messageKey) {
-      return new Result(revision, new ISVNProperty[0], Policy.bind(messageKey), null);
+      return new Result(revision, new ISVNProperty[0], Policy.bind(messageKey));
     }
   }
 
@@ -438,38 +419,14 @@ public class SvnRevPropertiesView extends ViewPart {
       if (properties.length == 0) {
         return Result.empty(revision, "SvnRevPropertiesView.empty"); // $NON-NLS-1$
       }
-      if (local == null) return new Result(revision, properties, "", null);
-      return localStatus(local, revision, properties);
+      // Working-copy property changes and conflicts do not apply to revision properties.
+      return new Result(revision, properties, "");
     } catch (SVNException | RuntimeException e) {
       if (!monitor.isCanceled()) {
         SVNUIPlugin.log(IStatus.ERROR, Policy.bind("SvnRevPropertiesView.error"), e); // $NON-NLS-1$
       }
       return Result.empty(revision, "SvnRevPropertiesView.error"); // $NON-NLS-1$
     }
-  }
-
-  private static Result localStatus(
-      ISVNLocalResource local, SVNRevision revision, ISVNProperty[] properties) {
-    String message = "";
-    PropertyConflict[] conflicts = null;
-    try {
-      SVNStatusKind status = local.getStatus().getPropStatus();
-      if (SVNStatusKind.MODIFIED.equals(status)) {
-        message = Policy.bind("SvnPropertiesView.somePropertiesModified"); // $NON-NLS-1$
-      } else if (SVNStatusKind.NORMAL.equals(status)) {
-        message = Policy.bind("SvnPropertiesView.noPropertiesModified"); // $NON-NLS-1$
-      } else if (SVNStatusKind.CONFLICTED.equals(status)) {
-        message = Policy.bind("SvnPropertiesView.conflictOnProperties"); // $NON-NLS-1$
-        try {
-          conflicts = PropertyConflict.getPropertyConflicts(local);
-        } catch (Exception ignored) {
-          // A missing conflict file should not hide the retrieved revision properties.
-        }
-      }
-    } catch (SVNException e) {
-      message = Policy.bind("SvnPropertiesView.errorGettingStatus"); // $NON-NLS-1$
-    }
-    return new Result(revision, properties, message, conflicts);
   }
 
   private void cancelLoad() {
@@ -481,7 +438,6 @@ public class SvnRevPropertiesView extends ViewPart {
 
   private void reset() {
     cancelLoad();
-    conflicts = null;
     tableViewer.setInput(new ISVNProperty[0]);
     textViewer.setDocument(new Document(""));
     statusLabel.setText("");
