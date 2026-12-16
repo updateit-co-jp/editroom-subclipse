@@ -1,3 +1,3 @@
 mvnw.cmd text eol=crlf
 # Keep the archived upstream notice byte-for-byte, including CRLF.
-bundles/subclipse.ui/icons/full/subversive/UPSTREAM-ABOUT.html -text
+bundles/subclipse.ui/about_files/subversive/UPSTREAM-ABOUT.html -text
