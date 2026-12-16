@@ -87,6 +87,7 @@ public class ReplaceWithRemoteOperation extends RepositoryProviderOperation {
     File saved = new File(target.getParentFile(), ".subclipse-saved-" + UUID.randomUUID());
     requireAbsent(incoming);
     requireAbsent(saved);
+    byte[] original = LocalReplacementState.capture(client, target, monitor);
     boolean staged = false;
     boolean savedLocal = false;
     boolean installed = false;
@@ -94,12 +95,17 @@ public class ReplaceWithRemoteOperation extends RepositoryProviderOperation {
       client.copy(url, incoming, revision);
       staged = true;
       Policy.checkCanceled(monitor);
+      LocalReplacementState.requireUnchanged(client, target, original, monitor);
+      Policy.checkCanceled(monitor);
       client.move(target, saved, false);
       savedLocal = true;
       Policy.checkCanceled(monitor);
       requireAbsent(target);
       client.move(incoming, target, false);
       installed = true;
+      // An editor can keep writing to an open file even after SVN has moved it.
+      // If it changed, do not force-delete the only remaining copy of those edits.
+      LocalReplacementState.requireUnchanged(client, saved, original, monitor);
       client.remove(new File[] {saved}, true);
     } catch (SVNClientException | RuntimeException failure) {
       if (savedLocal && !installed) {
@@ -116,6 +122,12 @@ public class ReplaceWithRemoteOperation extends RepositoryProviderOperation {
         } catch (SVNClientException | RuntimeException cleanup) {
           failure.addSuppressed(cleanup);
         }
+      }
+      if (installed && !Files.notExists(saved.toPath(), LinkOption.NOFOLLOW_LINKS)) {
+        throw new SVNClientException(
+            Policy.bind(
+                "ReplaceWithRemoteOperation.installedBackup", target.getPath(), saved.getPath()),
+            failure);
       }
       if (!Files.notExists(saved.toPath(), LinkOption.NOFOLLOW_LINKS)
           || !Files.notExists(incoming.toPath(), LinkOption.NOFOLLOW_LINKS)) {

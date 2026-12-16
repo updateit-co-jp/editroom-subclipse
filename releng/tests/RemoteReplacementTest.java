@@ -9,6 +9,7 @@ import org.eclipse.core.runtime.NullProgressMonitor;
 import org.eclipse.core.runtime.OperationCanceledException;
 import org.tigris.subversion.subclipse.ui.SVNUIPlugin;
 import org.tigris.subversion.svnclientadapter.ISVNClientAdapter;
+import org.tigris.subversion.svnclientadapter.ISVNProperty;
 import org.tigris.subversion.svnclientadapter.SVNClientException;
 import org.tigris.subversion.svnclientadapter.SVNRevision;
 import org.tigris.subversion.svnclientadapter.SVNUrl;
@@ -20,6 +21,7 @@ import org.tigris.subversion.svnclientadapter.SVNUrl;
 public final class RemoteReplacementTest {
   enum Scenario {
     CANCELLED, FETCH_FAILURE, CANCEL_AFTER_FETCH, CANCEL_AFTER_SAVE, SAVE_FAILURE, INSTALL_FAILURE,
+    EDIT_DURING_FETCH, REMOVE_DURING_FETCH, PROPERTIES_UNAVAILABLE, LATE_EDIT,
     RECOVERY_FAILURE, TARGET_REAPPEARS, CLEANUP_FAILURE, SUCCESS
   }
 
@@ -43,9 +45,20 @@ public final class RemoteReplacementTest {
                   (self, method, args) -> {
                     if (scenario == Scenario.CANCELLED) throw new AssertionError("SVN after cancel");
                     switch (method.getName()) {
+                      case "getProperties":
+                        if (scenario == Scenario.PROPERTIES_UNAVAILABLE) {
+                          throw new SVNClientException("cannot read properties");
+                        }
+                        return new ISVNProperty[0];
                       case "copy":
                         if (scenario == Scenario.FETCH_FAILURE) throw new SVNClientException("fetch");
                         Files.writeString(((File) args[1]).toPath(), "remote");
+                        if (scenario == Scenario.EDIT_DURING_FETCH) {
+                          var time = Files.getLastModifiedTime(target);
+                          Files.writeString(target, "newest");
+                          Files.setLastModifiedTime(target, time);
+                        }
+                        if (scenario == Scenario.REMOVE_DURING_FETCH) Files.delete(target);
                         monitor.setCanceled(scenario == Scenario.CANCEL_AFTER_FETCH);
                         break;
                       case "move":
@@ -59,6 +72,9 @@ public final class RemoteReplacementTest {
                           throw new SVNClientException("move");
                         }
                         Files.move(from, to);
+                        if (scenario == Scenario.LATE_EDIT && from.equals(target)) {
+                          Files.writeString(to, "newest");
+                        }
                         if (scenario == Scenario.CANCEL_AFTER_SAVE) monitor.setCanceled(true);
                         if (scenario == Scenario.TARGET_REAPPEARS && from.equals(target)) {
                           Files.writeString(target, "unrelated");
@@ -88,20 +104,22 @@ public final class RemoteReplacementTest {
       }
       String expected =
           switch (scenario) {
-            case RECOVERY_FAILURE -> null;
+            case RECOVERY_FAILURE, REMOVE_DURING_FETCH -> null;
+            case EDIT_DURING_FETCH -> "newest";
             case TARGET_REAPPEARS -> "unrelated";
-            case SUCCESS, CLEANUP_FAILURE -> "remote";
+            case SUCCESS, CLEANUP_FAILURE, LATE_EDIT -> "remote";
             default -> "edited";
           };
       if (expected == null ? Files.exists(target) : !Files.readString(target).equals(expected)) {
         throw new AssertionError(scenario);
       }
-      boolean needsRecovery = scenario == Scenario.RECOVERY_FAILURE
+      boolean needsRecovery = scenario == Scenario.LATE_EDIT || scenario == Scenario.RECOVERY_FAILURE
           || scenario == Scenario.TARGET_REAPPEARS || scenario == Scenario.CLEANUP_FAILURE;
       try (var paths = Files.list(dir)) {
         var leftovers = paths.filter(p -> !p.equals(target)).toList();
         if (needsRecovery) {
-          if (leftovers.size() != 1 || !Files.readString(leftovers.get(0)).equals("edited")
+          String saved = scenario == Scenario.LATE_EDIT ? "newest" : "edited";
+          if (leftovers.size() != 1 || !Files.readString(leftovers.get(0)).equals(saved)
               || error == null || !error.contains(leftovers.get(0).toString())) {
             throw new AssertionError("Original was not retained and identified: " + scenario);
           }
