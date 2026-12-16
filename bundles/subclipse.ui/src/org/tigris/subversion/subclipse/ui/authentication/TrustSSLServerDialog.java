@@ -60,9 +60,9 @@ public class TrustSSLServerDialog extends SubclipseTrayDialog {
   }
 
   protected void createButtonsForButtonBar(Composite parent) {
-    createButton(parent, REJECT, Policy.bind("TrustSSLServerDialog.reject"), false); // $NON-NLS-1$
+    createButton(parent, REJECT, Policy.bind("TrustSSLServerDialog.reject"), true); // $NON-NLS-1$
     createButton(
-        parent, TEMPORARY, Policy.bind("TrustSSLServerDialog.temporary"), true); // $NON-NLS-1$
+        parent, TEMPORARY, Policy.bind("TrustSSLServerDialog.temporary"), false); // $NON-NLS-1$
     if (allowPermanently)
       createButton(
           parent,
