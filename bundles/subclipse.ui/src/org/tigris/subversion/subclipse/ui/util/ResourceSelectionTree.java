@@ -13,7 +13,6 @@ import org.eclipse.compare.structuremergeviewer.Differencer;
 import org.eclipse.core.resources.IContainer;
 import org.eclipse.core.resources.IResource;
 import org.eclipse.core.resources.IWorkspaceRoot;
-import org.eclipse.core.resources.ResourcesPlugin;
 import org.eclipse.core.runtime.IPath;
 import org.eclipse.jface.action.Action;
 import org.eclipse.jface.action.IMenuListener;
@@ -801,27 +800,13 @@ public class ResourceSelectionTree extends Composite {
               text =
                   text
                       + Policy.bind("ResourceSelectionTree.movedFrom")
-                      + status
-                          .getMovedFromAbspath()
-                          .substring(
-                              ResourcesPlugin.getWorkspace()
-                                  .getRoot()
-                                  .getLocation()
-                                  .toString()
-                                  .length())
+                      + MovedPathLabel.forDisplay(status.getMovedFromAbspath())
                       + ")"; //$NON-NLS-1$ //$NON-NLS-2$
             } else if (status.getMovedToAbspath() != null) {
               text =
                   text
                       + Policy.bind("ResourceSelectionTree.movedTo")
-                      + status
-                          .getMovedToAbspath()
-                          .substring(
-                              ResourcesPlugin.getWorkspace()
-                                  .getRoot()
-                                  .getLocation()
-                                  .toString()
-                                  .length())
+                      + MovedPathLabel.forDisplay(status.getMovedToAbspath())
                       + ")"; //$NON-NLS-1$ //$NON-NLS-2$
             }
           }
