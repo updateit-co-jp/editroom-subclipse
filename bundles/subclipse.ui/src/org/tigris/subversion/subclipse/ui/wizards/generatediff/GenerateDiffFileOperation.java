@@ -9,27 +9,24 @@
  */
 package org.tigris.subversion.subclipse.ui.wizards.generatediff;
 
-import java.io.ByteArrayOutputStream;
 import java.io.File;
-import java.io.FileInputStream;
-import java.io.FileOutputStream;
 import java.io.IOException;
-import java.io.InputStream;
 import java.io.OutputStream;
 import java.lang.reflect.InvocationTargetException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Hashtable;
-import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
-import java.util.Map.Entry;
 import java.util.Set;
 import org.eclipse.core.resources.IProject;
 import org.eclipse.core.resources.IResource;
 import org.eclipse.core.runtime.IProgressMonitor;
+import org.eclipse.core.runtime.IStatus;
 import org.eclipse.jface.dialogs.MessageDialog;
 import org.eclipse.jface.operation.IRunnableWithProgress;
 import org.eclipse.swt.dnd.Clipboard;
@@ -38,14 +35,13 @@ import org.eclipse.swt.dnd.Transfer;
 import org.eclipse.swt.widgets.Display;
 import org.eclipse.swt.widgets.Shell;
 import org.eclipse.team.core.RepositoryProvider;
-import org.eclipse.team.core.TeamException;
 import org.tigris.subversion.subclipse.core.ISVNLocalResource;
 import org.tigris.subversion.subclipse.core.ISVNRepositoryLocation;
 import org.tigris.subversion.subclipse.core.SVNTeamProvider;
 import org.tigris.subversion.subclipse.core.resources.SVNWorkspaceRoot;
 import org.tigris.subversion.subclipse.ui.Policy;
+import org.tigris.subversion.subclipse.ui.SVNUIPlugin;
 import org.tigris.subversion.svnclientadapter.ISVNClientAdapter;
-import org.tigris.subversion.svnclientadapter.SVNClientException;
 
 /**
  * An operation to run the SVN diff operation on a set of resources. The result of the diff is
@@ -57,7 +53,7 @@ public class GenerateDiffFileOperation implements IRunnableWithProgress {
   private static String ECLIPSE_PROJECT_MARKER = "#P "; // $NON-NLS-1$
   private static String EOL = System.getProperty("line.separator");
 
-  private File outputFile;
+  private final PatchDestination destination;
   private IResource[] resources;
   private IResource[] unaddedResources;
   private Shell shell;
@@ -76,10 +72,11 @@ public class GenerateDiffFileOperation implements IRunnableWithProgress {
       boolean recursive,
       boolean eclipseFormat,
       boolean projectRelative,
-      Shell shell) {
+      Shell shell) throws IOException {
     this.resources = resources;
     this.unaddedResources = unaddedResources;
-    this.outputFile = file;
+    this.destination =
+        toClipboard || resources.length == 0 ? null : new PatchDestination(file.toPath());
     this.eclipseFormat = eclipseFormat;
     this.projectRelative = projectRelative;
     this.shell = shell;
@@ -108,154 +105,109 @@ public class GenerateDiffFileOperation implements IRunnableWithProgress {
     return result;
   }
   /** @see IRunnableWithProgress#run(IProgressMonitor) */
-  public void run(IProgressMonitor monitor) throws InvocationTargetException {
-    ISVNClientAdapter svnClient = null;
-    ISVNRepositoryLocation repository = null;
+  public void run(IProgressMonitor monitor) throws InvocationTargetException, InterruptedException {
     try {
       monitor.beginTask("", 500); // $NON-NLS-1$
       monitor.setTaskName(Policy.bind("GenerateSVNDiff.working")); // $NON-NLS-1$
-
-      // No selection must not truncate an existing patch or touch the clipboard.
       if (resources.length == 0) return;
 
-      OutputStream os;
-      if (toClipboard) {
-        os = new ByteArrayOutputStream();
-      } else {
-        os = new FileOutputStream(outputFile);
-      }
-      File tmpFile = File.createTempFile("sub", ""); // $NON-NLS-1$ //$NON-NLS-2$
-      tmpFile.deleteOnExit();
-
-      ISVNLocalResource svnResource = SVNWorkspaceRoot.getSVNResourceFor(resources[0]);
-
-      newFiles = new ArrayList();
-      if (unaddedResources.length > 0) {
-        //					Display.getDefault().syncExec(new Runnable() {
-        //						 public void run() {
-        //							 DiffNewFilesDialog dialog = new DiffNewFilesDialog(shell,unaddedResources);
-        //							 	boolean revert = (dialog.open() == RevertDialog.OK);
-        //								if (revert) {
-        //									newFiles.addAll(Arrays.asList(dialog.getSelectedResources()));
-        //								}
-        //							 }
-        //					});
-        for (int i = 0; i < unaddedResources.length; i++) newFiles.add(unaddedResources[i]);
-        if (newFiles.size() > 0) {
-          try {
-            // associate the resources with their respective RepositoryProvider
-            Hashtable table =
-                getProviderMapping((IResource[]) newFiles.toArray(new IResource[newFiles.size()]));
-            Set keySet = table.keySet();
-            Iterator iterator = keySet.iterator();
-            while (iterator.hasNext()) {
-              IProgressMonitor subMonitor = Policy.subMonitorFor(monitor, 100);
-              SVNTeamProvider provider = (SVNTeamProvider) iterator.next();
-              List list = (List) table.get(provider);
-              IResource[] providerResources =
-                  (IResource[]) list.toArray(new IResource[list.size()]);
-
-              provider.add(providerResources, IResource.DEPTH_INFINITE, subMonitor);
-            }
-          } catch (TeamException e) {
-            throw new InvocationTargetException(e);
-          }
-        }
-      }
-      repository = svnResource.getRepository();
-      svnClient = repository.getSVNClient();
+      PatchDestination.checkCanceled(monitor);
+      byte[] initial = toClipboard ? null : destination.snapshot(monitor);
+      Path patch = Files.createTempFile("subclipse-diff-", ".patch");
       try {
-        monitor.worked(100);
-        File[] files = getVersionedFiles();
-        if (selectedResources == null) svnClient.diff(files, tmpFile, recursive);
-        else {
-          if (eclipseFormat) {
-            HashSet includedResources = new HashSet();
-            includedResources.addAll(Arrays.asList(unaddedResources));
-            includedResources.addAll(Arrays.asList(resources));
-            createEclipsePatch(
-                (IResource[]) includedResources.toArray(new IResource[0]), tmpFile, recursive);
-          } else {
-            File relativeToPath = null;
-            if (projectRelative) {
-              relativeToPath = selectedResources[0].getProject().getLocation().toFile();
-            } else {
-              relativeToPath = getRelativeToPath();
-              if (relativeToPath.isFile()) {
-                relativeToPath = relativeToPath.getParentFile();
-              }
-            }
-            svnClient.createPatch(files, relativeToPath, tmpFile, recursive);
-          }
-        }
-        monitor.worked(300);
-        InputStream is = new FileInputStream(tmpFile);
-        byte[] buffer = new byte[30000];
-        int length;
-        while ((length = is.read(buffer)) != -1) {
-          os.write(buffer, 0, length);
-        }
-        is.close();
-      } finally {
-        os.close();
-      }
-
-      if (newFiles.size() > 0) {
-        for (int i = 0; i < newFiles.size(); i++) {
-          IResource resource = (IResource) newFiles.get(i);
-          try {
-            SVNWorkspaceRoot.getSVNResourceFor(resource).revert();
-          } catch (Exception e) {
-          }
-        }
-      }
-
-      boolean emptyDiff = false;
-
-      if (toClipboard) {
-        final ByteArrayOutputStream baos = (ByteArrayOutputStream) os;
-        if (baos.size() == 0) {
-          emptyDiff = true;
-        } else {
+        generatePatch(patch.toFile(), monitor);
+        PatchDestination.checkCanceled(monitor);
+        if (Files.size(patch) == 0) {
           Display.getDefault()
               .syncExec(
-                  new Runnable() {
-                    public void run() {
-                      TextTransfer plainTextTransfer = TextTransfer.getInstance();
-                      Clipboard clipboard = new Clipboard(shell.getDisplay());
+                  () -> {
+                    if (!monitor.isCanceled() && !shell.isDisposed()) {
+                      MessageDialog.openInformation(
+                          shell,
+                          Policy.bind("GenerateSVNDiff.noDiffsFoundTitle"),
+                          Policy.bind("GenerateSVNDiff.noDiffsFoundMsg"));
+                    }
+                  });
+        } else if (toClipboard) {
+          String text = new String(Files.readAllBytes(patch));
+          Display.getDefault()
+              .syncExec(
+                  () -> {
+                    if (monitor.isCanceled() || shell.isDisposed()) return;
+                    Clipboard clipboard = new Clipboard(shell.getDisplay());
+                    try {
                       clipboard.setContents(
-                          new String[] {baos.toString()}, new Transfer[] {plainTextTransfer});
+                          new String[] {text}, new Transfer[] {TextTransfer.getInstance()});
+                    } finally {
                       clipboard.dispose();
                     }
                   });
+          PatchDestination.checkCanceled(monitor);
+        } else {
+          destination.publish(patch, initial, monitor);
         }
-      } else {
-        if (outputFile.length() == 0) {
-          emptyDiff = true;
-          outputFile.delete();
-        }
+      } finally {
+        Files.deleteIfExists(patch);
       }
-
-      // check for empty diff and report
-      if (emptyDiff) {
-        Display.getDefault()
-            .syncExec(
-                new Runnable() {
-                  public void run() {
-                    MessageDialog.openInformation(
-                        shell,
-                        Policy.bind("GenerateSVNDiff.noDiffsFoundTitle"), // $NON-NLS-1$
-                        Policy.bind("GenerateSVNDiff.noDiffsFoundMsg")); // $NON-NLS-1$
-                  }
-                });
-      }
+    } catch (PatchDestination.Changed changed) {
+      throw new InvocationTargetException(
+          new IOException(Policy.bind("GenerateSVNDiff.destinationChanged"), changed));
+    } catch (InterruptedException canceled) {
+      throw canceled;
     } catch (Exception e) {
       throw new InvocationTargetException(e);
     } finally {
-      if (repository != null) {
-        repository.returnSVNClient(svnClient);
-      }
       monitor.done();
+    }
+  }
+
+  private void generatePatch(File tmpFile, IProgressMonitor monitor) throws Exception {
+    ISVNLocalResource svnResource = SVNWorkspaceRoot.getSVNResourceFor(resources[0]);
+    newFiles = new ArrayList(Arrays.asList(unaddedResources));
+    if (!newFiles.isEmpty()) {
+      Hashtable table = getProviderMapping(unaddedResources);
+      for (Object key : table.keySet()) {
+        SVNTeamProvider provider = (SVNTeamProvider) key;
+        List list = (List) table.get(key);
+        IResource[] providerResources = (IResource[]) list.toArray(new IResource[list.size()]);
+        provider.add(providerResources, IResource.DEPTH_INFINITE, Policy.subMonitorFor(monitor, 100));
+      }
+    }
+    try {
+      monitor.worked(100);
+      PatchDestination.checkCanceled(monitor);
+      if (selectedResources != null && eclipseFormat) {
+        Set<IResource> includedResources = new HashSet<>(Arrays.asList(unaddedResources));
+        includedResources.addAll(Arrays.asList(resources));
+        createEclipsePatch(includedResources.toArray(new IResource[0]), tmpFile, recursive, monitor);
+      } else {
+        ISVNRepositoryLocation repository = svnResource.getRepository();
+        ISVNClientAdapter svnClient = repository.getSVNClient();
+        try {
+          File[] files = getVersionedFiles();
+          if (selectedResources == null) {
+            svnClient.diff(files, tmpFile, recursive);
+          } else {
+            File relativeToPath =
+                projectRelative
+                    ? selectedResources[0].getProject().getLocation().toFile()
+                    : getRelativeToPath();
+            if (relativeToPath.isFile()) relativeToPath = relativeToPath.getParentFile();
+            svnClient.createPatch(files, relativeToPath, tmpFile, recursive);
+          }
+        } finally {
+          repository.returnSVNClient(svnClient);
+        }
+      }
+      monitor.worked(300);
+    } finally {
+      for (Object added : newFiles) {
+        try {
+          SVNWorkspaceRoot.getSVNResourceFor((IResource) added).revert();
+        } catch (Exception e) {
+          SVNUIPlugin.log(IStatus.ERROR, Policy.bind("GenerateSVNDiff.error"), e);
+        }
+      }
     }
   }
 
@@ -307,81 +259,45 @@ public class GenerateDiffFileOperation implements IRunnableWithProgress {
     this.selectedResources = selectedResources;
   }
 
-  private void createEclipsePatch(IResource[] paths, File outputFile, boolean recurse)
-      throws SVNClientException {
-    FileOutputStream os = null;
-    InputStream is = null;
-    ISVNClientAdapter client = null;
-    ISVNRepositoryLocation repository = null;
-    try {
-      byte[] buffer = new byte[4096];
+  private void createEclipsePatch(
+      IResource[] paths, File outputFile, boolean recurse, IProgressMonitor monitor)
+      throws Exception {
+    Map<IProject, List<File>> projects = new HashMap<>();
+    for (IResource resource : paths) {
+      projects
+          .computeIfAbsent(resource.getProject(), key -> new ArrayList<>())
+          .add(resource.getLocation().toFile());
+    }
 
-      os = new FileOutputStream(outputFile);
-      if (paths.length > 0) {
-        os.write(ECLIPSE_PATCH_HEADER.getBytes());
-        os.write(EOL.getBytes());
-      }
-
-      Map projectToResources = new HashMap();
-
-      for (int i = 0; i < paths.length; i++) {
-        IResource resource = paths[i];
-        IProject project = resource.getProject();
-        List files = (List) projectToResources.get(project);
-        if (files == null) {
-          files = new ArrayList();
-          projectToResources.put(project, files);
-        }
-        files.add(resource.getLocation().toFile());
-      }
-      for (Iterator iEntry = projectToResources.entrySet().iterator(); iEntry.hasNext(); ) {
-        Entry entry = (Entry) iEntry.next();
-
-        IResource project = (IResource) entry.getKey();
-        List files = (List) entry.getValue();
-
-        repository = SVNWorkspaceRoot.getSVNResourceFor(project).getRepository();
-        client = repository.getSVNClient();
-
-        os.write(ECLIPSE_PROJECT_MARKER.getBytes());
-        os.write(project.getName().getBytes());
-        os.write(EOL.getBytes());
-
-        File tempFile = File.createTempFile("tempDiff", ".txt");
-        tempFile.deleteOnExit();
-        client.createPatch(
-            (File[]) files.toArray(new File[files.size()]),
-            project.getLocation().toFile(),
-            tempFile,
-            recurse);
-
-        SVNWorkspaceRoot.getSVNResourceFor(project).getRepository().returnSVNClient(client);
-        client = null;
-        repository = null;
-
+    try (OutputStream out = Files.newOutputStream(outputFile.toPath())) {
+      boolean wroteHeader = false;
+      for (Map.Entry<IProject, List<File>> entry : projects.entrySet()) {
+        PatchDestination.checkCanceled(monitor);
+        IProject project = entry.getKey();
+        Path part = Files.createTempFile("subclipse-project-", ".patch");
         try {
-          is = new FileInputStream(tempFile);
-
-          int bytes_read;
-          while ((bytes_read = is.read(buffer)) != -1) os.write(buffer, 0, bytes_read);
+          ISVNRepositoryLocation repository =
+              SVNWorkspaceRoot.getSVNResourceFor(project).getRepository();
+          ISVNClientAdapter client = repository.getSVNClient();
+          try {
+            client.createPatch(
+                entry.getValue().toArray(new File[0]),
+                project.getLocation().toFile(),
+                part.toFile(),
+                recurse);
+          } finally {
+            repository.returnSVNClient(client);
+          }
+          if (Files.size(part) == 0) continue;
+          if (!wroteHeader) {
+            out.write((ECLIPSE_PATCH_HEADER + EOL).getBytes());
+            wroteHeader = true;
+          }
+          out.write((ECLIPSE_PROJECT_MARKER + project.getName() + EOL).getBytes());
+          Files.copy(part, out);
         } finally {
-          if (is != null)
-            try {
-              is.close();
-            } catch (IOException e) {
-            }
+          Files.deleteIfExists(part);
         }
-      }
-    } catch (Exception e) {
-      throw new SVNClientException(e);
-    } finally {
-      if (os != null)
-        try {
-          os.close();
-        } catch (IOException e) {
-        }
-      if (repository != null) {
-        repository.returnSVNClient(client);
       }
     }
   }

@@ -10,6 +10,7 @@
 package org.tigris.subversion.subclipse.ui.wizards.generatediff;
 
 import java.io.File;
+import java.io.IOException;
 import java.lang.reflect.InvocationTargetException;
 import java.net.MalformedURLException;
 import java.net.URL;
@@ -119,8 +120,17 @@ public class GenerateDiffFileWizard extends Wizard {
     try {
       if (type != mainPage.CLIPBOARD) {
         File file = new File(fs != null ? fs : ws.getLocation().toOSString());
+        GenerateDiffFileOperation generateDiffFileOperation =
+            new GenerateDiffFileOperation(
+                resources,
+                getUnaddedResources(resources),
+                file,
+                false,
+                false,
+                eclipseFormat,
+                projectRelative,
+                getShell());
         if (file.exists()) {
-          // prompt then delete
           String title = Policy.bind("GenerateSVNDiff.overwriteTitle"); // $NON-NLS-1$
           String msg = Policy.bind("GenerateSVNDiff.overwriteMsg"); // $NON-NLS-1$
           final MessageDialog dialog =
@@ -140,16 +150,6 @@ public class GenerateDiffFileWizard extends Wizard {
             return false;
           }
         }
-        GenerateDiffFileOperation generateDiffFileOperation =
-            new GenerateDiffFileOperation(
-                resources,
-                getUnaddedResources(resources),
-                file,
-                false,
-                false,
-                eclipseFormat,
-                projectRelative,
-                getShell());
         generateDiffFileOperation.setSelectedResources(selectedResources);
         getContainer().run(true, true, generateDiffFileOperation);
         if (type == mainPage.WORKSPACE) {
@@ -171,8 +171,8 @@ public class GenerateDiffFileWizard extends Wizard {
       }
       return true;
     } catch (InterruptedException e1) {
-      return true;
-    } catch (CoreException e) {
+      return false;
+    } catch (CoreException | IOException e) {
       SVNUIPlugin.openError(
           getShell(), Policy.bind("GenerateSVNDiff.error"), null, e); // $NON-NLS-1$
       return false;
