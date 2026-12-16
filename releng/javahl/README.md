@@ -44,3 +44,19 @@ bash releng/javahl/smoke-linux.sh 1.15.0 \
 - JNI と共有 libsvn はフラグメント内から読み込み、版とロード元のどちらも確認します。APR、APR-util、Serf、OpenSSL、SQLite、glibc、libstdc++、BDB等は OS 側です。これらをステージにコピーしません。ライブラリ要件は配布候補のビルドで決まり、全Linuxディストリビューションへの対応を意味しません。
 - Debian sid amd64 の Subversion 1.15.0-3 を Debian 13 ホストで隔離検証する場合、少なくとも glibc 2.38 と libstdc++6 14 相当、および候補がリンクする OS ライブラリが必要です。APR/APR-util/Serf を OS に追加せず試す場合は、隔離展開した共有ライブラリだけを検証プロセスの検索パスに設定できます。JNI/libsvn の別コピーをその検索パスに混ぜる必要はありません。
 - p2 導入・再起動後に SVN リポジトリビューを開き、JavaHLが利用可能なことを確認します。既存の作業コピーに影響しない使い捨てのローカルリポジトリで、チェックアウト、コミット、別作業コピーへの更新を試します。配布の前には実機で HTTPS 認証も確認してください。
+
+### 同梱文書を確認する
+
+ビルド後の Linux 用 ZIP に、フラグメントの About と参照先が収録されているかを検査します。
+
+```bash
+python3 releng/javahl/verify_linux_notices.py releng/javahl-site/target/*.zip
+```
+
+p2 で導入した後は、Eclipse の［インストール詳細］→［プラグイン］で
+`jp.updateit.subclipse.javahl.linux.x86_64` を選び、プラグインの情報を開きます。
+このフラグメントは展開型です。About から、`native/` の LICENSE、NOTICE、
+来歴、加工前後のハッシュ一覧そのものを参照できます。別の写しは作りません。
+
+この検査で確認するのは展開設定、同梱文書へのリンク、原文と加工後のハッシュ一覧の一致です。
+来歴の真偽、署名、OS の依存関係や再配布の可否を検証するものではありません。
