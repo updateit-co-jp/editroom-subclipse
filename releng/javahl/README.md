@@ -18,3 +18,20 @@ bash releng/javahl/smoke-linux.sh 1.15.0 \
 - 全条件を満たすと `PASS` を表示して終了する。版違い・依存不足・取り違え等は終了ステータスが非ゼロになる。既存リポジトリや既存設定は変更せず、アーカイブの取得やファイルのインストールもしない。
 
 この検査は Eclipse/p2 への組み込み、OS別の再配布可否、HTTPS 認証、他の Linux ディストリビューションでの動作を保証しない。次は Linux 用の OSGi バンドルと p2 更新サイトに組み込み、クリーンな Eclipse の Team 操作で JavaHL が選択されること、実際のロード元、既存作業コピーの読み書きを確認する。
+
+## Linux x86_64 の p2 導入候補を組み立てる
+
+これは標準リリースと独立した任意ビルドです。JDK 21、Eclipse Platform 4.36 (2025-06) 以降、Linux GTK x86_64 が対象。JavaHL 1.15.0 の API JAR・JNI と同じビルドの動的 libsvn、対応する LICENSE／NOTICE、入手元・バージョン・検証したハッシュを記録したファイルを用意します。同梱する候補の来歴・再配布条件は公開前に配布者が確認してください。通常の GitHub Actions はこの候補を組み立てたり公開したりしません。
+
+既存環境を変更しないように、sudo を使わず別 worktree で作業します。確認済みの候補ファイルと patchelf を使います。
+
+    bash releng/javahl/stage-linux.sh \
+      /path/to/svn-javahl.jar /path/to/libsvn-dir /path/to/libsvnjavahl-1.so \
+      /path/to/LICENSE /path/to/NOTICE /path/to/PROVENANCE.md
+    ./mvnw -B -ntp -Pjavahl-linux clean verify
+
+生成する候補は releng/javahl-site/target/*.zip です。Eclipse の「新規ソフトウェアのインストール」でアーカイブとして追加し、「udi-subclipse JavaHL (Linux x86_64)」を選びます。専用の native fragment は Linux x86_64 に限定され、JavaHL feature は本体 feature をあわせて導入します。既存の別の JavaHL adapter と同時に入れる運用は対象外です。警告が出た場合は、別の JavaHL plugin や eclipse.ini の subversion.native.library 指定を確認して Eclipse を再起動します。
+
+- JNI と共有 libsvn はフラグメント内から読み込み、版とロード元のどちらも確認します。APR、APR-util、Serf、OpenSSL、SQLite、glibc、libstdc++、BDB等は OS 側です。これらをステージにコピーしません。ライブラリ要件は配布候補のビルドで決まり、全Linuxディストリビューションへの対応を意味しません。
+- Debian sid amd64 の Subversion 1.15.0-3 を Debian 13 ホストで隔離検証する場合、少なくとも glibc 2.38 と libstdc++6 14 相当、および候補がリンクする OS ライブラリが必要です。APR/APR-util/Serf を OS に追加せず試す場合は、隔離展開した共有ライブラリだけを検証プロセスの検索パスに設定できます。JNI/libsvn の別コピーをその検索パスに混ぜる必要はありません。
+- p2 導入・再起動後に SVN リポジトリビューを開き、JavaHLが利用可能なことを確認します。既存の作業コピーに影響しない使い捨てのローカルリポジトリで、チェックアウト、コミット、別作業コピーへの更新を試します。配布の前には実機で HTTPS 認証も確認してください。

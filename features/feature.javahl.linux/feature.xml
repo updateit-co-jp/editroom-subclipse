@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feature
+      id="jp.updateit.subclipse.javahl.linux"
+      label="udi-subclipse JavaHL (Linux x86_64)"
+      version="1.15.0.qualifier"
+      provider-name="update it, Inc."
+      os="linux"
+      ws="gtk"
+      arch="x86_64">
+   <description>Native Apache Subversion JavaHL adapter for Linux x86_64.</description>
+   <license url="licenses/epl-v10.html">Eclipse Public License v1.0. See the native fragment for the Apache Subversion release notice and provenance.</license>
+   <requires>
+      <import feature="org.eclipse.platform" version="4.36.0" match="greaterOrEqual"/>
+      <import feature="org.tigris.subversion.subclipse" version="4.3.5" match="greaterOrEqual"/>
+   </requires>
+   <plugin id="jp.updateit.subclipse.javahl" version="0.0.0" unpack="false"/>
+   <plugin id="jp.updateit.subclipse.javahl.linux.x86_64" version="0.0.0" fragment="true" unpack="true" os="linux" ws="gtk" arch="x86_64"/>
+</feature>
