@@ -1831,13 +1831,13 @@ public class SVNHistoryPage extends HistoryPage
         if (selectedRevision == null) {
           createTagFromRevisionChangedPathAction.setText(
               Policy.bind(
-                  "HistoryView.createTagFromRevision",
+                  "HistoryView.createTagFromRevisionNumber",
                   "" //$NON-NLS-1$ //$NON-NLS-2$
                       + ((LogEntryChangePath) sel.getFirstElement()).getRevision()));
         } else {
           createTagFromRevisionChangedPathAction.setText(
               Policy.bind(
-                  "HistoryView.createTagFromRevision",
+                  "HistoryView.createTagFromRevisionNumber",
                   "" //$NON-NLS-1$ //$NON-NLS-2$
                       + selectedRevision));
         }
@@ -2263,7 +2263,7 @@ public class SVNHistoryPage extends HistoryPage
         ILogEntry currentSelection = getLogEntry(ss);
         createTagFromRevisionAction.setText(
             Policy.bind(
-                "HistoryView.createTagFromRevision",
+                "HistoryView.createTagFromRevisionNumber",
                 "" //$NON-NLS-1$ //$NON-NLS-2$
                     + currentSelection.getRevision().getNumber()));
       }
