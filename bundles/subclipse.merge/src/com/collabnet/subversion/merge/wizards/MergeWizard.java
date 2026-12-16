@@ -10,11 +10,13 @@
 package com.collabnet.subversion.merge.wizards;
 
 import com.collabnet.subversion.merge.Activator;
+import com.collabnet.subversion.merge.DesktopDownloadMergeInputProvider;
 import com.collabnet.subversion.merge.IChangeSetMergeInput;
 import com.collabnet.subversion.merge.IChangeSetMergeInputProvider;
 import com.collabnet.subversion.merge.IMergeInputProvider;
 import com.collabnet.subversion.merge.Messages;
 import java.util.ArrayList;
+import java.util.Arrays;
 import org.eclipse.core.resources.IResource;
 import org.eclipse.jface.wizard.IWizardPage;
 import org.eclipse.jface.wizard.Wizard;
@@ -67,6 +69,14 @@ public class MergeWizard extends Wizard {
     super.addPages();
     try {
       mergeInputProviders = Activator.getMergeInputProviders();
+      if (changeSetMergeInputs == null) {
+        // The download page is a fallback for the dedicated change-set entry point,
+        // not an executable merge method. Do not change the shared provider cache.
+        mergeInputProviders =
+            Arrays.stream(mergeInputProviders)
+                .filter(provider -> provider.getClass() != DesktopDownloadMergeInputProvider.class)
+                .toArray(IMergeInputProvider[]::new);
+      }
     } catch (Exception e) {
       Activator.handleError(e);
     }

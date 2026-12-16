@@ -123,6 +123,7 @@ public class MergeWizardMainPage extends WizardPage {
         new SelectionAdapter() {
           public void widgetSelected(SelectionEvent e) {
             Button button = (Button) e.getSource();
+            if (!button.getSelection()) return;
             Integer integer = (Integer) button.getData();
             selectedMergeInputProvider = mergeInputProviders[integer.intValue()];
             settings.put(LAST_INPUT_PROVIDER, selectedMergeInputProvider.getText());
@@ -135,27 +136,22 @@ public class MergeWizardMainPage extends WizardPage {
           }
         };
     String lastInputProvider = settings.get(LAST_INPUT_PROVIDER);
+    Button selectedButton = null;
     for (int i = 0; i < mergeInputProviders.length; i++) {
       Button inputButton = new Button(inputGroup, SWT.RADIO);
       inputButton.setText(mergeInputProviders[i].getText()); // $NON-NLS-1$
-      inputButton.setData(new Integer(i));
+      inputButton.setData(i);
       if (!mergeInputProviders[i].enabledForMultipleSelection()
           && mergeWizard.getResources().length > 1) {
         inputButton.setEnabled(false);
-      } else {
-        if (lastInputProvider != null
-            && mergeInputProviders[i].getText().equals(lastInputProvider)) {
-          inputButton.setSelection(true);
-          selectedMergeInputProvider = mergeInputProviders[i];
-        }
-        if (lastInputProvider == null && i == 0) {
-          inputButton.setSelection(true);
-          selectedMergeInputProvider = mergeInputProviders[i];
-        }
+      } else if (selectedButton == null
+          || mergeInputProviders[i].getText().equals(lastInputProvider)) {
+        selectedButton = inputButton;
+        selectedMergeInputProvider = mergeInputProviders[i];
       }
       inputButton.addSelectionListener(selectionListener);
     }
-    if (selectedMergeInputProvider == null) selectedMergeInputProvider = mergeInputProviders[0];
+    if (selectedButton != null) selectedButton.setSelection(true);
   }
 
   public IMergeInputProvider getSelectedMergeInputProvider() {
