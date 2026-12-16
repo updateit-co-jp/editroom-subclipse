@@ -15,15 +15,23 @@ import com.collabnet.subversion.merge.IChangeSetMergeInput;
 import com.collabnet.subversion.merge.IChangeSetMergeInputProvider;
 import com.collabnet.subversion.merge.IMergeInputProvider;
 import com.collabnet.subversion.merge.Messages;
-import java.util.ArrayList;
+import java.lang.reflect.InvocationTargetException;
 import java.util.Arrays;
+import java.util.Objects;
 import org.eclipse.core.resources.IResource;
+import org.eclipse.core.runtime.IProgressMonitor;
 import org.eclipse.jface.wizard.IWizardPage;
 import org.eclipse.jface.wizard.Wizard;
 import org.eclipse.jface.wizard.WizardPage;
+import org.eclipse.swt.SWT;
+import org.eclipse.swt.widgets.Composite;
+import org.eclipse.swt.widgets.Label;
 import org.eclipse.ui.IWorkbenchPart;
+import org.eclipse.ui.PlatformUI;
 import org.tigris.subversion.subclipse.core.ISVNLocalResource;
+import org.tigris.subversion.subclipse.core.ISVNRepositoryLocation;
 import org.tigris.subversion.subclipse.core.SVNException;
+import org.tigris.subversion.subclipse.core.resources.LocalResourceStatus;
 import org.tigris.subversion.subclipse.core.resources.SVNWorkspaceRoot;
 import org.tigris.subversion.subclipse.ui.ISVNUIConstants;
 import org.tigris.subversion.subclipse.ui.SVNUIPlugin;
@@ -67,6 +75,21 @@ public class MergeWizard extends Wizard {
 
   public void addPages() {
     super.addPages();
+    setWindowTitle(Messages.MergeWizard_title);
+    // A resource may disappear between menu enablement and opening the wizard.
+    // Never give providers a URL array with fewer entries than the selection.
+    if (changeSetMergeInputs == null && !prepareSelection()) {
+      addPage(
+          new WizardPage("unavailable", Messages.MergeWizard_title, null) {
+            public void createControl(Composite parent) {
+              Label message = new Label(parent, SWT.WRAP);
+              message.setText(Messages.MergeWizard_selectionChanged);
+              setControl(message);
+              setPageComplete(false);
+            }
+          });
+      return;
+    }
     try {
       mergeInputProviders = Activator.getMergeInputProviders();
       if (changeSetMergeInputs == null) {
@@ -80,8 +103,6 @@ public class MergeWizard extends Wizard {
     } catch (Exception e) {
       Activator.handleError(e);
     }
-    setWindowTitle(Messages.MergeWizard_title);
-
     if (changeSetMergeInputs == null) {
       mainPage =
           new MergeWizardMainPage(
@@ -134,6 +155,7 @@ public class MergeWizard extends Wizard {
   }
 
   public boolean canFinish() {
+    if (lastPage == null) return false;
     if ((mainPage != null && !mainPage.isPageComplete()) || !lastPage.isPageComplete())
       return false;
     if ((mainPage != null && mainPage.showBestPracticesPage())
@@ -150,6 +172,7 @@ public class MergeWizard extends Wizard {
   }
 
   public IWizardPage getNextPage(IWizardPage page) {
+    if (lastPage == null) return null;
     if (page instanceof MergeWizardLastPage) return null;
     if (page instanceof MergeWizardMainPage) {
       if (mainPage.showBestPracticesPage() && checkBestPractices) {
@@ -219,6 +242,7 @@ public class MergeWizard extends Wizard {
   }
 
   public boolean performFinish() {
+    if (lastPage == null) return false;
     IMergeInputProvider selectedMergeInputProvider;
     if (changeSetMergeInputProvider == null)
       selectedMergeInputProvider = mainPage.getSelectedMergeInputProvider();
@@ -237,12 +261,14 @@ public class MergeWizard extends Wizard {
   // This will go.
   public IResource getResource() {
     resources = getResources();
-    if (resources == null) return null;
+    if (resources == null || resources.length == 0) return null;
     return resources[0];
   }
 
   public void setResources(IResource[] resources) {
     this.resources = resources;
+    commonRoot = null;
+    urlStrings = null;
   }
 
   public MergeWizardBestPracticesPage getBestPracticesPage() {
@@ -268,43 +294,76 @@ public class MergeWizard extends Wizard {
   }
 
   public IMergeInputProvider getSelectedMergeInputProvider() {
-    if (changeSetMergeInputProvider == null) return mainPage.getSelectedMergeInputProvider();
-    else return changeSetMergeInputProvider;
+    if (changeSetMergeInputProvider != null) return changeSetMergeInputProvider;
+    return mainPage != null ? mainPage.getSelectedMergeInputProvider() : null;
   }
 
   public void setCommonRoot(String commonRoot) {
     this.commonRoot = commonRoot;
   }
 
-  @SuppressWarnings("unchecked")
-  public String getCommonRoot() {
-    if (commonRoot == null) {
-      ArrayList urlList = new ArrayList();
-      for (int i = 0; i < resources.length; i++) {
-        ISVNLocalResource svnResource = SVNWorkspaceRoot.getSVNResourceFor(resources[i]);
-        try {
-          String anUrl = svnResource.getStatus().getUrlString();
-          if (anUrl != null) urlList.add(anUrl);
-        } catch (SVNException e1) {
-        }
-      }
-      urlStrings = new String[urlList.size()];
-      urlList.toArray(urlStrings);
-      if (urlStrings.length == 0) return null;
-      String urlString = urlStrings[0];
-      if (urlStrings.length == 1) return urlString;
-      commonRoot = null;
-      tag1:
-      for (int i = 0; i < urlString.length(); i++) {
-        String partialPath = urlString.substring(0, i + 1);
-        if (partialPath.endsWith("/")) { // $NON-NLS-1$
-          for (int j = 1; j < urlStrings.length; j++) {
-            if (!urlStrings[j].startsWith(partialPath)) break tag1;
-          }
-          commonRoot = partialPath.substring(0, i);
-        }
+  private boolean prepareSelection() {
+    if (resources == null || resources.length == 0) return false;
+    IResource[] selected = resources.clone();
+    String[] resolved = new String[selected.length];
+    commonRoot = null;
+    urlStrings = null;
+    try {
+      PlatformUI.getWorkbench()
+          .getProgressService()
+          .run(true, true, monitor -> resolveUrls(selected, resolved, monitor));
+    } catch (InterruptedException e) {
+      return false;
+    } catch (InvocationTargetException e) {
+      Activator.handleError(Messages.MergeWizard_selectionChanged, e);
+      return false;
+    }
+    // While the workbench was pumping events, the selection could have changed.
+    if (!Arrays.equals(selected, resources)
+        || Arrays.stream(resolved).anyMatch(Objects::isNull)
+        || !Arrays.stream(selected).allMatch(IResource::isAccessible)) return false;
+    String first = resolved[0];
+    String root = resolved.length == 1 ? first : null;
+    if (resolved.length > 1) {
+      for (int i = first.indexOf('/'); i >= 0; i = first.indexOf('/', i + 1)) {
+        String prefix = first.substring(0, i + 1);
+        if (!Arrays.stream(resolved).allMatch(url -> url.startsWith(prefix))) break;
+        root = first.substring(0, i);
       }
     }
+    if (root == null) return false;
+    urlStrings = resolved;
+    commonRoot = root;
+    return true;
+  }
+
+  private static void resolveUrls(IResource[] selected, String[] resolved, IProgressMonitor monitor)
+      throws InvocationTargetException, InterruptedException {
+    ISVNRepositoryLocation repository = null;
+    for (int i = 0; i < selected.length; i++) {
+      if (monitor.isCanceled()) throw new InterruptedException();
+      IResource resource = selected[i];
+      if (resource == null
+          || !resource.isAccessible()
+          || !resource.isSynchronized(IResource.DEPTH_ZERO)) return;
+      ISVNLocalResource local = SVNWorkspaceRoot.getSVNResourceFor(resource);
+      if (local == null) return;
+      try {
+        LocalResourceStatus status = local.getStatus();
+        if (status == null || status.getUrlString() == null || status.getUrlString().isBlank()) return;
+        ISVNRepositoryLocation current = status.getRepository();
+        if (current == null || (repository != null && !repository.equals(current))) return;
+        repository = current;
+        resolved[i] = status.getUrlString();
+      } catch (SVNException e) {
+        throw new InvocationTargetException(e);
+      }
+    }
+    if (monitor.isCanceled()) throw new InterruptedException();
+  }
+
+  public String getCommonRoot() {
+    if (commonRoot == null) prepareSelection();
     return commonRoot;
   }
 

@@ -231,6 +231,7 @@ public class Messages extends NLS {
   public static String MergeWizard_bestPractices;
   public static String MergeWizard_selectOptions;
   public static String MergeWizard_selectType;
+  public static String MergeWizard_selectionChanged;
   public static String MergeWizard_title;
   public static String MergeWizardAdvancedPage_from;
   public static String MergeWizardAdvancedPage_headRevision;
