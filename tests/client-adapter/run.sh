@@ -21,3 +21,4 @@ java -cp "$out:$cp" org.tigris.subversion.clientadapter.JavaHLRegistrationTest
 for language in en ja; do
   java -Duser.language="$language" -cp "$out:$cp" org.tigris.subversion.subclipse.ui.ClientSelectionTest
 done
+java -cp "$out:$cp" org.tigris.subversion.subclipse.ui.conflicts.ConflictPathTest
