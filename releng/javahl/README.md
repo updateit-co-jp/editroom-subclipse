@@ -39,12 +39,6 @@ bash releng/javahl/smoke-linux.sh 1.15.0 \
 
 ステージングの分岐だけを確認するには、Linux x86_64 で `python3 releng/javahl/test_stage_linux.py` を実行します。これはダミーの入力と処理を使うため、ネイティブコードの検証にはなりません。
 
-生成する候補は releng/javahl-site/target/*.zip です。Eclipse の「新規ソフトウェアのインストール」でアーカイブとして追加し、「udi-subclipse JavaHL (Linux x86_64)」を選びます。専用の native fragment は Linux x86_64 に限定され、JavaHL feature は本体 feature をあわせて導入します。既存の別の JavaHL adapter と同時に入れる運用は対象外です。警告が出た場合は、別の JavaHL plugin や eclipse.ini の subversion.native.library 指定を確認して Eclipse を再起動します。
-
-- JNI と共有 libsvn はフラグメント内から読み込み、版とロード元のどちらも確認します。APR、APR-util、Serf、OpenSSL、SQLite、glibc、libstdc++、BDB等は OS 側です。これらをステージにコピーしません。ライブラリ要件は配布候補のビルドで決まり、全Linuxディストリビューションへの対応を意味しません。
-- Debian sid amd64 の Subversion 1.15.0-3 を Debian 13 ホストで隔離検証する場合、少なくとも glibc 2.38 と libstdc++6 14 相当、および候補がリンクする OS ライブラリが必要です。APR/APR-util/Serf を OS に追加せず試す場合は、隔離展開した共有ライブラリだけを検証プロセスの検索パスに設定できます。JNI/libsvn の別コピーをその検索パスに混ぜる必要はありません。
-- p2 導入・再起動後に SVN リポジトリビューを開き、JavaHLが利用可能なことを確認します。既存の作業コピーに影響しない使い捨てのローカルリポジトリで、チェックアウト、コミット、別作業コピーへの更新を試します。配布の前には実機で HTTPS 認証も確認してください。
-
 ### 同梱文書を確認する
 
 ビルド後の Linux 用 ZIP に、フラグメントの About と参照先が収録されているかを検査します。
@@ -60,3 +54,11 @@ p2 で導入した後は、Eclipse の［インストール詳細］→［プラ
 
 この検査で確認するのは展開設定、同梱文書へのリンク、原文と加工後のハッシュ一覧の一致です。
 来歴の真偽、署名、OS の依存関係や再配布の可否を検証するものではありません。
+
+### 導入と動作確認
+
+生成する候補は releng/javahl-site/target/*.zip です。Eclipse の「新規ソフトウェアのインストール」でアーカイブとして追加し、「udi-subclipse JavaHL (Linux x86_64)」を選びます。専用の native fragment は Linux x86_64 に限定され、JavaHL feature は本体 feature をあわせて導入します。既存の別の JavaHL adapter と同時に入れる運用は対象外です。警告が出た場合は、別の JavaHL plugin や eclipse.ini の subversion.native.library 指定を確認して Eclipse を再起動します。
+
+- JNI と共有 libsvn はフラグメント内から読み込み、版とロード元のどちらも確認します。APR、APR-util、Serf、OpenSSL、SQLite、glibc、libstdc++、BDB等は OS 側です。これらをステージにコピーしません。ライブラリ要件は配布候補のビルドで決まり、全Linuxディストリビューションへの対応を意味しません。
+- Debian sid amd64 の Subversion 1.15.0-3 を Debian 13 ホストで隔離検証する場合、少なくとも glibc 2.38 と libstdc++6 14 相当、および候補がリンクする OS ライブラリが必要です。APR/APR-util/Serf を OS に追加せず試す場合は、隔離展開した共有ライブラリだけを検証プロセスの検索パスに設定できます。JNI/libsvn の別コピーをその検索パスに混ぜる必要はありません。
+- p2 導入・再起動後に SVN リポジトリビューを開き、JavaHLが利用可能なことを確認します。既存の作業コピーに影響しない使い捨てのローカルリポジトリで、チェックアウト、コミット、別作業コピーへの更新を試します。配布の前には実機で HTTPS 認証も確認してください。
