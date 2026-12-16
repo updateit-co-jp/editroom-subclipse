@@ -9,6 +9,7 @@ import java.util.List;
 import org.eclipse.compare.CompareUI;
 import org.eclipse.compare.internal.CompareAction;
 import org.eclipse.compare.internal.CompareEditor;
+import org.eclipse.core.resources.IFile;
 import org.eclipse.core.resources.IProject;
 import org.eclipse.core.resources.IResource;
 import org.eclipse.core.runtime.CoreException;
@@ -433,14 +434,17 @@ public class ResolveTreeConflictWizard extends Wizard {
       if (before == null || after == null || before.getReposURL() == null) return null;
       SVNUrl root = new SVNUrl(before.getReposURL());
       boolean deleted = treeConflict.getConflictDescriptor().getAction() == delete;
-      String target = remoteCopyUrl(root, svnResource.getUrl(), getLogMessages(), deleted);
+      String target =
+          remoteCopyPath(root, treeConflict.getStatus().getUrl(), getLogMessages(), deleted);
       if (target != null) {
+        IResource victim = treeConflict.getResource();
+        if (victim == null) return null;
         ISVNStatus match = null;
         for (ISVNStatus status : getStatuses(getAll)) {
-          SVNUrl url = status.getUrl();
-          if (url == null || !target.equals(url.toString())) continue;
-          File destination = status.getFile();
-          if (destination == null || !destination.exists()) continue;
+          if (!target.equals(repositoryPath(root, status.getUrl()))) continue;
+          // A different item can occupy the URL after a local replacement.
+          // A normal local edit is still a valid destination.
+          if (!usableDestination(status, victim instanceof IFile)) continue;
           if (match != null) {
             match = null;
             break;
@@ -454,35 +458,71 @@ public class ResolveTreeConflictWizard extends Wizard {
     return remoteCopiedTo;
   }
 
-  static String remoteCopyUrl(
+  static boolean usableDestination(ISVNStatus status, boolean file) {
+    SVNStatusKind kind = status.getTextStatus();
+    if (!SVNStatusKind.NORMAL.equals(kind)
+        && !SVNStatusKind.MODIFIED.equals(kind)
+        && !SVNStatusKind.MERGED.equals(kind)) return false;
+    File destination = status.getFile();
+    return destination != null
+        && !status.hasTreeConflict()
+        && (file ? destination.isFile() : destination.isDirectory());
+  }
+
+  // JavaHL returns encoded URLs for statuses but literal repository paths
+  // for log entries. Do not turn a literal "%20" into a space or normalize
+  // distinct Unicode names by constructing an SVNUrl from the log path.
+  private static String repositoryPath(SVNUrl root, SVNUrl url) {
+    if (root == null || url == null) return null;
+    String prefix = root.toString();
+    if (!prefix.endsWith("/")) prefix += "/";
+    String encoded = url.toString();
+    if (!encoded.startsWith(prefix)) return null;
+    try {
+      var relative = new java.net.URI(encoded.substring(prefix.length() - 1));
+      if (relative.getRawQuery() != null || relative.getRawFragment() != null) return null;
+      return relative.getPath();
+    } catch (java.net.URISyntaxException e) {
+      return null;
+    }
+  }
+
+  static String remoteCopyPath(
       SVNUrl root, SVNUrl source, ISVNLogMessage[] history, boolean deleted) {
-    if (source == null || history == null) return null;
-    String expected = source.toString();
+    String expected = repositoryPath(root, source);
+    if (expected == null || history == null) return null;
     String target = null;
+    long copiedAt = -1;
     for (ISVNLogMessage entry : history) {
       ISVNLogMessageChangePath[] changes = entry.getChangedPaths();
-      if (changes == null) return null;
+      if (changes == null || entry.getRevision() == null) return null;
       // For an incoming delete, only a copy in that very revision is a move.
       // Older copies (including one at the starting revision) are unrelated.
-      if (deleted && !deletesSource(root, expected, changes)) continue;
+      if (deleted && !deletesSource(expected, changes)) continue;
       for (ISVNLogMessageChangePath change : changes) {
-        if (change.getAction() != 'A' || change.getCopySrcPath() == null) continue;
-        if (!expected.equals(root.appendPath(change.getCopySrcPath()).toString())) continue;
-        if (change.getPath() == null) return null;
-        String next = root.appendPath(change.getPath()).toString();
-        if (target != null && !target.equals(next)) return null;
-        target = next;
+        if (change.getAction() != 'A' || !expected.equals(change.getCopySrcPath())) continue;
+        if (target != null || change.getPath() == null) return null;
+        target = change.getPath();
+        copiedAt = entry.getRevision().getNumber();
+      }
+    }
+    if (target == null) return null;
+    // A later deletion or replacement at this path (or an ancestor)
+    // breaks the link to the original copy, regardless of log order.
+    for (ISVNLogMessage entry : history) {
+      if (entry.getRevision().getNumber() <= copiedAt) continue;
+      for (ISVNLogMessageChangePath change : entry.getChangedPaths()) {
+        if (change.getAction() == 'M') continue;
+        String path = change.getPath();
+        if (path == null || target.equals(path) || target.startsWith(path + "/")) return null;
       }
     }
     return target;
   }
 
-  private static boolean deletesSource(
-      SVNUrl root, String expected, ISVNLogMessageChangePath[] changes) {
+  private static boolean deletesSource(String expected, ISVNLogMessageChangePath[] changes) {
     for (ISVNLogMessageChangePath change : changes) {
-      if (change.getAction() == 'D'
-          && change.getPath() != null
-          && expected.equals(root.appendPath(change.getPath()).toString())) return true;
+      if (change.getAction() == 'D' && expected.equals(change.getPath())) return true;
     }
     return false;
   }
