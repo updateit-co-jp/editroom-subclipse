@@ -1,1 +1,4 @@
 mvnw.cmd text eol=crlf
+
+# Keep upstream license files byte-identical in update sites on all platforms.
+bundles/svnapi.*/about_files/svnclientadapter-LICENSE.txt -text
