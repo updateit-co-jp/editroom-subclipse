@@ -250,7 +250,7 @@ public class SSLClientCertificate extends SubclipseTrayDialog {
   }
 
   protected void okPressed() {
-    passphrase = passphraseText.getText().trim();
+    passphrase = passphraseText.getText();
     if (aliasText != null) {
       alias = aliasText.getText().trim();
     }
