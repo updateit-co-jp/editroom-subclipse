@@ -3,6 +3,7 @@
 set -euo pipefail
 if [[ -n "${ECLIPSE_ARCHIVES:-}" ]]; then ECLIPSE_ARCHIVES=$(realpath "$ECLIPSE_ARCHIVES"); fi
 cd "$(dirname "$0")/.."
+project=$PWD
 site=$(python3 -c 'from pathlib import Path; site, = Path("releng/update-site/target").glob("*.zip"); print("jar:" + site.resolve().as_uri() + "!/")')
 feature=org.tigris.subversion.subclipse.feature.group
 scratch=$(mktemp -d)
@@ -40,3 +41,33 @@ grep -E 'org\.eclipse\.platform\.feature\.group.*4\.36\.0' "$scratch/old.log"
 platform 4.36 202505281830 cbd9055e959bd951d0cc52d9511db7ce6409618e4cba06a7f8f8f043510f3fd6ce2ddc846e8db5a52f79c941b41db6e78ed249bb4355999f22999f2ac9d6a67d
 director -repository "$site" -installIU "$feature"
 director -listInstalledRoots | grep -F "$feature/"
+
+# Exercise activation in the freshly provisioned 4.36 installation only. The
+# probe is not part of the update site and has no dependency on Subclipse UI.
+probe="$scratch/probe"
+mkdir "$probe"
+javac -proc:none -classpath 'plugins/*' -d "$probe" "$project/releng/tests/CoreStartupTest.java"
+cat >"$probe/manifest" <<'EOF'
+Manifest-Version: 1.0
+Bundle-ManifestVersion: 2
+Bundle-SymbolicName: jp.updateit.coretest;singleton:=true
+Bundle-Version: 1.0.0
+Require-Bundle: org.eclipse.core.runtime,org.eclipse.equinox.app
+Import-Package: org.osgi.framework
+
+EOF
+cat >"$probe/plugin.xml" <<'EOF'
+<?xml version="1.0" encoding="UTF-8"?>
+<?eclipse version="3.4"?>
+<plugin>
+  <extension id="check" point="org.eclipse.core.runtime.applications">
+    <application><run class="startup.CoreStartupTest"/></application>
+  </extension>
+</plugin>
+EOF
+jar cfm plugins/jp.updateit.coretest_1.0.0.jar "$probe/manifest" \
+    -C "$probe" plugin.xml -C "$probe" startup
+printf 'jp.updateit.coretest,1.0.0,plugins/jp.updateit.coretest_1.0.0.jar,4,false\n' \
+    >>configuration/org.eclipse.equinox.simpleconfigurator/bundles.info
+timeout 60 java -Duser.home="$scratch" -jar plugins/org.eclipse.equinox.launcher_*.jar \
+    -nosplash -clean -consoleLog -data "$scratch/workspace" -application jp.updateit.coretest.check
