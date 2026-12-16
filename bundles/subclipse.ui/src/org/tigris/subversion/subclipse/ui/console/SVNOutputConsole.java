@@ -55,8 +55,8 @@ public class SVNOutputConsole extends IOConsole
   private IOConsoleOutputStream errorStream;
 
   // preferences for showing the SVN console when SVN output is provided
-  private boolean showOnError;
-  private boolean showOnMessage;
+  private volatile boolean showOnError;
+  private volatile boolean showOnMessage;
 
   private ConsoleDocument document;
 
@@ -96,15 +96,7 @@ public class SVNOutputConsole extends IOConsole
         "SVN",
         SVN_CONSOLE_TYPE,
         SVNUIPlugin.getPlugin().getImageDescriptor(ISVNUIConstants.IMG_SVN_CONSOLE)); // $NON-NLS-1$
-    // setup console showing preferences
-    showOnMessage =
-        SVNUIPlugin.getPlugin()
-            .getPreferenceStore()
-            .getBoolean(ISVNUIConstants.PREF_CONSOLE_SHOW_ON_MESSAGE);
-    showOnError =
-        SVNUIPlugin.getPlugin()
-            .getPreferenceStore()
-            .getBoolean(ISVNUIConstants.PREF_CONSOLE_SHOW_ON_ERROR);
+    initShowPreferences();
     document = new ConsoleDocument();
     SVNProviderPlugin.getPlugin().setConsoleListener(SVNOutputConsole.this);
     SVNUIPlugin.getPlugin().getPreferenceStore().addPropertyChangeListener(SVNOutputConsole.this);
@@ -131,10 +123,18 @@ public class SVNOutputConsole extends IOConsole
             });
   }
 
+  private void initShowPreferences() {
+    IPreferenceStore store = SVNUIPlugin.getPlugin().getPreferenceStore();
+    showOnMessage = store.getBoolean(ISVNUIConstants.PREF_CONSOLE_SHOW_ON_MESSAGE);
+    showOnError = store.getBoolean(ISVNUIConstants.PREF_CONSOLE_SHOW_ON_ERROR);
+  }
+
   private void initLimitOutput() {
     IPreferenceStore store = SVNUIPlugin.getPlugin().getPreferenceStore();
     if (store.getBoolean(ISVNUIConstants.PREF_CONSOLE_LIMIT_OUTPUT)) {
-      setWaterMarks(1000, store.getInt(ISVNUIConstants.PREF_CONSOLE_HIGH_WATER_MARK));
+      int high = Math.max(1000, store.getInt(ISVNUIConstants.PREF_CONSOLE_HIGH_WATER_MARK));
+      // The preference page permits 1000, but IOConsole requires low < high.
+      setWaterMarks(Math.min(1000, high - 1), high);
     } else {
       setWaterMarks(-1, 0);
     }
@@ -279,28 +279,14 @@ public class SVNOutputConsole extends IOConsole
         // font
       } else if (property.equals(ISVNUIConstants.PREF_CONSOLE_FONT)) {
         setFont(JFaceResources.getFontRegistry().get(ISVNUIConstants.PREF_CONSOLE_FONT));
-      } else if (property.equals(ISVNUIConstants.PREF_CONSOLE_LIMIT_OUTPUT)) {
+      } else if (property.equals(ISVNUIConstants.PREF_CONSOLE_LIMIT_OUTPUT)
+          || property.equals(ISVNUIConstants.PREF_CONSOLE_HIGH_WATER_MARK)) {
         initLimitOutput();
       }
     }
-    // show preferences
-    if (property.equals(ISVNUIConstants.PREF_CONSOLE_SHOW_ON_MESSAGE)) {
-      Object value = event.getNewValue();
-      if (value instanceof String) {
-        showOnMessage = Boolean.getBoolean((String) event.getNewValue());
-      } else {
-        showOnMessage = ((Boolean) value).booleanValue();
-      }
-    }
-
-    // Show on error
-    if (property.equals(ISVNUIConstants.PREF_CONSOLE_SHOW_ON_ERROR)) {
-      Object value = event.getNewValue();
-      if (value instanceof String) {
-        showOnError = Boolean.getBoolean((String) event.getNewValue());
-      } else {
-        showOnError = ((Boolean) value).booleanValue();
-      }
+    if (property.equals(ISVNUIConstants.PREF_CONSOLE_SHOW_ON_MESSAGE)
+        || property.equals(ISVNUIConstants.PREF_CONSOLE_SHOW_ON_ERROR)) {
+      initShowPreferences();
     }
   }
 
