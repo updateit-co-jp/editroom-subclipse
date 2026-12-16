@@ -117,6 +117,10 @@ public class MergeWizardMainPage extends WizardPage {
     }
   }
 
+  private static String selectionValue(IMergeInputProvider provider) {
+    return MergeMethodPreference.value(provider.getClass().getName(), provider.getText());
+  }
+
   private void getInputProviders(Group inputGroup) {
     final MergeWizard mergeWizard = (MergeWizard) getWizard();
     SelectionListener selectionListener =
@@ -126,7 +130,7 @@ public class MergeWizardMainPage extends WizardPage {
             if (!button.getSelection()) return;
             Integer integer = (Integer) button.getData();
             selectedMergeInputProvider = mergeInputProviders[integer.intValue()];
-            settings.put(LAST_INPUT_PROVIDER, selectedMergeInputProvider.getText());
+            settings.put(LAST_INPUT_PROVIDER, selectionValue(selectedMergeInputProvider));
             createDescriptionArea();
             bestPracticesButton.setVisible(selectedMergeInputProvider.showBestPracticesPage());
             boolean needsChecks = mergeWizard.getBestPracticesPage().needsChecks();
@@ -145,7 +149,7 @@ public class MergeWizardMainPage extends WizardPage {
           && mergeWizard.getResources().length > 1) {
         inputButton.setEnabled(false);
       } else if (selectedButton == null
-          || mergeInputProviders[i].getText().equals(lastInputProvider)) {
+          || selectionValue(mergeInputProviders[i]).equals(lastInputProvider)) {
         selectedButton = inputButton;
         selectedMergeInputProvider = mergeInputProviders[i];
       }
