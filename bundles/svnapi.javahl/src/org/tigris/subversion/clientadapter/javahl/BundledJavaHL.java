@@ -86,7 +86,8 @@ public final class BundledJavaHL implements ISVNClientWrapper {
     String os = Platform.getOS();
     String arch = Platform.getOSArch();
     boolean mac = Platform.OS_MACOSX.equals(os);
-    if (!(Platform.OS_LINUX.equals(os) && Platform.ARCH_X86_64.equals(arch))
+    boolean windows = Platform.OS_WIN32.equals(os) && Platform.ARCH_X86_64.equals(arch);
+    if (!windows && !(Platform.OS_LINUX.equals(os) && Platform.ARCH_X86_64.equals(arch))
         && !(mac && (Platform.ARCH_AARCH64.equals(arch) || Platform.ARCH_X86_64.equals(arch)))) {
       throw new IllegalStateException("Unsupported JavaHL platform: " + os + " " + arch);
     }
@@ -95,7 +96,8 @@ public final class BundledJavaHL implements ISVNClientWrapper {
       throw new IllegalStateException("Missing JavaHL fragment for " + os + " " + arch + ".");
     }
     Path dir = Path.of(FileLocator.toFileURL(fragment.getEntry("native/")).toURI()).toRealPath();
-    Path jni = dir.resolve(mac ? "libsvnjavahl-1.dylib" : "libsvnjavahl-1.so").toRealPath();
+    String suffix = windows ? ".dll" : mac ? ".dylib" : ".so";
+    Path jni = dir.resolve("libsvnjavahl-1" + suffix).toRealPath();
     if (!jni.startsWith(dir)) {
       throw new IllegalStateException("The JNI file is outside its installed fragment.");
     }
@@ -106,6 +108,10 @@ public final class BundledJavaHL implements ISVNClientWrapper {
       if (external != null && !jni.toString().equals(external)) {
         throw new IllegalStateException("Remove -D" + NATIVE_PROPERTY
             + " from the Eclipse launch options to use the bundled JavaHL.");
+      }
+      if (windows) {
+        WindowsNativeLibraries.load(jni);
+        checkNativePaths(dir, jni, true);
       }
       // Limit the setting to initialization and restore it even when JavaHL fails to load.
       System.setProperty(NATIVE_PROPERTY, jni.toString());
@@ -145,8 +151,11 @@ public final class BundledJavaHL implements ISVNClientWrapper {
   }
 
   private static void checkNativePaths(Path dir, Path jni, boolean loaded) throws IOException {
-    List<String> paths = Platform.OS_MACOSX.equals(Platform.getOS())
-        ? MacLibraryPaths.read() : linuxLibraryPaths();
+    List<String> paths = switch (Platform.getOS()) {
+      case Platform.OS_MACOSX -> MacLibraryPaths.read();
+      case Platform.OS_WIN32 -> WindowsNativeLibraries.read();
+      default -> linuxLibraryPaths();
+    };
     Set<Path> mapped = new HashSet<>();
     for (String entry : paths) {
       Path path = Path.of(entry);
@@ -163,7 +172,7 @@ public final class BundledJavaHL implements ISVNClientWrapper {
       throw new IllegalStateException("Another Subversion native library is already loaded.");
     }
     if (loaded && (!jniMapped
-        || mapped.stream().noneMatch(p -> p.getFileName().toString().startsWith("libsvn_client-")))) {
+        || mapped.stream().noneMatch(p -> p.getFileName().toString().toLowerCase(Locale.ROOT).startsWith("libsvn_client-")))) {
       throw new IllegalStateException("Bundled JNI or libsvn_client was not loaded.");
     }
   }
