@@ -30,8 +30,11 @@ import org.tigris.subversion.subclipse.core.resources.LocalResourceStatus;
 import org.tigris.subversion.subclipse.core.resources.SVNWorkspaceRoot;
 import org.tigris.subversion.subclipse.core.util.Util;
 import org.tigris.subversion.svnclientadapter.ISVNClientAdapter;
+import org.tigris.subversion.svnclientadapter.ISVNStatus;
 import org.tigris.subversion.svnclientadapter.SVNClientException;
 import org.tigris.subversion.svnclientadapter.SVNNodeKind;
+import org.tigris.subversion.svnclientadapter.SVNStatusKind;
+import org.tigris.subversion.svnclientadapter.utils.SVNStatusUtils;
 
 /**
  * Revert changes made to the local verion of a file. This is equivalent to replace with base
@@ -99,29 +102,20 @@ public class RevertResourcesCommand implements ISVNCommand {
             } catch (CoreException e) {
               SVNProviderPlugin.log(IStatus.ERROR, e.getMessage(), e);
             }
-            LocalResourceStatus status =
-                SVNWorkspaceRoot.getSVNResourceFor(resourcesToRevert[i]).getStatus();
-            if (!(resourcesToRevert[i].getType() == IResource.FOLDER) || !status.isAdded()) {
-              if (!status.isManaged()) {
-                try {
-                  checkCanceled(monitor);
-                  resourcesToRevert[i].delete(true, monitor);
-                } catch (CoreException ex) {
-                  throw SVNException.wrapException(ex);
-                }
-              }
+            if (SVNStatusKind.UNVERSIONED.equals(revertStatus(svnClient, resourcesToRevert[i]))) {
+              deleteUnversioned(resourcesToRevert[i], monitor);
             }
           }
         }
       }
       for (int i = 0; i < resources.length; i++) {
         checkCanceled(monitor);
-        LocalResourceStatus status = SVNWorkspaceRoot.getSVNResourceFor(resources[i]).getStatus();
+        SVNStatusKind status = revertStatus(svnClient, resources[i]);
         // If a folder add is reverted, all the adds underneath it will be reverted too.
         // Don't try to revert them. Because the resources are sorted by path we can just
         // keep going along the IResource array until we find one that doesn't have the
         // current as a base path.
-        if (resources[i].getType() == IResource.FOLDER && status.isAdded()) {
+        if (resources[i].getType() == IResource.FOLDER && SVNStatusKind.ADDED.equals(status)) {
           checkCanceled(monitor);
           svnClient.revert(resources[i].getLocation().toFile(), true);
           propertiesOnlyFolders.add(resources[i]);
@@ -157,14 +151,9 @@ public class RevertResourcesCommand implements ISVNCommand {
             i++;
           }
         } else {
-          if (!status.isManaged()) {
-            try {
-              checkCanceled(monitor);
-              resources[i].delete(true, monitor);
-            } catch (CoreException ex) {
-              throw SVNException.wrapException(ex);
-            }
-          } else {
+          if (SVNStatusKind.UNVERSIONED.equals(status)) {
+            deleteUnversioned(resources[i], monitor);
+          } else if (SVNStatusUtils.isManaged(status)) {
             if (!recurse) {
               try {
                 Util.saveLocalHistory(resources[i]);
@@ -195,6 +184,33 @@ public class RevertResourcesCommand implements ISVNCommand {
         OperationManager.getInstance().endOperation();
       }
       monitor.done();
+    }
+  }
+
+  private static SVNStatusKind revertStatus(ISVNClientAdapter client, IResource resource)
+      throws SVNException, SVNClientException {
+    LocalResourceStatus cached = SVNWorkspaceRoot.getSVNResourceFor(resource).getStatus();
+    if (cached.isManaged()) return cached.getTextStatus();
+
+    // The decorator cache may still say UNVERSIONED after an add. Never use it to authorize
+    // physical deletion; re-check the actual path and distinguish unknown and ignored entries.
+    if (!resource.exists()
+        || resource.isLinked(IResource.CHECK_ANCESTORS)
+        || resource.getLocation() == null) return SVNStatusKind.NONE;
+    File path = resource.getLocation().toFile();
+    ISVNStatus current = client.getSingleStatus(path);
+    if (current == null || current.getTextStatus() == null || !path.equals(current.getFile()))
+      return SVNStatusKind.NONE;
+    return current.getTextStatus();
+  }
+
+  private static void deleteUnversioned(IResource resource, IProgressMonitor monitor)
+      throws SVNException {
+    checkCanceled(monitor);
+    try {
+      resource.delete(false, monitor);
+    } catch (CoreException ex) {
+      throw SVNException.wrapException(ex);
     }
   }
 
