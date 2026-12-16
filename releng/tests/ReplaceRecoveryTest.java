@@ -6,14 +6,18 @@
 package org.tigris.subversion.subclipse.ui.operations;
 
 import java.lang.reflect.Proxy;
+import java.nio.file.Files;
+import java.security.MessageDigest;
 import java.util.List;
+import org.eclipse.core.runtime.NullProgressMonitor;
 import org.tigris.subversion.svnclientadapter.ISVNStatus;
 import org.tigris.subversion.svnclientadapter.SVNRevision;
 import org.tigris.subversion.svnclientadapter.SVNStatusKind;
 
 /** Never restore over an unrelated, updated, or concurrently edited working copy. */
 public final class ReplaceRecoveryTest {
-  public static void main(String[] args) {
+  public static void main(String[] args) throws Exception {
+    checkContentIdentity();
     ISVNStatus modified = status(SVNStatusKind.MODIFIED, "");
     ISVNStatus clean = status(SVNStatusKind.NORMAL, "");
     if (!ReplaceRecovery.unchangedBase(modified, clean)) throw new AssertionError("same base");
@@ -31,6 +35,29 @@ public final class ReplaceRecoveryTest {
         throw new AssertionError(change);
     }
     System.out.println("Replacement recovery checks passed.");
+  }
+
+  private static void checkContentIdentity() throws Exception {
+    var path = Files.createTempFile("replacement-", ".bin");
+    try {
+      byte[] bytes = new byte[64 * 1024 + 1];
+      Files.write(path, bytes);
+      var time = Files.getLastModifiedTime(path);
+      byte[] saved = ReplaceRecovery.fingerprint(path, null);
+      if (!MessageDigest.isEqual(saved, ReplaceRecovery.fingerprint(path, new NullProgressMonitor())))
+        throw new AssertionError("unchanged content");
+      bytes[bytes.length - 1] = 1;
+      Files.write(path, bytes);
+      Files.setLastModifiedTime(path, time);
+      if (MessageDigest.isEqual(saved, ReplaceRecovery.fingerprint(path, null)))
+        throw new AssertionError("same length and timestamp, different last byte");
+      var canceled = new NullProgressMonitor();
+      canceled.setCanceled(true);
+      if (ReplaceRecovery.fingerprint(path, canceled) != null)
+        throw new AssertionError("incomplete comparison accepted");
+    } finally {
+      Files.deleteIfExists(path);
+    }
   }
 
   private static ISVNStatus status(SVNStatusKind text, String change) {

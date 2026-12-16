@@ -88,16 +88,6 @@ public class ReplaceOperation extends UpdateOperation {
         ISVNLocalResource local = SVNWorkspaceRoot.getSVNResourceFor(resource);
         boolean delete = removeUnAdded && !local.isManaged();
         boolean revert = !delete && local.isDirty();
-        if (update && !checked && (delete || revert)) {
-          // Check the selected revision at the working-copy project URL, not the repository
-          // root (which may be unreadable) or a child that may legitimately have been deleted.
-          ISVNLocalResource project = SVNWorkspaceRoot.getSVNResourceFor(provider.getProject());
-          if (!verifyRevision(project.getRepository(), project.getUrl(), revision, monitor)) {
-            throw new SVNException(Policy.bind("ReplaceOperation.unavailable"));
-          }
-          checked = true;
-        }
-
         // Revert to BASE first to avoid merging incoming changes into the local edit.
         checkCanceled(monitor);
         try (ReplaceRecovery backup =
@@ -105,6 +95,18 @@ public class ReplaceOperation extends UpdateOperation {
                 ? ReplaceRecovery.capture(resource, local.getRepository(), monitor)
                 : null) {
           checkCanceled(monitor);
+          // Save the original bytes before the potentially slow remote check.
+          if (update && !checked && (delete || revert)) {
+            // The repository root may be unreadable and the selected child may have been deleted.
+            ISVNLocalResource project =
+                SVNWorkspaceRoot.getSVNResourceFor(provider.getProject());
+            if (!verifyRevision(
+                project.getRepository(), project.getUrl(), revision, monitor)) {
+              throw new SVNException(Policy.bind("ReplaceOperation.unavailable"));
+            }
+            checked = true;
+          }
+          if (backup != null) backup.verifySaved(monitor);
           if ((delete || revert)
               && resource instanceof IFile
               && (resource.getModificationStamp() != stamp
@@ -129,6 +131,7 @@ public class ReplaceOperation extends UpdateOperation {
             resource.delete(false, monitor);
           } else if (revert) {
             local.revert();
+            if (backup != null) backup.rememberRevertedContent();
           }
           if (update) {
             long revertedAt = resource.getModificationStamp();
