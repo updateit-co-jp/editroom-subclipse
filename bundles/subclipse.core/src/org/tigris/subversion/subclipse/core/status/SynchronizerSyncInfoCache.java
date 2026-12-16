@@ -195,6 +195,13 @@ public class SynchronizerSyncInfoCache implements IStatusCache {
     }
   }
 
+  // A deleted file can still be a phantom with sync information. A transient resource
+  // that has vanished altogether cannot receive pending sync bytes.
+  static boolean canFlush(IResource resource) {
+    return StatusCacheManager.hasAccessibleProject(resource)
+        && (resource.exists() || resource.isPhantom());
+  }
+
   protected static final class SyncInfoSynchronizedAccessor {
     // Map of sync bytes that were set without a scheduling rule
     private Map<IResource, byte[]> pendingCacheWrites = new HashMap<IResource, byte[]>();
@@ -239,7 +246,7 @@ public class SynchronizerSyncInfoCache implements IStatusCache {
         IResource resource = entry.getKey();
         byte[] value = entry.getValue();
         if (readFromPendingCache(resource) != value) continue;
-        if (StatusCacheManager.hasAccessibleProject(resource)) {
+        if (canFlush(resource)) {
           try {
             ResourcesPlugin.getWorkspace()
                 .getSynchronizer()

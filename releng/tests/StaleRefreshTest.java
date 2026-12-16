@@ -14,6 +14,11 @@ import org.eclipse.core.resources.IWorkspaceRoot;
  */
 public final class StaleRefreshTest {
   private static IResource resource(Class<?> type, IProject parent, boolean accessible) {
+    return resource(type, parent, accessible, false);
+  }
+
+  private static IResource resource(
+      Class<?> type, IProject parent, boolean accessible, boolean phantom) {
     return (IResource)
         Proxy.newProxyInstance(
             type.getClassLoader(),
@@ -24,6 +29,9 @@ public final class StaleRefreshTest {
                   return type == IProject.class ? proxy : parent;
                 case "getParent":
                   return parent;
+                case "isPhantom":
+                  return phantom;
+                case "exists":
                 case "isAccessible":
                   return accessible;
                 case "getLocation":
@@ -47,12 +55,18 @@ public final class StaleRefreshTest {
         || !StatusCacheManager.hasAccessibleProject(resource(IWorkspaceRoot.class, null, true))) {
       throw new AssertionError("Project availability is independent of child existence");
     }
+    if (SynchronizerSyncInfoCache.canFlush(stale)
+        || SynchronizerSyncInfoCache.canFlush(missingChild)
+        || !SynchronizerSyncInfoCache.canFlush(resource(IFile.class, open, true))
+        || !SynchronizerSyncInfoCache.canFlush(resource(IFile.class, open, false, true))) {
+      throw new AssertionError("Only live resources and phantoms can receive pending writes");
+    }
     for (IResource item : new IResource[] {removed, open, stale, missingChild}) {
       if (new RecursiveStatusUpdateStrategy(null).statusesToUpdate(item) != null
           || new NonRecursiveStatusUpdateStrategy(null).statusesToUpdate(item) != null) {
         throw new AssertionError("Missing location is not an empty working copy");
       }
     }
-    System.out.println("Stale refresh: 4 project checks and 8 no-location checks passed");
+    System.out.println("Stale refresh: 4 project, 4 pending write and 8 no-location checks passed");
   }
 }
