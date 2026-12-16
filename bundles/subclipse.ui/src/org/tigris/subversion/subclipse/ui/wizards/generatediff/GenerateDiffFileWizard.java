@@ -14,7 +14,6 @@ import java.io.IOException;
 import java.lang.reflect.InvocationTargetException;
 import java.net.MalformedURLException;
 import java.net.URL;
-import java.util.ArrayList;
 import java.util.HashMap;
 import org.eclipse.core.resources.IFile;
 import org.eclipse.core.resources.IResource;
@@ -123,7 +122,7 @@ public class GenerateDiffFileWizard extends Wizard {
         GenerateDiffFileOperation generateDiffFileOperation =
             new GenerateDiffFileOperation(
                 resources,
-                getUnaddedResources(resources),
+                unaddedResources,
                 file,
                 false,
                 false,
@@ -159,7 +158,7 @@ public class GenerateDiffFileWizard extends Wizard {
         GenerateDiffFileOperation generateDiffFileOperation =
             new GenerateDiffFileOperation(
                 resources,
-                getUnaddedResources(resources),
+                unaddedResources,
                 null,
                 true,
                 false,
@@ -185,34 +184,6 @@ public class GenerateDiffFileWizard extends Wizard {
 
   protected IResource[] getResources() {
     return mainPage.getSelectedResources();
-  }
-
-  private IResource[] getUnaddedResources(IResource[] selectedResources) {
-    ArrayList unaddedResourceList = new ArrayList();
-    for (int i = 0; i < unaddedResources.length; i++) unaddedResourceList.add(unaddedResources[i]);
-    ArrayList selectedUnaddedResourceList = new ArrayList();
-    for (int i = 0; i < selectedResources.length; i++) {
-      if (unaddedResourceList.contains(selectedResources[i])) {
-        selectedUnaddedResourceList.add(selectedResources[i]);
-      } else {
-        IResource unaddedParent = getUnaddedParent(selectedResources[i], unaddedResourceList);
-        if (unaddedParent != null && !selectedUnaddedResourceList.contains(unaddedParent))
-          selectedUnaddedResourceList.add(unaddedParent);
-      }
-    }
-    IResource[] unaddedResourceArray = new IResource[selectedUnaddedResourceList.size()];
-    selectedUnaddedResourceList.toArray(unaddedResourceArray);
-    return unaddedResourceArray;
-  }
-
-  private IResource getUnaddedParent(IResource resource, ArrayList unaddedResourceList) {
-    IResource parent = resource;
-    while (parent != null) {
-      parent = parent.getParent();
-      int index = unaddedResourceList.indexOf(parent);
-      if (index != -1) return (IResource) unaddedResourceList.get(index);
-    }
-    return null;
   }
 
   public void setSelectedResources(IResource[] selectedResources) {

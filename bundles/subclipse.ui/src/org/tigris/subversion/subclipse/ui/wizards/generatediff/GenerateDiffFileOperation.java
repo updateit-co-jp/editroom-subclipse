@@ -18,15 +18,12 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.Hashtable;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import org.eclipse.core.resources.IProject;
 import org.eclipse.core.resources.IResource;
 import org.eclipse.core.runtime.IProgressMonitor;
-import org.eclipse.core.runtime.IStatus;
 import org.eclipse.jface.dialogs.MessageDialog;
 import org.eclipse.jface.operation.IRunnableWithProgress;
 import org.eclipse.swt.dnd.Clipboard;
@@ -37,10 +34,8 @@ import org.eclipse.swt.widgets.Shell;
 import org.eclipse.team.core.RepositoryProvider;
 import org.tigris.subversion.subclipse.core.ISVNLocalResource;
 import org.tigris.subversion.subclipse.core.ISVNRepositoryLocation;
-import org.tigris.subversion.subclipse.core.SVNTeamProvider;
 import org.tigris.subversion.subclipse.core.resources.SVNWorkspaceRoot;
 import org.tigris.subversion.subclipse.ui.Policy;
-import org.tigris.subversion.subclipse.ui.SVNUIPlugin;
 import org.tigris.subversion.svnclientadapter.ISVNClientAdapter;
 
 /**
@@ -59,7 +54,6 @@ public class GenerateDiffFileOperation implements IRunnableWithProgress {
   private Shell shell;
   private boolean recursive;
   private boolean toClipboard;
-  private ArrayList newFiles;
   private IResource[] selectedResources;
   private final boolean eclipseFormat;
   private final boolean projectRelative;
@@ -163,23 +157,12 @@ public class GenerateDiffFileOperation implements IRunnableWithProgress {
 
   private void generatePatch(File tmpFile, IProgressMonitor monitor) throws Exception {
     ISVNLocalResource svnResource = SVNWorkspaceRoot.getSVNResourceFor(resources[0]);
-    newFiles = new ArrayList(Arrays.asList(unaddedResources));
-    if (!newFiles.isEmpty()) {
-      Hashtable table = getProviderMapping(unaddedResources);
-      for (Object key : table.keySet()) {
-        SVNTeamProvider provider = (SVNTeamProvider) key;
-        List list = (List) table.get(key);
-        IResource[] providerResources = (IResource[]) list.toArray(new IResource[list.size()]);
-        provider.add(providerResources, IResource.DEPTH_INFINITE, Policy.subMonitorFor(monitor, 100));
-      }
-    }
-    try {
+    try (PatchAdditions additions = new PatchAdditions()) {
+      additions.prepare(resources, unaddedResources, monitor);
       monitor.worked(100);
       PatchDestination.checkCanceled(monitor);
       if (selectedResources != null && eclipseFormat) {
-        Set<IResource> includedResources = new HashSet<>(Arrays.asList(unaddedResources));
-        includedResources.addAll(Arrays.asList(resources));
-        createEclipsePatch(includedResources.toArray(new IResource[0]), tmpFile, recursive, monitor);
+        createEclipsePatch(resources, tmpFile, recursive, monitor);
       } else {
         ISVNRepositoryLocation repository = svnResource.getRepository();
         ISVNClientAdapter svnClient = repository.getSVNClient();
@@ -200,14 +183,6 @@ public class GenerateDiffFileOperation implements IRunnableWithProgress {
         }
       }
       monitor.worked(300);
-    } finally {
-      for (Object added : newFiles) {
-        try {
-          SVNWorkspaceRoot.getSVNResourceFor((IResource) added).revert();
-        } catch (Exception e) {
-          SVNUIPlugin.log(IStatus.ERROR, Policy.bind("GenerateSVNDiff.error"), e);
-        }
-      }
     }
   }
 
@@ -232,27 +207,9 @@ public class GenerateDiffFileOperation implements IRunnableWithProgress {
   }
 
   private File[] getVersionedFiles() {
-    ArrayList versionedFileList = new ArrayList();
-    ArrayList unaddedResourceList = new ArrayList();
-    for (int i = 0; i < unaddedResources.length; i++) unaddedResourceList.add(unaddedResources[i]);
-    for (int i = 0; i < resources.length; i++) {
-      if (!containsResource(unaddedResourceList, resources[i])
-          || containsResource(newFiles, resources[i]))
-        versionedFileList.add(new File(resources[i].getLocation().toOSString()));
-    }
-    File[] files = new File[versionedFileList.size()];
-    versionedFileList.toArray(files);
-    return files;
-  }
-
-  private boolean containsResource(ArrayList list, IResource resource) {
-    if (list.contains(resource)) return true;
-    IResource parent = resource;
-    while (parent != null) {
-      parent = parent.getParent();
-      if (list.contains(parent)) return true;
-    }
-    return false;
+    return Arrays.stream(resources)
+        .map(resource -> resource.getLocation().toFile())
+        .toArray(File[]::new);
   }
 
   public void setSelectedResources(IResource[] selectedResources) {
