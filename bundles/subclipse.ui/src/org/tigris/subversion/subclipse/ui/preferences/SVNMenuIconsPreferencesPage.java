@@ -84,7 +84,7 @@ public class SVNMenuIconsPreferencesPage extends PreferencePage
 
     useDefault =
         createRadio(group, Policy.bind("MenuIconsPreferencePage.default"), 1); // $NON-NLS-1$
-    useTortoiseSVN = createRadio(group, "&TortoiseSVN", 1); // $NON-NLS-1$
+    useTortoiseSVN = createRadio(group, "&Lucide", 1); // $NON-NLS-1$
     useSubversive = createRadio(group, "&Subversive", 1); // $NON-NLS-1$
 
     createLabel(composite, "", 2); // $NON-NLS-1$

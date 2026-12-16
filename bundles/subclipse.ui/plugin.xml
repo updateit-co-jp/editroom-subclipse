@@ -1268,7 +1268,7 @@ For example:
 			<action
 				definitionId="org.tigris.subversion.subclipse.ui.merge"
 				label="%MergeAction.label"
-				icon="icons/full/tortoise/merge.gif"
+				icon="icons/full/lucide/git-merge.png"
 				helpContextId="org.tigris.subversion.subclipse.ui.team_merge_action_context"
 				class="org.tigris.subversion.subclipse.ui.actions.ConfigurableMergeAction"
 				tooltip="%MergeAction.tooltip"

@@ -285,7 +285,11 @@ public class Activator extends AbstractUIPlugin {
 
   /** Creates an image and places it in the image registry. */
   private void createImageDescriptor(String id) {
-    imageDescriptors.put(id, imageDescriptorFromPlugin(PLUGIN_ID, "icons/" + id)); // $NON-NLS-1$
+    createImageDescriptor(id, id);
+  }
+
+  private void createImageDescriptor(String id, String fileName) {
+    imageDescriptors.put(id, imageDescriptorFromPlugin(PLUGIN_ID, "icons/" + fileName)); // $NON-NLS-1$
   }
 
   public static Image getImage(String key) {
@@ -294,10 +298,10 @@ public class Activator extends AbstractUIPlugin {
 
   private void initializeImages() {
     imageDescriptors = new Hashtable(40);
-    createImageDescriptor(IMAGE_MERGE_OUTPUT);
+    createImageDescriptor(IMAGE_MERGE_OUTPUT, "lucide/git-merge.png"); // $NON-NLS-1$
     createImageDescriptor(IMAGE_MERGE_OUTPUT_IN_PROGRESS);
     createImageDescriptor(IMAGE_MERGE_OUTPUT_ABNORMAL);
-    createImageDescriptor(IMAGE_MERGE_OUTPUT_ABORTED);
+    createImageDescriptor(IMAGE_MERGE_OUTPUT_ABORTED, "lucide/circle-x.png"); // $NON-NLS-1$
     createImageDescriptor(IMAGE_REFRESH);
     createImageDescriptor(IMAGE_EXPAND_ALL);
     createImageDescriptor(IMAGE_COLLAPSE_ALL);

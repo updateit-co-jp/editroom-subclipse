@@ -112,7 +112,7 @@ public class ImageDescriptors {
     createImageDescriptor(ISVNUIConstants.IMG_UPDATE_ALL, baseURL);
     createImageDescriptor(ISVNUIConstants.IMG_COMMIT_ALL, baseURL);
 
-    createImageDescriptor(ISVNUIConstants.IMG_SHOW_DELETED, baseURL);
+    createImageDescriptor(ISVNUIConstants.IMG_SHOW_DELETED, "lucide/trash-2.png", baseURL);
 
     // special
     createImageDescriptor("glyphs/glyph1.gif", baseURL); // $NON-NLS-1$
@@ -148,38 +148,38 @@ public class ImageDescriptors {
 
     // Menues
     switch (iconSet) {
-      case ISVNUIConstants.MENU_ICON_SET_TORTOISESVN:
-        createImageDescriptor(ISVNUIConstants.IMG_MENU_UPDATE, "tortoise/update.gif", baseURL);
-        createImageDescriptor(ISVNUIConstants.IMG_MENU_COMMIT, "tortoise/commit.gif", baseURL);
+      case ISVNUIConstants.MENU_ICON_SET_LUCIDE:
+        createImageDescriptor(ISVNUIConstants.IMG_MENU_UPDATE, "lucide/download.png", baseURL);
+        createImageDescriptor(ISVNUIConstants.IMG_MENU_COMMIT, "lucide/upload.png", baseURL);
         createImageDescriptor(ISVNUIConstants.IMG_MENU_SYNC, "obj16/synch_synch.gif", baseURL);
-        createImageDescriptor(ISVNUIConstants.IMG_MENU_REVERT, "tortoise/revert.gif", baseURL);
-        createImageDescriptor(ISVNUIConstants.IMG_MENU_ADD, "tortoise/add.gif", baseURL);
-        createImageDescriptor(ISVNUIConstants.IMG_MENU_IGNORE, "tortoise/ignore.gif", baseURL);
+        createImageDescriptor(ISVNUIConstants.IMG_MENU_REVERT, "lucide/undo-2.png", baseURL);
+        createImageDescriptor(ISVNUIConstants.IMG_MENU_ADD, "lucide/plus.png", baseURL);
+        createImageDescriptor(ISVNUIConstants.IMG_MENU_IGNORE, "lucide/eye-off.png", baseURL);
         createImageDescriptor(
             ISVNUIConstants.IMG_MENU_PROPSET, "ctool16/svn_prop_add.gif", baseURL);
         createImageDescriptor(
             ISVNUIConstants.IMG_MENU_SHOWPROPERTY, "cview16/props_view.gif", baseURL);
-        createImageDescriptor(ISVNUIConstants.IMG_MENU_RELOCATE, "tortoise/relocate.gif", baseURL);
+        createImageDescriptor(ISVNUIConstants.IMG_MENU_RELOCATE, "lucide/link.png", baseURL);
         createImageDescriptor(
-            ISVNUIConstants.IMG_MENU_CHECKOUTAS, "tortoise/checkout.gif", baseURL);
+            ISVNUIConstants.IMG_MENU_CHECKOUTAS, "lucide/folder-down.png", baseURL);
         createImageDescriptor(
-            ISVNUIConstants.IMG_MENU_IMPORTFOLDER, "tortoise/import.gif", baseURL);
-        createImageDescriptor(ISVNUIConstants.IMG_MENU_LOCK, "tortoise/lock.gif", baseURL);
-        createImageDescriptor(ISVNUIConstants.IMG_MENU_UNLOCK, "tortoise/unlock.gif", baseURL);
-        createImageDescriptor(ISVNUIConstants.IMG_MENU_CLEANUP, "tortoise/cleanup.gif", baseURL);
-        createImageDescriptor(ISVNUIConstants.IMG_MENU_EXPORT, "tortoise/export.gif", baseURL);
-        createImageDescriptor(ISVNUIConstants.IMG_MENU_DIFF, "tortoise/diff.gif", baseURL);
+            ISVNUIConstants.IMG_MENU_IMPORTFOLDER, "lucide/folder-up.png", baseURL);
+        createImageDescriptor(ISVNUIConstants.IMG_MENU_LOCK, "lucide/lock.png", baseURL);
+        createImageDescriptor(ISVNUIConstants.IMG_MENU_UNLOCK, "lucide/lock-open.png", baseURL);
+        createImageDescriptor(ISVNUIConstants.IMG_MENU_CLEANUP, "lucide/eraser.png", baseURL);
+        createImageDescriptor(ISVNUIConstants.IMG_MENU_EXPORT, "lucide/log-out.png", baseURL);
+        createImageDescriptor(ISVNUIConstants.IMG_MENU_DIFF, "lucide/file-diff.png", baseURL);
         createImageDescriptor(ISVNUIConstants.IMG_MENU_PROPDELETE, "ctool16/delete.gif", baseURL);
         createImageDescriptor(ISVNUIConstants.IMG_MENU_DELETE, "ctool16/delete.gif", baseURL);
-        createImageDescriptor(ISVNUIConstants.IMG_MENU_BRANCHTAG, "tortoise/copy.gif", baseURL);
-        createImageDescriptor(ISVNUIConstants.IMG_MENU_MOVE, "tortoise/rename.gif", baseURL);
-        createImageDescriptor(ISVNUIConstants.IMG_MENU_COMPARE, "tortoise/compare.gif", baseURL);
-        createImageDescriptor(ISVNUIConstants.IMG_MENU_RESOLVE, "tortoise/resolve.gif", baseURL);
+        createImageDescriptor(ISVNUIConstants.IMG_MENU_BRANCHTAG, "lucide/git-branch.png", baseURL);
+        createImageDescriptor(ISVNUIConstants.IMG_MENU_MOVE, "lucide/pencil.png", baseURL);
+        createImageDescriptor(ISVNUIConstants.IMG_MENU_COMPARE, "lucide/columns-2.png", baseURL);
+        createImageDescriptor(ISVNUIConstants.IMG_MENU_RESOLVE, "lucide/check.png", baseURL);
         createImageDescriptor(
-            ISVNUIConstants.IMG_MENU_EDITCONFLICT, "tortoise/conflict.gif", baseURL);
-        createImageDescriptor(ISVNUIConstants.IMG_MENU_SWITCH, "tortoise/switch.gif", baseURL);
-        createImageDescriptor(ISVNUIConstants.IMG_MENU_MARKMERGED, "tortoise/merge.gif", baseURL);
-        createImageDescriptor(ISVNUIConstants.IMG_MENU_MERGE, "tortoise/merge.gif", baseURL);
+            ISVNUIConstants.IMG_MENU_EDITCONFLICT, "lucide/triangle-alert.png", baseURL);
+        createImageDescriptor(ISVNUIConstants.IMG_MENU_SWITCH, "lucide/arrow-left-right.png", baseURL);
+        createImageDescriptor(ISVNUIConstants.IMG_MENU_MARKMERGED, "lucide/git-merge.png", baseURL);
+        createImageDescriptor(ISVNUIConstants.IMG_MENU_MERGE, "lucide/git-merge.png", baseURL);
         createImageDescriptor(
             ISVNUIConstants.IMG_MENU_SHOWHISTORY, "cview16/history_view.gif", baseURL);
         createImageDescriptor(
@@ -208,7 +208,7 @@ public class ImageDescriptors {
         createImageDescriptor(ISVNUIConstants.IMG_MENU_COPY, "subversive/copy.gif", baseURL);
         break;
       default: // CVS
-        createImageDescriptor(ISVNUIConstants.IMG_MENU_MERGE, "tortoise/merge.gif", baseURL);
+        createImageDescriptor(ISVNUIConstants.IMG_MENU_MERGE, "lucide/git-merge.png", baseURL);
         createImageDescriptor(
             ISVNUIConstants.IMG_MENU_SHOWHISTORY, "cview16/history_view.gif", baseURL);
         createImageDescriptor(
