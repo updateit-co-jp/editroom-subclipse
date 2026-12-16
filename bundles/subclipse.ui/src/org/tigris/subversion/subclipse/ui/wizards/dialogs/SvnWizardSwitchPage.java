@@ -39,6 +39,7 @@ import org.eclipse.swt.widgets.TableColumn;
 import org.eclipse.swt.widgets.Text;
 import org.eclipse.ui.PlatformUI;
 import org.eclipse.ui.model.WorkbenchLabelProvider;
+import org.tigris.subversion.subclipse.core.ISVNCoreConstants;
 import org.tigris.subversion.subclipse.core.ISVNLocalResource;
 import org.tigris.subversion.subclipse.core.ISVNRemoteResource;
 import org.tigris.subversion.subclipse.core.SVNException;
@@ -542,7 +543,7 @@ public class SvnWizardSwitchPage extends SvnWizardDialogPage {
       if (!(urlCombo.getText().length() > 0
           && (headButton.getSelection() || (revisionText.getText().trim().length() > 0))))
         return false;
-      if (depthCombo.getText().equals(ISVNUIConstants.DEPTH_EXCLUDE)) {
+      if (DepthComboHelper.getDepth(depthCombo) == ISVNCoreConstants.DEPTH_EXCLUDE) {
         if (commonRoot == null || !urlCombo.getText().equals(commonRoot)) {
           setErrorMessage(Policy.bind("SwitchDialog.excludeAndSwitchError")); // $NON-NLS-1$
           return false;
