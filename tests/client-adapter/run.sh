@@ -18,6 +18,7 @@ out=target/client-adapter-test
 mkdir -p "$out"
 javac -encoding UTF-8 -cp "$cp" -d "$out" tests/client-adapter/*.java
 java -cp "$out:$cp" org.tigris.subversion.clientadapter.JavaHLRegistrationTest
+java -cp "$out:$cp" org.tigris.subversion.subclipse.ui.authentication.KeyFileHistoryTest
 for language in en ja; do
   java -Duser.language="$language" -cp "$out:$cp" org.tigris.subversion.subclipse.ui.ClientSelectionTest
 done
