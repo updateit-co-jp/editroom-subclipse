@@ -13,12 +13,14 @@ import java.io.File;
 import java.text.Collator;
 import java.util.Arrays;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.Set;
 import org.eclipse.core.resources.IProject;
 import org.eclipse.core.resources.IResource;
 import org.eclipse.core.resources.IResourceVisitor;
 import org.eclipse.core.runtime.CoreException;
+import org.eclipse.core.runtime.IPath;
 import org.eclipse.core.runtime.IProgressMonitor;
 import org.eclipse.core.runtime.IStatus;
 import org.eclipse.core.runtime.OperationCanceledException;
@@ -53,15 +55,7 @@ public class RevertResourcesCommand implements ISVNCommand {
     this.resources = resources;
   }
 
-  // derived from org.eclipse.team.internal.ui.Sorter
-  // Compares IResources by their full path. Uses Comparator because that accounts for
-  // situations like
-  // /foo
-  // /foo/file
-  // /foobar
-  // /foobar/file
-  // where if ordered using string compare, foobar would come after foo and before foo/file,
-  // and that would break the parent/child ordering of the array
+  // Keep the historical display order. Siblings can sort between a folder and a descendant.
   public static final Comparator resourceComparator =
       new Comparator() {
         Collator collator = Collator.getInstance();
@@ -85,7 +79,7 @@ public class RevertResourcesCommand implements ISVNCommand {
     monitor = IProgressMonitor.nullSafe(monitor);
     checkCanceled(monitor);
     final Set<IResource> propertiesOnlyFolders = new LinkedHashSet<IResource>();
-    // sort first, so that all children of a folder directly follow it in the array
+    Set<IPath> revertedAdds = new HashSet<>();
     Arrays.sort(resources, resourceComparator);
     ISVNClientAdapter svnClient = root.getRepository().getSVNClient();
     try {
@@ -110,11 +104,15 @@ public class RevertResourcesCommand implements ISVNCommand {
       }
       for (int i = 0; i < resources.length; i++) {
         checkCanceled(monitor);
+        // Reverting an add leaves the file on disk but unversioned. Do not reinterpret a
+        // duplicate or a descendant as permission to delete it, even after unrelated entries.
+        IPath current = resources[i].getFullPath();
+        if (alreadyReverted(current, revertedAdds)) {
+          monitor.worked(100);
+          continue;
+        }
         SVNStatusKind status = revertStatus(svnClient, resources[i]);
-        // If a folder add is reverted, all the adds underneath it will be reverted too.
-        // Don't try to revert them. Because the resources are sorted by path we can just
-        // keep going along the IResource array until we find one that doesn't have the
-        // current as a base path.
+        if (SVNStatusKind.ADDED.equals(status)) revertedAdds.add(current);
         if (resources[i].getType() == IResource.FOLDER && SVNStatusKind.ADDED.equals(status)) {
           checkCanceled(monitor);
           svnClient.revert(resources[i].getLocation().toFile(), true);
@@ -141,14 +139,6 @@ public class RevertResourcesCommand implements ISVNCommand {
                 false);
           } catch (CoreException e) {
             SVNProviderPlugin.log(Status.WARNING, "", e);
-          }
-          // If folder path has no ending / we can have problem where dir foobar will look like
-          // subdir of foo
-          String baseFullPath = resources[i].getFullPath().addTrailingSeparator().toString();
-          while (i < resources.length - 1
-              && resources[i + 1].getFullPath().toString().startsWith(baseFullPath)) {
-            monitor.worked(100);
-            i++;
           }
         } else {
           if (SVNStatusKind.UNVERSIONED.equals(status)) {
@@ -185,6 +175,14 @@ public class RevertResourcesCommand implements ISVNCommand {
       }
       monitor.done();
     }
+  }
+
+  static boolean alreadyReverted(IPath path, Set<IPath> revertedAdds) {
+    if (revertedAdds.isEmpty()) return false;
+    for (IPath parent = path; parent.segmentCount() > 0; parent = parent.removeLastSegments(1)) {
+      if (revertedAdds.contains(parent)) return true;
+    }
+    return false;
   }
 
   private static SVNStatusKind revertStatus(ISVNClientAdapter client, IResource resource)
