@@ -66,6 +66,7 @@ public class SvnRevPropertiesView extends ViewPart {
   private TableViewer tableViewer;
   private TextViewer textViewer;
   private ISVNResource selection;
+  private SVNRevision.Number historyRevision;
   private Display display;
   private Job load;
   private Action refreshAction;
@@ -375,13 +376,14 @@ public class SvnRevPropertiesView extends ViewPart {
     reset();
     ISVNResource target = selection;
     if (target == null) return;
+    SVNRevision.Number pinned = historyRevision;
     String message = Policy.bind("SvnRevPropertiesView.loading"); // $NON-NLS-1$
     statusLabel.setText(message);
     load =
         new Job(message) {
           @Override
           protected IStatus run(IProgressMonitor monitor) {
-            Result result = read(target, monitor);
+            Result result = read(target, pinned, monitor);
             if (monitor.isCanceled()) return Status.CANCEL_STATUS;
             async(
                 () -> {
@@ -415,15 +417,17 @@ public class SvnRevPropertiesView extends ViewPart {
     }
   }
 
-  private static Result read(ISVNResource target, IProgressMonitor monitor) {
-    SVNRevision revision = null;
+  private static Result read(
+      ISVNResource target, SVNRevision.Number pinned, IProgressMonitor monitor) {
+    SVNRevision revision = pinned;
     try {
       ISVNLocalResource local = target instanceof ISVNLocalResource r ? r : null;
       if (local != null && !local.isManaged()) {
         return Result.empty(null, "SvnPropertiesView.resourceNotManaged"); // $NON-NLS-1$
       }
-      revision =
-          local != null ? local.getRevision() : ((ISVNRemoteResource) target).getRevision();
+      if (revision == null) {
+        revision = local != null ? local.getRevision() : ((ISVNRemoteResource) target).getRevision();
+      }
       if (!(revision instanceof SVNRevision.Number number) || number.getNumber() < 0) {
         return Result.empty(null, "SvnRevPropertiesView.noRevision"); // $NON-NLS-1$
       }
@@ -504,17 +508,21 @@ public class SvnRevPropertiesView extends ViewPart {
   }
 
   public void clearSvnProperties() {
-    selection = null;
-    reset();
+    showSvnProperties(null, null);
   }
 
   public void showSvnProperties(ISVNLocalResource resource) throws SVNException {
-    selection = resource;
-    reset();
+    showSvnProperties(resource, null);
   }
 
   public void showSvnProperties(ISVNRemoteResource resource) throws SVNException {
+    showSvnProperties(resource, null);
+  }
+
+  /** In history, the selected row can differ from the folder's own revision. */
+  public void showSvnProperties(ISVNResource resource, SVNRevision.Number revision) {
     selection = resource;
+    historyRevision = revision;
     reset();
   }
 
