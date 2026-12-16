@@ -5,9 +5,12 @@
  *******************************************************************************/
 package org.tigris.subversion.subclipse.ui.operations;
 
+import java.io.IOException;
+import java.security.MessageDigest;
 import java.util.HashMap;
 import java.util.Map;
 import org.eclipse.core.resources.IContainer;
+import org.eclipse.core.resources.IFile;
 import org.eclipse.core.resources.IFolder;
 import org.eclipse.core.resources.IResource;
 import org.eclipse.core.runtime.CoreException;
@@ -23,6 +26,7 @@ import org.tigris.subversion.svnclientadapter.SVNStatusKind;
 public final class ReplaceApproval {
   private final Map<IResource, Long> stamps = new HashMap<>();
   private final Map<IFolder, Map<IResource, Long>> folders = new HashMap<>();
+  private final Map<IFile, byte[]> content = new HashMap<>();
 
   public ReplaceApproval(IResource[] resources) {
     for (IResource resource : resources) stamps.put(resource, resource.getModificationStamp());
@@ -33,13 +37,45 @@ public final class ReplaceApproval {
       throws CoreException, InterruptedException {
     for (IResource resource : stamps.keySet()) {
       if (monitor.isCanceled()) throw new InterruptedException();
-      if (removeUnversioned && resource instanceof IFolder folder && folder.isAccessible()) {
+      if (resource instanceof IFile file && ReplaceRecovery.regular(file)) {
+        content.put(file, fingerprint(file, monitor));
+      } else if (removeUnversioned && resource instanceof IFolder folder && folder.isAccessible()) {
         LocalResourceStatus status = SVNWorkspaceRoot.peekResourceStatusFor(folder);
-        if (status != null && SVNStatusKind.UNVERSIONED.equals(status.getTextStatus()))
-          folders.put(folder, children(folder, monitor));
+        if (status != null && SVNStatusKind.UNVERSIONED.equals(status.getTextStatus())) {
+          Map<IResource, Long> members = children(folder, monitor);
+          folders.put(folder, members);
+          for (IResource member : members.keySet()) {
+            if (member instanceof IFile file) content.put(file, fingerprint(file, monitor));
+          }
+        }
       }
     }
     if (monitor.isCanceled()) throw new InterruptedException();
+  }
+
+  private static byte[] fingerprint(IFile file, IProgressMonitor monitor)
+      throws SVNException, InterruptedException {
+    if (monitor.isCanceled()) throw new InterruptedException();
+    if (!ReplaceRecovery.regular(file)) throw changed();
+    try {
+      byte[] digest = ReplaceRecovery.fingerprint(file.getLocation().toFile().toPath(), monitor);
+      if (digest == null || monitor.isCanceled()) throw new InterruptedException();
+      return digest;
+    } catch (IOException e) {
+      throw SVNException.wrapException(e);
+    }
+  }
+
+  // A backup already contains the file's digest. Reuse it rather than reading the same
+  // bytes a second time. The backup is separately compared with the disk before revert.
+  boolean matchesContent(IResource resource, ReplaceRecovery backup, IProgressMonitor monitor)
+      throws SVNException, InterruptedException {
+    if (!(resource instanceof IFile file)) return true;
+    byte[] approved = content.get(file);
+    if (approved == null) return true;
+    return backup != null
+        ? backup.matchesSaved(approved)
+        : MessageDigest.isEqual(approved, fingerprint(file, monitor));
   }
 
   boolean matches(IResource resource) {
@@ -55,6 +91,9 @@ public final class ReplaceApproval {
       Map<IResource, Long> expected = folders.getOrDefault(folder, Map.of());
       if (!expected.equals(children(folder, monitor))
           || !folder.isSynchronized(IResource.DEPTH_INFINITE)) return false;
+      for (IResource member : expected.keySet()) {
+        if (!matchesContent(member, null, monitor)) return false;
+      }
     }
     return matches(resource);
   }

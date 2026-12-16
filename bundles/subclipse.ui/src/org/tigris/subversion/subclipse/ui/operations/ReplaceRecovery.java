@@ -131,7 +131,11 @@ final class ReplaceRecovery implements AutoCloseable {
     if (regular(file)) revertedDigest = fingerprint(file.getLocation().toFile().toPath(), null);
   }
 
-  private static boolean regular(IFile file) {
+  boolean matchesSaved(byte[] approved) {
+    return MessageDigest.isEqual(savedDigest, approved);
+  }
+
+  static boolean regular(IFile file) {
     return file.isAccessible()
         && !file.isLinked(IResource.CHECK_ANCESTORS)
         && file.getLocation() != null

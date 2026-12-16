@@ -114,6 +114,8 @@ public class ReplaceOperation extends UpdateOperation {
             }
             checked = true;
           }
+          if ((delete || revert) && !approval.matchesContent(resource, backup, monitor))
+            throw new SVNException(Policy.bind("ReplaceOperation.changed"));
           if (backup != null) backup.verifySaved(monitor);
           if ((delete || revert)
               && resource instanceof IFile
