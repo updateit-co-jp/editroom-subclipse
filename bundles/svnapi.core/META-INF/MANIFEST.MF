@@ -2,14 +2,14 @@ Manifest-Version: 1.0
 Bundle-ManifestVersion: 2
 Bundle-Name: Subversion Client Adapter
 Bundle-SymbolicName: org.tigris.subversion.clientadapter;singleton:=true
-Bundle-Version: 1.10.0
+Bundle-Version: 1.10.1.qualifier
 Bundle-Activator: org.tigris.subversion.clientadapter.Activator
 Bundle-Vendor: Subclipse
-Require-Bundle: org.eclipse.core.runtime
+Require-Bundle: org.eclipse.core.runtime;bundle-version="3.33.100"
 Bundle-ActivationPolicy: lazy
 Export-Package: org.tigris.subversion.clientadapter,
  org.tigris.subversion.svnclientadapter,
  org.tigris.subversion.svnclientadapter.utils
-Bundle-RequiredExecutionEnvironment: JavaSE-1.6
+Bundle-RequiredExecutionEnvironment: JavaSE-21
 Bundle-ClassPath: .,
  lib/adapter-base-1.10.0.jar

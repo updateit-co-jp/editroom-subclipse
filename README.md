@@ -1,12 +1,30 @@
-# Subclipse  [![Build Status](https://github.com/subclipse/subclipse/workflows/Subclipse%20Build/badge.svg)](https://github.com/subclipse/subclipse/actions)
+# udi-subclipse  [![Build Status](https://github.com/updateit-co-jp/udi-subclipse/actions/workflows/build.yml/badge.svg)](https://github.com/updateit-co-jp/udi-subclipse/actions/workflows/build.yml)
 
-Subclipse is an Eclipse Team Provider plugin for Apache Subversion. 
+Subclipse をベースにした Eclipse 用の Subversion チームプロバイダーです。
 
-Information on Requirements, Installation, Development etc. is available in the [wiki](https://github.com/subclipse/subclipse/wiki)
+## このフォークの動作要件
 
-**NOTE:** Unfortunately this project is only minimally maintained and is reliant solely on contributions from others via PR. We can help make new releases if enough interesting contributions show up but there is otherwise no one who actively works on this code any longer.
+- Eclipse の起動に **Java 21 以上**が必要です。ワークスペースの各プロジェクトで設定する Java のバージョンとは別です。
+- リリースの下限は **Eclipse Platform 4.36 (2025-06)** です。4.35 でも Java 21 は使用できますが、[Codex for Eclipse](https://github.com/updateit-co-jp/codex-for-eclipse-plugin) と検証基準を揃えるため 4.36 を採用しています。4.35 以前の IDE では先に Eclipse を更新してください。
+- この下限は本体とオプションの各 feature に適用します。Graph は GEF、Mylyn 連携は Mylyn 4.7 以降の 4.x 系が必要です。
+- 更新サイトだけでは SVN クライアント本体は入りません。JavaHL の同梱と SVNKit への依存解消は別作業です。
 
-We recommend installing the [Subclipse snapshot release](https://github.com/subclipse/subclipse/wiki#snapshot-builds) so that when there are contributions that are merged you receive them and are not dependent on a new official release being published.
+## ビルド・導入
+
+JDK 21 に `JAVA_HOME` と `PATH` を合わせ、リポジトリのルートで次を実行します。Maven Wrapper が Maven 3.9.11 を取得します。Tycho は 5.0.3、ビルド対象は Eclipse 2025-06 のリリース時点のリポジトリに固定しています。
+
+```sh
+./mvnw -B -ntp clean verify
+python3 releng/verify-site.py
+```
+
+Windows では `mvnw.cmd` を使用してください。生成した `releng/update-site/target/*.zip` を Eclipse の「ヘルプ」→「新規ソフトウェアのインストール」→「追加」→「アーカイブ」で選択します。
+
+Linux x86_64 の CI ではさらに `bash releng/verify-platform.sh` を実行します。公式の Eclipse Platform を一時展開し、同じ Java 21 で本体の ZIP を 4.35 で拒否、4.36 で導入できることを p2 director で確認します。既存の Eclipse には触れません。
+
+## 上流プロジェクトの参考情報
+
+以下のリンクは上流 Subclipse 用です。このフォークの配布先・動作要件とは異なります。
 
 ## SVNKit
 

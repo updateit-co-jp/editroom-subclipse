@@ -20,26 +20,28 @@ jobs:
       with:
         persist-credentials: false
 
-    - name: Set up JDK 1.8
+    - name: Set up JDK 21
       uses: actions/setup-java@v5
       with:
-        java-version: '8'
-        distribution: 'adopt'
-
-    - name: Cache Maven packages
-      uses: actions/cache@v4
-      with:
-        path: ~/.m2
-        key: ${{ runner.os }}-m2-${{ hashFiles('**/pom.xml') }}
-        restore-keys: ${{ runner.os }}-m2
+        java-version: '21'
+        distribution: 'temurin'
+        cache: maven
+        cache-dependency-path: |
+          **/pom.xml
+          .mvn/extensions.xml
+          .mvn/wrapper/maven-wrapper.properties
 
     - name: Build with Maven
       run: |
-        mvn -B package --file pom.xml
-        ARTIFACT_PATHNAME=$(ls ./releng/update-site/target/*.zip | head -n 1)
+        ./mvnw -B -ntp clean verify
+        python3 releng/verify-site.py
+        ARTIFACT_PATHNAME=$(realpath ./releng/update-site/target/*.zip)
         ARTIFACT_NAME=$(basename $ARTIFACT_PATHNAME .zip)
         echo ARTIFACT_PATHNAME=$ARTIFACT_PATHNAME >> $GITHUB_ENV
         echo ARTIFACT_NAME=$ARTIFACT_NAME >> $GITHUB_ENV
+
+    - name: Verify Eclipse compatibility boundary
+      run: bash releng/verify-platform.sh
 
     - name: Archive Update Site
       uses: actions/upload-artifact@v5
