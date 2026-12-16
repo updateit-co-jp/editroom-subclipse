@@ -1,6 +1,11 @@
 package org.tigris.subversion.subclipse.graph.dialogs;
 
+import java.io.EOFException;
 import java.io.File;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.file.AccessDeniedException;
+import java.nio.file.FileAlreadyExistsException;
 import org.eclipse.core.runtime.IPath;
 import org.eclipse.core.runtime.Path;
 import org.eclipse.draw2d.Graphics;
@@ -155,13 +160,6 @@ public class SaveImageDialog extends TrayDialog {
     File output = outputFile();
     if (output == null) return;
     String fileName = output.getPath();
-    if (output.exists()
-        && !MessageDialog.openConfirm(
-            getShell(),
-            Policy.bind("ReplaceWithAction.confirmOverwrite"),
-            Policy.bind("HistoryView.overwriteOutfile", fileName))) return;
-    if (!fileName.equals(fileText.getText())) fileText.setText(fileName);
-
     int format = fileTypeCombo.getSelectionIndex();
     int imageType =
         switch (format) {
@@ -170,18 +168,37 @@ public class SaveImageDialog extends TrayDialog {
           default -> SWT.IMAGE_BMP;
         };
     try {
+      GraphImageFile target = new GraphImageFile(output.toPath());
+      if (target.exists()
+          && !MessageDialog.openConfirm(
+              getShell(),
+              Policy.bind("ReplaceWithAction.confirmOverwrite"),
+              Policy.bind("HistoryView.overwriteOutfile", fileName))) return;
+
       BusyIndicator.showWhile(
           getShell().getDisplay(),
           () -> {
             ImageLoader loader = new ImageLoader();
             loader.data = new ImageData[] {renderGraph()};
-            loader.save(fileName, imageType);
+            try {
+              target.save(stream -> loader.save(stream, imageType));
+            } catch (IOException e) {
+              throw new UncheckedIOException(e);
+            }
           });
-    } catch (SWTException | IllegalArgumentException e) {
+    } catch (IOException | UncheckedIOException | SWTException | IllegalArgumentException e) {
+      Throwable reason = e instanceof UncheckedIOException ? e.getCause() : e;
+      String message =
+          switch (reason) {
+            case FileAlreadyExistsException ignored -> Policy.bind("GraphImageSave.changed");
+            case AccessDeniedException ignored -> Policy.bind("GraphImageSave.unwritable");
+            case EOFException ignored -> Policy.bind("GraphImageSave.noData");
+            default -> reason.getLocalizedMessage();
+          };
       MessageDialog.openError(
           getShell(),
           Policy.bind("GraphImageSave.errorTitle"),
-          Policy.bind("GraphImageSave.error", fileName, e.getLocalizedMessage()));
+          Policy.bind("GraphImageSave.error", fileName, message));
       return;
     }
 

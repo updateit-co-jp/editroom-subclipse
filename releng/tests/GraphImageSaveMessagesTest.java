@@ -17,7 +17,8 @@ public class GraphImageSaveMessagesTest {
     try (var in = GraphImageSaveMessagesTest.class.getResourceAsStream(file)) {
       var messages = new PropertyResourceBundle(in);
       for (String key : new String[] {
-        "action", "title", "type", "file", "browse", "choose", "errorTitle", "error", "empty"
+        "action", "title", "type", "file", "browse", "choose", "errorTitle", "error", "empty",
+        "changed", "unwritable", "noData"
       }) {
         String value = messages.getString("GraphImageSave." + key);
         if (value.isBlank() || (ja && value.chars().allMatch(ch -> ch < 128)))
