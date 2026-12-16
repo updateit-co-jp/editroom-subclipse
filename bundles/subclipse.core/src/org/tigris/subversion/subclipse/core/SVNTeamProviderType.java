@@ -67,12 +67,18 @@ public class SVNTeamProviderType extends RepositoryProviderType {
       synchronized (projectsToShare) {
         for (Iterator<IProject> iter = projectsToShare.iterator(); iter.hasNext(); ) {
           IProject project = iter.next();
-          if (RepositoryProvider.isShared(project)) {
-            iter.remove();
-          }
+          if (skipQueuedProject(project)) iter.remove();
         }
         return !projectsToShare.isEmpty();
       }
+    }
+
+    // A project can close or acquire another provider while waiting for the workspace rule.
+    // The temporary marker installed by share() is not a real Team provider mapping.
+    private static boolean skipQueuedProject(IProject project) {
+      if (project.isAccessible() && !RepositoryProvider.isShared(project)) return false;
+      SVNWorkspaceRoot.unsetManagedBySubclipse(project);
+      return true;
     }
 
     public void share(IProject project) {
@@ -95,7 +101,7 @@ public class SVNTeamProviderType extends RepositoryProviderType {
       next = getNextProject();
       monitor.beginTask(null, IProgressMonitor.UNKNOWN);
       while (next != null) {
-        if (next.isAccessible()) {
+        if (!skipQueuedProject(next)) {
           autoconnectSVNProject(next, Policy.subMonitorFor(monitor, IProgressMonitor.UNKNOWN));
         }
         next = getNextProject();
