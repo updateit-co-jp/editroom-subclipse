@@ -36,6 +36,20 @@ public final class MylynTaskReferenceTest {
     equal("text", message, second.getText());
   }
 
+  /** Obtain a lazy reference before the last resource leaves the incoming change set. */
+  public static void verifyLastRemoval(
+      Object row, Runnable removeLast, String savedMessage, String explicitUrl) {
+    AbstractTaskReference pending = adapt(row);
+    removeLast.run();
+    equal("saved text", savedMessage, pending.getText());
+    equal("saved link", explicitUrl, pending.getTaskUrl());
+    equal("removed repository", null, pending.getRepositoryUrl());
+    if (Platform.getAdapterManager().loadAdapter(row, AbstractTaskReference.class.getName())
+        != null) {
+      throw new AssertionError("Empty change set was still adapted");
+    }
+  }
+
   private static AbstractTaskReference adapt(Object row) {
     Object adapter =
         Platform.getAdapterManager().loadAdapter(row, AbstractTaskReference.class.getName());

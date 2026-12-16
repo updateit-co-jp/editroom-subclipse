@@ -15,7 +15,7 @@ import org.eclipse.mylyn.internal.tasks.ui.TasksUiPlugin;
 import org.eclipse.mylyn.tasks.core.TaskRepository;
 import org.eclipse.mylyn.team.ui.AbstractTaskReference;
 import org.eclipse.team.core.TeamException;
-import org.eclipse.team.core.synchronize.SyncInfoTree;
+import org.eclipse.team.core.synchronize.SyncInfo;
 import org.eclipse.team.internal.core.subscribers.CheckedInChangeSet;
 import org.tigris.subversion.subclipse.core.ISVNRemoteResource;
 import org.tigris.subversion.subclipse.core.ISVNResource;
@@ -78,21 +78,30 @@ class SubclipseLinkedTaskInfo extends AbstractTaskReference {
   }
 
   public String getText() {
-    if (comment == null && changeSet != null) {
-      try {
-        SyncInfoTree syncInfoSet = changeSet.getSyncInfoSet();
-        SVNStatusSyncInfo info = (SVNStatusSyncInfo) syncInfoSet.getSyncInfo(resource);
-        ISVNRemoteResource remoteResource = (ISVNRemoteResource) info.getRemote();
-
-        SVNRevision rev = remoteResource.getLastChangedRevision();
-        ISVNLogMessage[] messages =
-            remoteResource.getLogMessages(rev, rev, SVNRevision.START, false, false, 1, false);
-        comment = messages[0].getMessage();
-      } catch (TeamException ex) {
-        comment = changeSet.getComment();
-      }
-    }
+    if (comment == null && changeSet != null) comment = readChangeSetComment();
     return comment;
+  }
+
+  private String readChangeSetComment() {
+    // The synchronization view can remove a member after Mylyn has adapted the set.
+    SyncInfo info = changeSet.getSyncInfoSet().getSyncInfo(resource);
+    if (!(info instanceof SVNStatusSyncInfo)
+        || !(info.getRemote() instanceof ISVNRemoteResource remote)) {
+      return changeSet.getComment();
+    }
+    try {
+      SVNRevision rev = remote.getLastChangedRevision();
+      if (rev == null) return changeSet.getComment();
+      ISVNLogMessage[] messages =
+          remote.getLogMessages(rev, rev, SVNRevision.START, false, false, 1, false);
+      if (messages != null && messages.length > 0 && messages[0] != null) {
+        String full = messages[0].getMessage();
+        if (full != null) return full;
+      }
+    } catch (TeamException ex) {
+      // The change set already has a comment even if the full log is unavailable.
+    }
+    return changeSet.getComment();
   }
 
   private void init() {
@@ -103,7 +112,8 @@ class SubclipseLinkedTaskInfo extends AbstractTaskReference {
     try {
       ISVNResource svnResource = logEntry == null ? null : logEntry.getResource();
       IResource local = svnResource == null ? resource : svnResource.getResource();
-      if (local != null) {
+      if (local != null
+          && (changeSet == null || changeSet.getSyncInfoSet().getSyncInfo(local) != null)) {
         props = ProjectProperties.getProjectProperties(local);
         if (props != null) trackerUrl = props.getUrl();
       } else if (svnResource != null) {
