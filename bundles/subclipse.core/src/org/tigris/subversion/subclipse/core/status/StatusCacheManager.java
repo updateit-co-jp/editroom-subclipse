@@ -25,6 +25,7 @@ import org.eclipse.core.resources.IResourceVisitor;
 import org.eclipse.core.resources.ResourcesPlugin;
 import org.eclipse.core.runtime.CoreException;
 import org.eclipse.core.runtime.IPath;
+import org.eclipse.core.runtime.IStatus;
 import org.eclipse.core.runtime.Preferences;
 import org.eclipse.core.runtime.Preferences.PropertyChangeEvent;
 import org.eclipse.core.runtime.QualifiedName;
@@ -246,7 +247,7 @@ public class StatusCacheManager
     //        } else {
     // we don't know if resource is managed or not, we must update its status
     strategy.setStatusCache(statusCache);
-    ISVNStatus[] statuses = strategy.statusesToUpdate(resource);
+    ISVNStatus[] statuses = queryStatuses(resource, strategy);
     if (!hasAccessibleProject(resource)) return LocalResourceStatus.NONE;
     setStatuses(resource, statuses);
     status = statusCache.getStatus(resource);
@@ -279,6 +280,20 @@ public class StatusCacheManager
     }
   }
 
+  static ISVNStatus[] queryStatuses(IResource resource, StatusUpdateStrategy strategy)
+      throws SVNException {
+    try {
+      return strategy.statusesToUpdate(resource);
+    } catch (SVNException failure) {
+      // A project can disappear while the adapter is querying it. Keep cancellation and
+      // failures for live projects, including requests for deleted children.
+      if (failure.operationInterrupted()
+          || failure.getStatus().matches(IStatus.CANCEL)
+          || hasAccessibleProject(resource)) throw failure;
+      return null;
+    }
+  }
+
   // A deleted child can still have a status in a live working copy. Only test its project.
   static boolean hasAccessibleProject(IResource resource) {
     IProject project = resource.getProject();
@@ -306,8 +321,8 @@ public class StatusCacheManager
         (depth == IResource.DEPTH_INFINITE)
             ? (StatusUpdateStrategy) new RecursiveStatusUpdateStrategy(statusCache)
             : (StatusUpdateStrategy) new NonRecursiveStatusUpdateStrategy(statusCache);
+    ISVNStatus[] statuses = queryStatuses(resource, strategy);
     try {
-      ISVNStatus[] statuses = strategy.statusesToUpdate(resource);
       // Do not invalidate cached entries unless we could actually query this working copy.
       if (statuses == null || !hasAccessibleProject(resource)) return new IResource[0];
       List<IResource> refreshedResources = updateCache(resource, statuses);

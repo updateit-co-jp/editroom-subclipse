@@ -64,7 +64,8 @@ public class RecursiveStatusUpdateStrategy extends StatusUpdateStrategy {
       svnClientAdapterStatus = SVNProviderPlugin.getPlugin().getSVNClient();
       statuses = svnClientAdapterStatus.getStatus(location.toFile(), true, true);
     } catch (SVNClientException e1) {
-      if (!e1.getMessage().contains(SVNProviderPlugin.UPGRADE_NEEDED)) {
+      String message = e1.getMessage();
+      if (message == null || !message.contains(SVNProviderPlugin.UPGRADE_NEEDED)) {
         throw SVNException.wrapException(e1);
       }
     } finally {

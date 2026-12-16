@@ -6,6 +6,10 @@ import org.eclipse.core.resources.IFile;
 import org.eclipse.core.resources.IProject;
 import org.eclipse.core.resources.IResource;
 import org.eclipse.core.resources.IWorkspaceRoot;
+import org.eclipse.core.runtime.IStatus;
+import org.eclipse.core.runtime.Status;
+import org.tigris.subversion.subclipse.core.SVNException;
+import org.tigris.subversion.svnclientadapter.ISVNStatus;
 
 /**
  * Standalone after ./mvnw clean verify, with subclipse.core/target/classes, the Eclipse
@@ -44,6 +48,24 @@ public final class StaleRefreshTest {
             });
   }
 
+  private static void verifyQueryFailure(
+      IResource resource, SVNException failure, boolean shouldSkip) throws SVNException {
+    StatusUpdateStrategy strategy =
+        new StatusUpdateStrategy(null) {
+          @Override
+          ISVNStatus[] statusesToUpdate(IResource item) throws SVNException {
+            throw failure;
+          }
+        };
+    try {
+      if (StatusCacheManager.queryStatuses(resource, strategy) != null || !shouldSkip) {
+        throw new AssertionError("Only a stale project may skip an unsuccessful query");
+      }
+    } catch (SVNException actual) {
+      if (shouldSkip || actual != failure) throw actual;
+    }
+  }
+
   public static void main(String[] args) throws Exception {
     IProject removed = (IProject) resource(IProject.class, null, false);
     IProject open = (IProject) resource(IProject.class, null, true);
@@ -67,6 +89,12 @@ public final class StaleRefreshTest {
         throw new AssertionError("Missing location is not an empty working copy");
       }
     }
-    System.out.println("Stale refresh: 4 project, 4 pending write and 8 no-location checks passed");
+    SVNException failure = new SVNException("busy");
+    verifyQueryFailure(stale, failure, true);
+    verifyQueryFailure(missingChild, failure, false);
+    verifyQueryFailure(stale, new SVNException("interrupted", true), false);
+    verifyQueryFailure(stale, new SVNException(new Status(IStatus.CANCEL, "test", "stop")), false);
+    System.out.println(
+        "Stale refresh: 4 project, 4 pending write, 8 no-location and 4 query checks passed");
   }
 }
