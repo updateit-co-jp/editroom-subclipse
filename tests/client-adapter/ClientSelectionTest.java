@@ -18,6 +18,12 @@ import org.tigris.subversion.svnclientadapter.ISVNClientAdapter;
 /** Tests the production client entry points with test-only registration and no JNI. */
 public class ClientSelectionTest {
   private static File configDirectory;
+  private static SVNClientManager activeManager;
+
+  private static void checkOutsideManagerMonitor() {
+    check(!Thread.holdsLock(activeManager), "SVN client calls must not hold the manager monitor");
+  }
+
   private static final ISVNClientAdapter CLIENT =
       (ISVNClientAdapter)
           Proxy.newProxyInstance(
@@ -25,6 +31,7 @@ public class ClientSelectionTest {
               new Class<?>[] {ISVNClientAdapter.class},
               new InvocationHandler() {
                 public Object invoke(Object proxy, Method method, Object[] args) {
+                  checkOutsideManagerMonitor();
                   if ("getAdminDirectoryName".equals(method.getName())) return ".svn";
                   if ("isThreadsafe".equals(method.getName())) return Boolean.TRUE;
                   if ("setConfigDirectory".equals(method.getName())) {
@@ -41,12 +48,14 @@ public class ClientSelectionTest {
     int calls;
 
     public boolean isAvailable() {
+      checkOutsideManagerMonitor();
       if (this == SVN_KIT) throw new AssertionError("SVNKit availability must not be checked");
       if (this == BAD_PROBE) throw new NoClassDefFoundError("missing API");
       return this != UNAVAILABLE;
     }
 
     public ISVNClientAdapter getAdapter() {
+      checkOutsideManagerMonitor();
       calls++;
       if (this == UNAVAILABLE || this == SVN_KIT) throw new AssertionError(name());
       if (this == BAD_CREATION) throw new UnsatisfiedLinkError("missing JNI");
@@ -96,6 +105,7 @@ public class ClientSelectionTest {
     setField(Activator.class, null, "plugin", plugin);
     new SVNProviderPlugin();
     SVNClientManager manager = new SVNClientManager();
+    activeManager = manager;
 
     checkBlocked(manager);
     providers.put("svnkit", Kind.SVN_KIT);

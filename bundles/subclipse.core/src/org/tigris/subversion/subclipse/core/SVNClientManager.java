@@ -24,9 +24,9 @@ import org.tigris.subversion.svnclientadapter.SVNClientException;
 public class SVNClientManager {
   private static String DEFAULT_ADMIN_DIR = ".svn";
   private String svnAdminDir = null;
-  private File configDir = null;
+  private volatile File configDir;
   private boolean fetchChangePathOnDemand = true;
-  private ISVNClientAdapter cachedClient;
+  private volatile ISVNClientAdapter cachedClient;
 
   public static final String UNABLE_TO_LOAD_DEFAULT_CLIENT = "Unable to load default SVN Client";
 
@@ -48,11 +48,12 @@ public class SVNClientManager {
   }
 
   /** Updates the configuration directory for future and already-cached clients. */
-  public synchronized void setConfigDir(File configDir) {
+  public void setConfigDir(File configDir) {
     this.configDir = configDir;
-    if (cachedClient != null) {
+    ISVNClientAdapter client = cachedClient;
+    if (client != null) {
       try {
-        cachedClient.setConfigDirectory(configDir);
+        client.setConfigDirectory(configDir);
       } catch (SVNClientException e) {
         SVNProviderPlugin.log(SVNException.wrapException(e));
       }
@@ -60,9 +61,12 @@ public class SVNClientManager {
   }
 
   /** Returns a native JavaHL client or reports the missing prerequisite. */
-  public synchronized ISVNClientAdapter getSVNClient() throws SVNException {
-    if (cachedClient != null) return cachedClient;
+  public ISVNClientAdapter getSVNClient() throws SVNException {
+    ISVNClientAdapter cached = cachedClient;
+    if (cached != null) return cached;
 
+    // Native provider initialization can synchronously call the UI to report an error.
+    // Do not hold the manager monitor while calling into the native provider.
     Activator adapters = Activator.getDefault();
     ISVNClientAdapter client =
         adapters == null ? null : adapters.getClientAdapter(Activator.JAVAHL_CLIENT);
@@ -75,9 +79,10 @@ public class SVNClientManager {
   }
 
   private void setupClientAdapter(ISVNClientAdapter svnClient) throws SVNException {
-    if (configDir != null) {
+    File directory = configDir;
+    if (directory != null) {
       try {
-        svnClient.setConfigDirectory(configDir);
+        svnClient.setConfigDirectory(directory);
       } catch (SVNClientException e) {
         throw SVNException.wrapException(e);
       }
