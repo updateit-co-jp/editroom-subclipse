@@ -1,6 +1,10 @@
 package org.tigris.subversion.subclipse.ui.conflicts;
 
+import java.io.IOException;
 import java.lang.reflect.InvocationTargetException;
+import java.nio.file.Files;
+import java.nio.file.attribute.BasicFileAttributes;
+import java.nio.file.attribute.FileTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
@@ -73,6 +77,7 @@ public class ResolveTreeConflictWizardMainPage extends WizardPage {
   private ISVNStatus remoteCopiedTo;
   private ISVNStatus[] adds;
   private IResource mergeTarget;
+  private TargetState chosenState;
   private IResource theirs;
   private IResource mine;
 
@@ -877,17 +882,51 @@ public class ResolveTreeConflictWizardMainPage extends WizardPage {
     return from != null && to != null && !from.isPrefixOf(to) && !to.isPrefixOf(from);
   }
 
+  // A resource handle can point to a different file at the same path even
+  // when the workspace is synchronized. Record both Eclipse and filesystem
+  // metadata. Do not read the file contents or do this I/O on the UI thread.
+  record TargetState(
+      java.nio.file.Path path,
+      long stamp,
+      Object fileKey,
+      FileTime created,
+      FileTime modified,
+      long size) {
+    static TargetState read(IResource source, IResource target) throws IOException {
+      if (!isMergeCandidate(source, target)
+          || !target.isSynchronized(IResource.DEPTH_ZERO)) return null;
+      long stamp = target.getModificationStamp();
+      if (stamp == IResource.NULL_STAMP) return null;
+      var from = source.getLocation().toFile().toPath().toRealPath();
+      var to = target.getLocation().toFile().toPath().toRealPath();
+      if (from.startsWith(to) || to.startsWith(from) || Files.isSameFile(from, to)) return null;
+      var info = Files.readAttributes(to, BasicFileAttributes.class);
+      if (target.getType() == IResource.FILE ? !info.isRegularFile() : !info.isDirectory()) {
+        return null;
+      }
+      if (stamp != target.getModificationStamp()) return null;
+      return new TargetState(
+          to, stamp, info.fileKey(), info.creationTime(), info.lastModifiedTime(), info.size());
+    }
+  }
+
+  private TargetState targetState(IResource target) {
+    IResource source = compareResource2;
+    if (target == null || !isMergeCandidate(source, target)) return null;
+    return lookupTarget(w -> TargetState.read(source, target));
+  }
+
   boolean validateMergeTarget() {
     if (mergeFromRepositoryButton == null || compareResource2 == null) return true;
     if (!getCompare() && !getMergeFromRepository()) return true;
-    if (isMergeCandidate(compareResource2, mergeTarget)
-        && mergeTarget.isSynchronized(IResource.DEPTH_ZERO)) return true;
+    if (chosenState != null && chosenState.equals(targetState(mergeTarget))) return true;
     chooseTarget(null);
     return false;
   }
 
   private void chooseTarget(IResource target) {
-    if (mergeFromRepositoryButton != null && !isMergeCandidate(compareResource2, target)) {
+    if (mergeFromRepositoryButton != null) chosenState = targetState(target);
+    if (mergeFromRepositoryButton != null && chosenState == null) {
       mergeTarget = compareResource1 = null;
       if (mergeTargetCombo != null) mergeTargetCombo.deselectAll();
       else mergeTargetText.setText(""); //$NON-NLS-1$
