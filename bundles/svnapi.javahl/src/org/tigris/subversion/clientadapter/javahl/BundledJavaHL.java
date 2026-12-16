@@ -102,6 +102,10 @@ public final class BundledJavaHL implements ISVNClientWrapper {
       // Limit the setting to initialization and restore it even when JavaHL fails to load.
       System.setProperty(NATIVE_PROPERTY, jni.toString());
       try {
+        // JavaHL retries by library name if loading the specified path fails. Load it
+        // first in this bundle's class loader so a missing dependency stops here.
+        System.load(jni.toString());
+        checkNativePaths(dir, jni, true);
         NativeResources.loadNativeLibrary();
       } finally {
         if (external == null) {
