@@ -5,6 +5,21 @@ from xml.etree import ElementTree
 from zipfile import ZipFile
 
 
+BUNDLES = {
+    "org.tigris.subversion.clientadapter",
+    "org.tigris.subversion.subclipse.core",
+    "org.tigris.subversion.subclipse.ui",
+    "org.tigris.subversion.subclipse.graph",
+    "org.tigris.subversion.subclipse.mylyn",
+    "com.collabnet.subversion.merge",
+}
+FEATURES = {
+    "org.tigris.subversion.subclipse",
+    "org.tigris.subversion.subclipse.graph.feature",
+    "org.tigris.subversion.subclipse.mylyn.feature",
+}
+
+
 def check_bundle(jar, name):
     # Tycho 5 translates the PDE execution environment to an OSGi capability.
     manifest = jar.read("META-INF/MANIFEST.MF").decode().replace("\r\n ", "")
@@ -19,6 +34,10 @@ def check_bundle(jar, name):
             if stream.read(8) != bytes.fromhex("CA FE BA BE 00 00 00 41"):
                 raise SystemExit(f"{name}: {path} is not Java 21 (major 65, no preview)")
     print(f"{name}: {len(classes)} Java 21 classes")
+    for line in manifest.splitlines():
+        if line.startswith("Bundle-SymbolicName:"):
+            return line.split(":", 1)[1].partition(";")[0].strip()
+    raise SystemExit(f"{name}: missing Bundle-SymbolicName")
 
 
 def check_feature(jar, name):
@@ -27,19 +46,26 @@ def check_feature(jar, name):
     if (platform is None or platform.get("version") != "4.36.0"
             or platform.get("match") != "greaterOrEqual"):
         raise SystemExit(f"{name}: missing Eclipse Platform 4.36 requirement")
+    return feature.get("id")
 
 
 def verify():
     base = Path(__file__).resolve().parent
     site, = (base / "update-site/target").glob("*.zip")
     with ZipFile(site) as archive:
-        for folder, count, check in (("plugins", 7, check_bundle), ("features", 4, check_feature)):
-            jars = [n for n in archive.namelist() if n.startswith(folder + "/") and n.endswith(".jar")]
-            if len(jars) != count:
-                raise SystemExit(f"{site}: expected {count} {folder}, got {jars}")
-            for name in jars:
-                with ZipFile(BytesIO(archive.read(name))) as jar:
-                    check(jar, name)
+        for folder, expected, check in (("plugins", BUNDLES, check_bundle),
+                                        ("features", FEATURES, check_feature)):
+            found = set()
+            for entry in archive.infolist():
+                if not (entry.filename.startswith(folder + "/") and entry.filename.endswith(".jar")):
+                    continue
+                with ZipFile(BytesIO(archive.read(entry))) as jar:
+                    identifier = check(jar, entry.filename)
+                if identifier not in expected or identifier in found:
+                    raise SystemExit(f"{entry.filename}: unexpected or duplicate {identifier!r}")
+                found.add(identifier)
+            if found != expected:
+                raise SystemExit(f"{site}: missing {folder}: {sorted(expected - found)}")
 
 
 if __name__ == "__main__":

@@ -7,7 +7,7 @@ Subclipse をベースにした Eclipse 用の Subversion チームプロバイ�
 - Eclipse の起動に **Java 21 以上**が必要です。ワークスペースの各プロジェクトで設定する Java のバージョンとは別です。
 - リリースの下限は **Eclipse Platform 4.36 (2025-06)** です。4.35 でも Java 21 は使用できますが、[Codex for Eclipse](https://github.com/updateit-co-jp/codex-for-eclipse-plugin) と検証基準を揃えるため 4.36 を採用しています。4.35 以前の IDE では先に Eclipse を更新してください。
 - この下限は本体とオプションの各 feature に適用します。Graph は GEF、Mylyn 連携は Mylyn 4.7 以降の 4.x 系が必要です。
-- 更新サイトだけでは SVN クライアント本体は入りません。JavaHL の同梱と SVNKit への依存解消は別作業です。
+- 標準の更新サイトに含まれるのは本体・Graph・Mylyn 連携です。SVNKit のアダプターは含みません。SVN 操作には Eclipse 用の JavaHL アダプターと、実行環境に合ったネイティブライブラリが別途必要です。
 
 ## ビルド・導入
 
@@ -22,19 +22,11 @@ Windows では `mvnw.cmd` を使用してください。生成した `releng/upd
 
 Linux x86_64 の CI ではさらに `bash releng/verify-platform.sh` を実行します。公式の Eclipse Platform を一時展開し、同じ Java 21 で本体の ZIP を 4.35 で拒否、4.36 で導入できることを p2 director で確認します。既存の Eclipse には触れません。
 
-## 上流プロジェクトの参考情報
+### JavaHL の導入
 
-以下のリンクは上流 Subclipse 用です。このフォークの配布先・動作要件とは異なります。
+Linux x86_64 では、[JavaHL 同梱候補の準備手順](releng/javahl/README.md) に従い、専用の更新サイトを別途ビルドできます。標準 ZIP に JNI は入っていません。対象 OS での JavaHL 導入と SVN 操作を確認するまでは、標準 ZIP を単独のリリースとして配布しないでください。
 
-## SVNKit
-
-Subclipse has never maintained or been directly involved with [SVNKit](https://svnkit.com), which is provided by TMate Software.
-
-Subclipse is written to Subversion's JavaHL API interface. SVNKit works with Subclipse because it provides an implementation of that interface. We host an Eclipse Marketplace-compatible update site with the SVNKit library out of convenience because SVNKit has never published an update site that works with the Eclipse Marketplace installer. (For those interested in these details, they are providing the old Eclipse 3.0-style update site and not the replacement P2-style site that came with Eclipse 3.2+). The work to republish their site and keep the version up to date and test is more work than we can continue to provide. **The version of the SVNKit library on the site we host is not the latest**.
-
-Newer versions of the SVNKit library are available for download at: https://svnkit.com/download.php. The zipped Eclipse archive is the best way to get the latest version of their library and can be easily installed via the Eclipse install interface by adding the zipped archive or unzipped local update site.
-
-When it is possible, we have always recommended using the native Subversion JavaHL implementation but we recognize this is not always easy to do and using SVNKit is often the simpler path to take.
+この更新サイトは、旧環境に別途インストールされた SVNKit を自動で削除しません。既存の Eclipse を更新する場合は、必要な JavaHL が利用できることを先に確認してください。
 
 # このフォークのソースとライセンス
 
