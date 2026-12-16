@@ -16,7 +16,7 @@ WINDOWS_SYSTEM = {
 }
 
 
-def check_dll(data, names):
+def check_dll(data, names, *, reject_bundled_delay=False):
     # PE signature, COFF machine & DLL flag and PE32+ optional header.
     offset, = struct.unpack_from("<I", data, 0x3C)
     signature, cpu, count, size, flags, magic = struct.unpack_from("<4sHH12xHHH", data, offset)
@@ -64,6 +64,10 @@ def check_dll(data, names):
             name = data[begin:nul].decode("ascii").lower()
             if not name.endswith(".dll") or any(c in name for c in "\\/:"):
                 raise ValueError(f"unexpected DLL import name: {name}")
+            if reject_bundled_delay and index == 13 and name in names:
+                # The optional p2 loader only scopes dependency lookup to the
+                # initial load. A bundled delay import could be resolved later.
+                raise ValueError(f"unsupported delayed sibling: {name}")
             if (name not in names and name not in WINDOWS_SYSTEM
                     and not name.startswith(("api-ms-win-", "ext-ms-win-"))):
                 kind = "delay-load" if index == 13 else "import"
@@ -121,7 +125,7 @@ def check_dylib(data, target, names):
         raise ValueError("inconsistent Mach-O command count")
 
 
-def verify(target, directory):
+def verify(target, directory, *, reject_bundled_delay=False):
     paths = sorted(p for p in directory.iterdir()
                    if p.suffix.lower() in (".dll", ".dylib", ".jnilib", ".so"))
     names = {p.name for p in paths}
@@ -131,7 +135,7 @@ def verify(target, directory):
             if path.is_symlink() or not path.is_file():
                 raise ValueError("stage real files, not links or directories")
             if target == WINDOWS and path.suffix.lower() == ".dll":
-                check_dll(path.read_bytes(), win_names)
+                check_dll(path.read_bytes(), win_names, reject_bundled_delay=reject_bundled_delay)
             elif target in MAC_CPU and path.suffix in (".dylib", ".jnilib"):
                 check_dylib(path.read_bytes(), target, names)
             else:

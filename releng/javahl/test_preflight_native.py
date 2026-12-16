@@ -70,6 +70,17 @@ class PreflightTest(unittest.TestCase):
         (self.folder / "serf.dll").write_bytes(imports("api-ms-win-core-file-l1-1-0.dll"))
         self.assertEqual(verify("win32-x86_64", self.folder), 4)
 
+    def test_windows_scoped_loader_rejects_delayed_siblings_only(self):
+        (self.folder / "libsvnjavahl-1.dll").write_bytes(imports("libsvn_client-1.dll"))
+        client = self.folder / "libsvn_client-1.dll"
+        (self.folder / "libapr-1.dll").write_bytes(dll())
+        client.write_bytes(imports("kernel32.dll", "LiBaPr-1.DLL"))
+        self.assertEqual(verify("win32-x86_64", self.folder), 3)
+        with self.assertRaisesRegex(ValueError, "unsupported delayed sibling: libapr-1.dll"):
+            verify("win32-x86_64", self.folder, reject_bundled_delay=True)
+        client.write_bytes(imports("libapr-1.dll", "kernel32.dll"))
+        self.assertEqual(verify("win32-x86_64", self.folder, reject_bundled_delay=True), 3)
+
     def test_windows_import_bounds(self):
         (self.folder / "libsvn_client-1.dll").write_bytes(dll())
         jni = self.folder / "libsvnjavahl-1.dll"
