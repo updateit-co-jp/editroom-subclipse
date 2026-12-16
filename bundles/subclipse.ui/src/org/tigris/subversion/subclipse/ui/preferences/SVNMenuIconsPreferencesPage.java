@@ -103,7 +103,10 @@ public class SVNMenuIconsPreferencesPage extends PreferencePage
   private void initializeValues() {
     IPreferenceStore store = getPreferenceStore();
 
-    int iconSet = store.getInt(ISVNUIConstants.PREF_MENU_ICON_SET);
+    selectIconSet(store.getInt(ISVNUIConstants.PREF_MENU_ICON_SET));
+  }
+
+  private void selectIconSet(int iconSet) {
     useTortoiseSVN.setSelection(ISVNUIConstants.MENU_ICON_SET_TORTOISESVN == iconSet);
     useDefault.setSelection(ISVNUIConstants.MENU_ICON_SET_DEFAULT == iconSet);
     useSubversive.setSelection(ISVNUIConstants.MENU_ICON_SET_SUBVERSIVE == iconSet);
@@ -139,10 +142,7 @@ public class SVNMenuIconsPreferencesPage extends PreferencePage
 
     IPreferenceStore store = getPreferenceStore();
 
-    int iconSet = store.getDefaultInt(ISVNUIConstants.PREF_MENU_ICON_SET);
-    useTortoiseSVN.setSelection(ISVNUIConstants.MENU_ICON_SET_TORTOISESVN == iconSet);
-    useDefault.setSelection(ISVNUIConstants.MENU_ICON_SET_DEFAULT == iconSet);
-    useDefault.setSelection(ISVNUIConstants.MENU_ICON_SET_SUBVERSIVE == iconSet);
+    selectIconSet(store.getDefaultInt(ISVNUIConstants.PREF_MENU_ICON_SET));
 
     verifyValidation();
   }
