@@ -7,6 +7,7 @@ import org.eclipse.core.resources.IFile;
 import org.eclipse.core.resources.IResource;
 import org.eclipse.jface.action.ControlContribution;
 import org.eclipse.jface.action.ToolBarManager;
+import org.eclipse.jface.preference.IPreferenceStore;
 import org.eclipse.jface.viewers.CheckStateChangedEvent;
 import org.eclipse.jface.viewers.CheckboxTreeViewer;
 import org.eclipse.jface.viewers.DoubleClickEvent;
@@ -37,6 +38,8 @@ import org.tigris.subversion.svnclientadapter.SVNRevision;
 
 public class SvnWizardRevertPage extends SvnWizardDialogPage {
 
+  private static final String SHOW_UNVERSIONED = "pref_show_unadded_resources_on_revert";
+
   private IResource[] resourcesToRevert;
   //  private String url;
   private Object[] selectedResources;
@@ -53,12 +56,18 @@ public class SvnWizardRevertPage extends SvnWizardDialogPage {
       IResource[] resourcesToRevert, String url, HashMap statusMap, boolean fromSyncView) {
     super("RevertDialog", Policy.bind("RevertDialog.title")); // $NON-NLS-1$
     this.fromSyncView = fromSyncView;
-    if (fromSyncView) includeUnversioned = true;
-    else
-      includeUnversioned =
-          SVNUIPlugin.getPlugin()
-              .getPreferenceStore()
-              .getBoolean(ISVNUIConstants.PREF_SELECT_UNADDED_RESOURCES_ON_COMMIT);
+    if (fromSyncView) {
+      includeUnversioned = true;
+    } else {
+      IPreferenceStore store = SVNUIPlugin.getPlugin().getPreferenceStore();
+      if (store.contains(SHOW_UNVERSIONED)) {
+        includeUnversioned = store.getBoolean(SHOW_UNVERSIONED);
+      } else {
+        // Preserve the old shared value on first use, including an explicit false.
+        includeUnversioned = store.getBoolean(ISVNUIConstants.PREF_SELECT_UNADDED_RESOURCES_ON_COMMIT);
+        store.setValue(SHOW_UNVERSIONED, Boolean.toString(includeUnversioned));
+      }
+    }
 
     this.resourcesToRevert = resourcesToRevert;
     //		this.url = url;
@@ -226,7 +235,7 @@ public class SvnWizardRevertPage extends SvnWizardDialogPage {
   public void updatePreference(boolean includeUnversioned) {
     SVNUIPlugin.getPlugin()
         .getPreferenceStore()
-        .setValue(ISVNUIConstants.PREF_SELECT_UNADDED_RESOURCES_ON_COMMIT, includeUnversioned);
+        .setValue(SHOW_UNVERSIONED, Boolean.toString(includeUnversioned));
   }
 
   private boolean canFinish() {
