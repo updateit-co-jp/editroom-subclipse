@@ -13,6 +13,7 @@ import java.io.File;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
+import java.util.function.BooleanSupplier;
 import org.eclipse.core.resources.IContainer;
 import org.eclipse.core.resources.IProject;
 import org.eclipse.core.resources.IResource;
@@ -117,27 +118,49 @@ public class SVNTeamProviderType extends RepositoryProviderType {
      * Auto-connect to the repository using .svn/ directories
      */
     private void autoconnectSVNProject(IProject project, IProgressMonitor monitor) {
+      boolean shared = false;
       try {
+        if (monitor.isCanceled()) return;
         PeekStatusCommand command = new PeekStatusCommand(project);
         try {
           command.execute();
-        } catch (SVNException e1) {
-          if (e1.getMessage() != null
-              && e1.getMessage().contains(SVNProviderPlugin.UPGRADE_NEEDED)) {
-            if (!SVNProviderPlugin.handleQuestion(
-                "Upgrade Working Copy",
-                project.getName()
-                    + " appears to be managed by Subversion, but the working copy needs to be upgraded.  Do you want to upgrade the working copy now?\n\nWarning:  This operation cannot be undone.")) {
-              return;
-            }
+        } catch (SVNException failure) {
+          if (!confirmUpgrade(
+              failure,
+              monitor,
+              () ->
+                  SVNProviderPlugin.handleQuestion(
+                      "Upgrade Working Copy",
+                      project.getName()
+                          + " appears to be managed by Subversion, but the working copy needs to be"
+                          + " upgraded.  Do you want to upgrade the working copy now?\n\nWarning:"
+                          + "  This operation cannot be undone."))) {
+            return;
           }
           SVNWorkspaceRoot.upgradeWorkingCopy(project, monitor);
         }
+        if (monitor.isCanceled()) return;
         SVNWorkspaceRoot.setSharing(project, monitor);
+        shared = true;
       } catch (TeamException e) {
         SVNProviderPlugin.log(
             IStatus.ERROR, "Could not auto-share project " + project.getName(), e); // $NON-NLS-1$
+      } finally {
+        // share() marked the project while it was queued. Do not leave a failed import managed.
+        if (!shared) SVNWorkspaceRoot.unsetManagedBySubclipse(project);
       }
+    }
+
+    static boolean confirmUpgrade(
+        SVNException failure, IProgressMonitor monitor, BooleanSupplier confirm)
+        throws SVNException {
+      if (failure.operationInterrupted() || monitor.isCanceled()) return false;
+      String message = failure.getMessage();
+      if (message == null || !message.contains(SVNProviderPlugin.UPGRADE_NEEDED)) {
+        throw failure;
+      }
+      // The user can cancel the import while the confirmation dialog is open.
+      return confirm.getAsBoolean() && !monitor.isCanceled();
     }
   }
 
