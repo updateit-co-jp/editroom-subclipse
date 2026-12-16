@@ -1,0 +1,112 @@
+"""Run with python3 -B releng/tests/test_site_images.py."""
+from io import BytesIO
+from pathlib import Path
+import sys
+from tempfile import TemporaryDirectory
+import unittest
+import warnings
+from zipfile import ZipFile
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import site_images as images
+
+
+def archive(entries):
+    output = BytesIO()
+    with ZipFile(output, "w") as jar:
+        for name, data in entries.items():
+            jar.writestr(name, data)
+    return output.getvalue()
+
+
+class ImageInventory(unittest.TestCase):
+    def setUp(self):
+        tmp = TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.source = Path(tmp.name)
+        self.module = self.source / "bundles/subclipse.merge"
+        self.files = {}
+        self.old = {}
+        self.new = {}
+        self.save("META-INF/MANIFEST.MF", b"Bundle-SymbolicName: test.\r\n merge;singleton:=true\r\n")
+        self.save("icons/a.gif", b"shared")
+
+    def save(self, entry, data, target=None):
+        path = self.module / entry
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(data)
+        self.files[entry] = data
+        index = self.old if target is None else target
+        index[path.relative_to(self.source).as_posix()] = images.blob(data)
+
+    def rows(self):
+        site = archive({"plugins/test.merge_1.0.0.jar": archive(self.files)})
+        return images.inventory(BytesIO(site), self.source, self.old, self.new)
+
+    def test_each_path_even_when_bytes_match(self):
+        self.save("icons/a-copy.GIF", b"shared")
+        a, b = self.rows()
+        self.assertEqual(a[2], b[2])
+        self.assertNotEqual(a[3], b[3])
+        self.assertEqual(a[-1], "needs-review")  # upstream, not independent clearance
+
+    def test_unknown_or_changed_image(self):
+        self.files["icons/a.gif"] = b"changed"
+        self.assertEqual(self.rows()[0][-1], "source-gap")
+        (self.module / "icons/a.gif").write_bytes(b"changed")
+        self.assertEqual(self.rows()[0][-1], "unclassified")
+
+    def test_reintroduced_under_another_name(self):
+        self.old["bundles/subclipse.ui/icons/full/tortoise/old.gif"] = images.blob(b"shared")
+        self.assertEqual(self.rows()[0][-1], "retired")
+
+    def test_inner_jar_not_silently_skipped(self):
+        self.files["lib/dependency.jar"] = archive({"inside.png": b"icon"})
+        row = self.rows()[-1]
+        self.assertIn("!lib/dependency.jar", row[0])
+        self.assertEqual(row[-1], "source-gap")
+
+    def test_missing_then_present_silk_credit(self):
+        self.save("icons/checkmark.png", b"tick")
+        row = self.rows()[-1]
+        self.assertEqual(row[-1], "notice-gap")
+        self.assertTrue(row[4].endswith("/tick.png"))
+        self.files["about.html"] = (
+            "Mark James checkmark.png https://creativecommons.org/licenses/by/2.5/ " + row[4]
+        ).encode()
+        self.assertEqual(self.rows()[-1][-1], "matched")
+
+    def test_generated_image_requires_pinned_svg_and_both_licenses(self):
+        prefix = "icons/lucide/"
+        origin = f"https://github.com/lucide-icons/lucide/blob/{images.LUCIDE}/icons/test.svg"
+        self.save(prefix + "test.png", b"derived", self.new)
+        self.assertEqual(self.rows()[-1][-1], "source-gap")
+        svg = self.source / "releng/icon-source/lucide/test.svg"
+        svg.parent.mkdir(parents=True)
+        svg.write_bytes(b"source")
+        self.new[svg.relative_to(self.source).as_posix()] = images.blob(b"source")
+        self.save(prefix + "ATTRIBUTION.txt", origin.encode(), self.new)
+        self.save(prefix + "LICENSE.lucide", b"ISC", self.new)
+        self.save(prefix + "LICENSE.feather", b"MIT", self.new)
+        self.files["about.html"] = " ".join(self.files).encode()
+        self.assertEqual(self.rows()[-1][-1], "matched")
+        del self.files[prefix + "LICENSE.feather"]
+        self.assertEqual(self.rows()[-1][-1], "notice-gap")
+
+    def test_duplicate_entry_is_not_merged(self):
+        site = BytesIO()
+        with ZipFile(site, "w") as package, warnings.catch_warnings():
+            warnings.filterwarnings("ignore", message="Duplicate name:")
+            package.writestr("icon.png", b"first")
+            package.writestr("icon.png", b"second")
+        with self.assertRaisesRegex(ValueError, "duplicate ZIP entries"):
+            images.inventory(site, self.source, self.old, self.new)
+
+    def test_no_images_is_not_success(self):
+        del self.files["icons/a.gif"]
+        with self.assertRaisesRegex(ValueError, "no images"):
+            self.rows()
+
+
+if __name__ == "__main__":
+    unittest.main()

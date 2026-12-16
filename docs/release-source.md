@@ -1,5 +1,7 @@
 # 配布するバイナリとソースの対応
 
+配布物の画像については、[収録先と出所の照合手順](release-images.md)も参照してください。
+
 udi-subclipse は、[Subclipse](https://github.com/subclipse/subclipse) のフォークです。
 フォークでの変更は [updateit-co-jp/udi-subclipse](https://github.com/updateit-co-jp/udi-subclipse) のコミット履歴で確認できます。
 EPL 対象部分には [Eclipse Public License 1.0](../LICENSE.md) が適用されます。
