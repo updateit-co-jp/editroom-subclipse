@@ -29,10 +29,16 @@ def record(findings, origin, value):
         findings.add(f"{origin}: {value}")
 
 
-def check_xml(data, origin, findings):
-    for node in ElementTree.fromstring(data).iter():
+def check_xml(data, origin, findings, *, p2=False):
+    root = ElementTree.fromstring(data)
+    if p2 and root.tag != "repository":
+        raise ValueError(f"{origin}: expected <repository>, got <{root.tag}>")
+    for node in root.iter():
         if node.tag == "property":
-            # Human-readable names, release notes, and licenses are not dependencies.
+            # Equinox IRepository mirrors are download locations, unlike names or licenses.
+            name = node.get("name")
+            if p2 and name in ("p2.mirrorsURL", "p2.mirrorsBaseURL"):
+                record(findings, f"{origin} <property {name}>", node.get("value", ""))
             continue
         for key in node.attrib.keys() & XML_REF_ATTRS:
             record(findings, f"{origin} <{node.tag} {key}>", node.attrib[key])
@@ -86,7 +92,7 @@ def check_site(site):
                         data = nested.read(xml)
                 else:
                     continue
-                check_xml(data, name, findings)
+                check_xml(data, name, findings, p2=True)
                 scanned.add(kind)
                 break
             else:

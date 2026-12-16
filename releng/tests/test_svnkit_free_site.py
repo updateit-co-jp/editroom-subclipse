@@ -47,6 +47,25 @@ class SiteCheck(unittest.TestCase):
         for source in ("content.jar", "artifacts.xml.xz", "compositeContent.xml"):
             self.assertTrue(any(finding.startswith(source) for finding in findings), findings)
 
+    def test_detects_artifact_mirror_urls_but_not_descriptive_properties(self):
+        for key in ("p2.mirrorsURL", "p2.mirrorsBaseURL"):
+            with self.subTest(key=key):
+                candidate = site(artifacts=(
+                    '<repository><properties>'
+                    '<property name="description" value="SVNKit removed"/>'
+                    f'<property name="{key}" value="https://example.org/svnkit-updates/"/>'
+                    '</properties></repository>'
+                ).encode())
+                findings = check_site(candidate)
+                self.assertEqual(len(findings), 1, findings)
+                self.assertIn(f"artifacts.xml.xz <property {key}>", findings[0])
+
+    def test_non_repository_xml_is_not_valid_p2_metadata(self):
+        for name in ("content", "artifacts"):
+            with self.subTest(name=name):
+                with self.assertRaisesRegex(ValueError, "expected <repository>"):
+                    check_site(site(**{name: b"<html><body>not a repository</body></html>"}))
+
     def test_detects_feature_import_and_folded_manifest_dependency(self):
         candidate = site(**{
             "features/a_1.0.0.jar": jar({
