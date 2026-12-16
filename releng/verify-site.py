@@ -34,6 +34,12 @@ def check_bundle(jar, name):
             if stream.read(8) != bytes.fromhex("CA FE BA BE 00 00 00 41"):
                 raise SystemExit(f"{name}: {path} is not Java 21 (major 65, no preview)")
     print(f"{name}: {len(classes)} Java 21 classes")
+    # Installation Details extracts about.html and its about_files/ directory.
+    epl = "about_files/epl-v10.html"
+    original = Path(__file__).resolve().parents[1] / "features/feature.subclipse/licenses/epl-v10.html"
+    if (f'href="{epl}"'.encode() not in jar.read("about.html")
+            or jar.namelist().count(epl) != 1 or jar.read(epl) != original.read_bytes()):
+        raise SystemExit(f"{name}: missing or inconsistent offline EPL notice")
     for line in manifest.splitlines():
         if line.startswith("Bundle-SymbolicName:"):
             return line.split(":", 1)[1].partition(";")[0].strip()

@@ -28,6 +28,8 @@ EPL 対象部分には [Eclipse Public License 1.0](../LICENSE.md) が適用さ�
 
 上流の照合先は JAR 内の POM とバイト単位で一致し、各モジュールの Java ソースのパスは JAR 内のトップレベルクラス名と一致しました。両版の [LICENSE.md](https://github.com/subclipse/svnclientadapter/blob/a6a52ea29d3ad6ed112f0d0f12c886472768daf8/LICENSE.md) は同一です。両 JAR と上記の固定版のソースツリーに独立した NOTICE ファイルはありません。この照合はバイナリを同じソースから再現できたことを意味しません。
 
+Eclipse の「インストール詳細」からプラグインの About を開くと、JAR 内の `about.html` と `about_files/` がローカルに展開されます。EPL 1.0 の対象部分については、このフォルダー内の `epl-v10.html` から、標準 feature と同じ本文をオフラインで参照できます。第三者のライセンスは別に確認してください。
+
 出荷候補の ZIP で次を実行すると、収録した JAR と上流のライセンス原文の SHA-256、About の版・出所・リンクを確認できます。依存を更新する際は出所と NOTICE の有無を改めて調べてください。
 
 ```bash

@@ -1,4 +1,6 @@
 # Keep upstream license files byte-identical in update sites on all platforms.
 bundles/svnapi.*/about_files/svnclientadapter-LICENSE.txt -text
+bundles/*/about_files/epl-v10.html -text
+features/*/licenses/epl-v10.html -text
 
 mvnw.cmd text eol=crlf
