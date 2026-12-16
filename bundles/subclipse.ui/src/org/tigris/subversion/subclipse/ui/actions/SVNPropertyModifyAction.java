@@ -34,14 +34,17 @@ public class SVNPropertyModifyAction extends SVNPropertyAction {
         new IRunnableWithProgress() {
           public void run(IProgressMonitor monitor)
               throws InterruptedException, InvocationTargetException {
-            ISVNProperty svnProperty = getSelectedSvnProperties()[0];
-            ISVNLocalResource svnResource = getSVNLocalResource(svnProperty);
+            ISVNProperty[] properties = getSelectedSvnProperties();
+            if (properties.length != 1) return;
+            ISVNProperty svnProperty = properties[0];
+            ISVNLocalResource svnResource = requireTarget(svnProperty, null);
             SvnWizardSetPropertyPage setPropertyPage =
                 new SvnWizardSetPropertyPage(svnResource, svnProperty);
             SvnWizard wizard = new SvnWizard(setPropertyPage);
             SvnWizardDialog dialog = new SvnWizardDialog(getShell(), wizard);
             wizard.setParentDialog(dialog);
             if (dialog.open() != SvnWizardDialog.OK) return;
+            svnResource = requireTarget(svnProperty, svnResource);
 
             try {
               if (setPropertyPage.getPropertyValue() != null) {

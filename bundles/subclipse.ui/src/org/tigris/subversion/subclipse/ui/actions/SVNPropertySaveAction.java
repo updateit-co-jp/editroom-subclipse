@@ -27,7 +27,9 @@ public class SVNPropertySaveAction extends SVNPropertyAction {
    * @see org.tigris.subversion.subclipse.ui.actions.SVNAction#execute(org.eclipse.jface.action.IAction)
    */
   protected void execute(IAction action) throws InvocationTargetException, InterruptedException {
-    ISVNProperty svnProperty = getSelectedSvnProperties()[0];
+    ISVNProperty[] properties = getSelectedSvnProperties();
+    if (properties.length != 1) return;
+    ISVNProperty svnProperty = properties[0];
 
     SaveAsDialog dialog = new SaveAsDialog(getShell());
 
