@@ -974,29 +974,33 @@ public class ResolveTreeConflictWizardMainPage extends WizardPage {
   }
 
   private ISVNStatus getCopiedTo(final boolean getAll) {
-    IRunnableWithProgress runnable =
-        new IRunnableWithProgress() {
-          public void run(IProgressMonitor monitor)
-              throws InvocationTargetException, InterruptedException {
-            monitor.setTaskName(Messages.ResolveTreeConflictWizardMainPage_lookingForCopiedToUrl);
-            monitor.beginTask(
-                Messages.ResolveTreeConflictWizardMainPage_lookingForCopiedToUrl,
-                IProgressMonitor.UNKNOWN);
-            ResolveTreeConflictWizard wizard = (ResolveTreeConflictWizard) getWizard();
-            try {
-              copiedTo = wizard.getLocalCopiedTo(getAll);
-            } catch (Exception e) {
-              SVNUIPlugin.log(IStatus.ERROR, e.getMessage(), e);
-            }
-            monitor.done();
-          }
-        };
+    ResolveTreeConflictWizard wizard = (ResolveTreeConflictWizard) getWizard();
+    ISVNStatus[] result = new ISVNStatus[1];
     try {
-      getContainer().run(false, false, runnable);
-    } catch (Exception e) {
-      SVNUIPlugin.log(IStatus.ERROR, e.getMessage(), e);
+      // Checking uniqueness can require an info lookup for every copied item.
+      getContainer()
+          .run(
+              true,
+              false,
+              monitor -> {
+                monitor.beginTask(
+                    Messages.ResolveTreeConflictWizardMainPage_lookingForCopiedToUrl,
+                    IProgressMonitor.UNKNOWN);
+                try {
+                  result[0] = wizard.getLocalCopiedTo(getAll);
+                } catch (Exception e) {
+                  throw new InvocationTargetException(e);
+                } finally {
+                  monitor.done();
+                }
+              });
+    } catch (InvocationTargetException e) {
+      Throwable cause = e.getCause();
+      SVNUIPlugin.log(IStatus.ERROR, cause.getMessage(), cause);
+    } catch (InterruptedException e) {
+      return null;
     }
-    return copiedTo;
+    return result[0];
   }
 
   private ISVNStatus getRemoteCopiedTo(final boolean getAll) {
