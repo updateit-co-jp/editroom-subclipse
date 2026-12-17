@@ -224,7 +224,9 @@ public class SvnWizardSetPropertyPage extends SvnWizardDialogPage {
   }
 
   public boolean performFinish() {
-    return true;
+    // The selected file can disappear while the wizard is open.
+    validate();
+    return isPageComplete();
   }
 
   public void saveSettings() {}
@@ -359,15 +361,14 @@ public class SvnWizardSetPropertyPage extends SvnWizardDialogPage {
       }
     }
 
-    // verify file
     if (propertyFile != null) {
-      if (fileText.getText().equals("")) { // $NON-NLS-1$
+      if (fileText.getText().isEmpty()) {
         setError(""); // $NON-NLS-1$
-      } else {
-        if (!getPropertyFile().exists()) {
-          setError(Policy.bind("SetSvnPropertyDialog.fileDoesNotExist")); // $NON-NLS-1$
-          return;
-        }
+        return;
+      }
+      if (!propertyFile.isFile() || !propertyFile.canRead()) {
+        setError(Policy.bind("SetSvnPropertyDialog.fileDoesNotExist")); // $NON-NLS-1$
+        return;
       }
     }
     setError(null);
