@@ -52,6 +52,7 @@ import org.tigris.subversion.subclipse.ui.wizards.dialogs.SvnWizard;
 import org.tigris.subversion.subclipse.ui.wizards.dialogs.SvnWizardCommitPage;
 import org.tigris.subversion.subclipse.ui.wizards.dialogs.SvnWizardDialog;
 import org.tigris.subversion.svnclientadapter.ISVNStatus;
+import org.tigris.subversion.svnclientadapter.SVNNodeKind;
 import org.tigris.subversion.svnclientadapter.utils.SVNStatusUtils;
 
 /**
@@ -87,7 +88,6 @@ public class CommitAction extends WorkbenchWindowAction {
    * @see SVNAction#execute(IAction)
    */
   public void execute(IAction action) throws InvocationTargetException, InterruptedException {
-    statusMap = new HashMap();
     final IResource[] resources = getSelectedResources();
     final List resourcesToBeAdded = new ArrayList();
     final List resourcesToBeDeleted = new ArrayList();
@@ -157,11 +157,15 @@ public class CommitAction extends WorkbenchWindowAction {
   /** get the modified and unadded resources in resources parameter */
   protected IResource[] getModifiedResources(
       IResource[] resources, IProgressMonitor iProgressMonitor) throws SVNException {
+    // Mylyn also queries this action before any commit dialog has been opened.
+    statusMap = new HashMap();
+    url = null;
     boolean ignoreHiddenChanges =
         SVNProviderPlugin.getPlugin()
             .getPluginPreferences()
             .getBoolean(ISVNCoreConstants.PREF_IGNORE_HIDDEN_CHANGES);
-    IResource[] allResources = getSelectedResources(true);
+    // Programmatic callers supply the entire selection, independently of the active view.
+    IResource[] allResources = selectedResources != null ? resources : getSelectedResources(true);
     List allSelections = new ArrayList();
     for (int i = 0; i < allResources.length; i++) allSelections.add(allResources[i]);
     List conflictFiles = new ArrayList();
@@ -208,6 +212,16 @@ public class CommitAction extends WorkbenchWindowAction {
       for (int j = 0; j < statuses.length; j++) {
         if (SVNStatusUtils.isReadyForCommit(statuses[j]) || SVNStatusUtils.isMissing(statuses[j])) {
           IResource currentResource = SVNWorkspaceRoot.getResourceFor(resource, statuses[j]);
+          // A removed IFile can be explicitly selected even after Eclipse has dropped its
+          // phantom. Keep that exact handle only when SVN confirms a removal at its path.
+          if (currentResource == null
+              && resource instanceof IFile
+              && (SVNStatusUtils.isMissing(statuses[j]) || SVNStatusUtils.isDeleted(statuses[j]))
+              && SVNNodeKind.FILE.equals(statuses[j].getNodeKind())
+              && resource.getLocation() != null
+              && resource.getLocation().toFile().equals(statuses[j].getFile())) {
+            currentResource = resource;
+          }
           if (currentResource != null
               && (descend == true || allSelections.contains(currentResource))) {
 
@@ -567,6 +581,7 @@ public class CommitAction extends WorkbenchWindowAction {
   }
 
   public boolean hasOutgoingChanges() {
+    if (selectedResources == null || selectedResources.length == 0) return false;
     try {
       return getModifiedResources(selectedResources, new NullProgressMonitor()).length > 0;
     } catch (SVNException e) {
