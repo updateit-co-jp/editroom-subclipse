@@ -30,6 +30,8 @@ Eclipse 用の Subversion チームプロバイダーです。[Subclipse](https:
 
 - `subclipse-<tag>.zip` は標準の更新サイトです。
 - `subclipse-javahl-<tag>.zip` がある場合、Linux GTK x86_64 では同梱版を選べます。Subclipse 本体と「udi-subclipse JavaHL (Linux x86_64)」をインストールします。共有ライブラリと起動時のエラーの調べ方は [JavaHL の案内](releng/javahl/README.md) を参照してください。
+- `subclipse-dropins-<tag>.zip` は管理者が Eclipse の `dropins/` に展開する本体用 ZIP です。Graph、Mylyn 連携、SVN クライアントアダプターは収録しません。SVN を使う場合は対応する JavaHL アダプターとネイティブライブラリを別途導入してください。
+- ZIP に対応する `.zip.sha256` がある場合は、同じディレクトリに保存し、`sha256sum -c <ファイル名>.zip.sha256` で照合できます。
 
 ## ビルド
 
