@@ -87,7 +87,22 @@ jobs:
     - name: Package release archives
       env:
         VERSION: ${{ steps.release-tag.outputs.tag || github.sha }}
-      run: python3 releng/package-release.py "$VERSION" release-assets
+      run: |
+        if [[ -f releng/package-release.py ]]; then
+          python3 releng/package-release.py "$VERSION" release-assets
+        else
+          # A manual retry of an older tag still uses that tag's update-site build.
+          shopt -s nullglob
+          sites=(releng/update-site/target/*.zip)
+          if (( ${#sites[@]} != 1 )) || [[ ! -s "${sites[0]}" ]]; then
+            echo '::error::Expected a single non-empty update-site ZIP'
+            exit 1
+          fi
+          mkdir -p release-assets
+          asset="subclipse-$VERSION.zip"
+          cp -- "${sites[0]}" "release-assets/$asset"
+          (cd release-assets && sha256sum -- "$asset" > "$asset.sha256")
+        fi
 
     - name: Verify Eclipse compatibility and offline installation
       run: bash releng/verify-platform.sh release-assets
@@ -131,6 +146,10 @@ jobs:
           "subclipse-dropins-$RELEASE_TAG.zip"
           "subclipse-offline-svnkit-$RELEASE_TAG.zip"
         )
+        legacy_asset="subclipse-$RELEASE_TAG.zip"
+        if [[ -f "$legacy_asset" ]]; then
+          archives=("$legacy_asset")
+        fi
         files=()
         for archive in "${archives[@]}"; do
           sha256sum --check --strict "$archive.sha256"
