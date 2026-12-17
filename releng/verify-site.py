@@ -1,4 +1,5 @@
 """Check what p2 will actually ship, not just the build's JDK version."""
+import re
 from io import BytesIO
 from pathlib import Path
 from xml.etree import ElementTree
@@ -10,6 +11,8 @@ def check_bundle(jar, name):
     manifest = jar.read("META-INF/MANIFEST.MF").decode().replace("\r\n ", "")
     if 'osgi.ee;filter:="(&(osgi.ee=JavaSE)(version=21))"' not in manifest:
         raise SystemExit(f"{name}: missing JavaSE-21")
+    if name.startswith("plugins/org.tigris.subversion.subclipse.ui_"):
+        check_context_help(jar)
     # Nested third-party JARs are not compiled by this build.
     classes = [path for path in jar.namelist() if path.endswith(".class")]
     if not classes:
@@ -19,6 +22,35 @@ def check_bundle(jar, name):
             if stream.read(8) != bytes.fromhex("CA FE BA BE 00 00 00 41"):
                 raise SystemExit(f"{name}: {path} is not Java 21 (major 65, no preview)")
     print(f"{name}: {len(classes)} Java 21 classes")
+
+
+def check_context_help(jar):
+    # The shipped interface contains the fully qualified Help IDs as String constants.
+    ids = jar.read("org/tigris/subversion/subclipse/ui/IHelpContextIds.class")
+    expected = {s.decode("ascii") for s in re.findall(
+        rb"org\.tigris\.subversion\.subclipse\.ui\.([a-z0-9_]+_context)", ids)}
+    if not expected:
+        raise SystemExit("No context IDs in IHelpContextIds")
+    for prefix in ("", "nl/ja/"):
+        path = prefix + "help_contexts.xml"
+        contexts = ElementTree.fromstring(jar.read(path))
+        guide = ElementTree.fromstring(jar.read(prefix + "help/svn.html"))
+        headings = {"help/svn.html#" + h.attrib["id"]: h.text for h in guide.iter("h2")}
+        found = set()
+        for context in contexts.findall("context"):
+            key = context.attrib["id"]
+            if key in found or not context.findtext("description", "").strip():
+                raise SystemExit(f"{path}: duplicate or empty context {key}")
+            found.add(key)
+            topics = context.findall("topic")
+            if not topics:
+                raise SystemExit(f"{path}: missing topic for {key}")
+            for topic in topics:
+                href = topic.attrib["href"]
+                if href not in headings or headings[href] != topic.attrib["label"]:
+                    raise SystemExit(f"{path}: unresolved or mislabeled topic {href}")
+        if expected - found:
+            raise SystemExit(f"{path}: missing context IDs: {sorted(expected - found)}")
 
 
 def check_feature(jar, name):
