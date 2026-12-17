@@ -20,6 +20,7 @@ import org.eclipse.core.resources.IFile;
 import org.eclipse.core.resources.IResource;
 import org.eclipse.core.runtime.IPath;
 import org.eclipse.core.runtime.IProgressMonitor;
+import org.eclipse.core.runtime.OperationCanceledException;
 import org.eclipse.jface.action.IAction;
 import org.eclipse.team.core.RepositoryProvider;
 import org.eclipse.team.core.TeamException;
@@ -43,6 +44,12 @@ import org.tigris.subversion.svnclientadapter.utils.SVNStatusUtils;
 /** This class represents an action performed on a local SVN workspace */
 public abstract class WorkspaceAction extends SVNAction {
   private String name;
+  private boolean scanning;
+
+  // The progress service can dispatch another action on the UI thread while a worker runs.
+  final boolean isScanning() {
+    return scanning;
+  }
 
   /**
    * Most SVN workspace actions modify the workspace and thus should save dirty editors.
@@ -337,18 +344,59 @@ public abstract class WorkspaceAction extends SVNAction {
     else return getSelectedResources();
   }
 
+  /** Scan off the UI thread; only a completed result may reach an overwrite or revert prompt. */
+  final IResource[] scanModifiedResources(IResource[] resources)
+      throws SVNException, InterruptedException {
+    if (scanning) throw new InterruptedException();
+    IResource[] selection = resources.clone();
+    IResource[][] result = new IResource[1][];
+    scanning = true;
+    try {
+      PlatformUI.getWorkbench()
+          .getProgressService()
+          .run(
+              true,
+              true,
+              monitor -> {
+                if (monitor.isCanceled()) throw new InterruptedException();
+                try {
+                  result[0] = getModifiedResources(selection, monitor);
+                } catch (SVNException e) {
+                  throw new InvocationTargetException(e);
+                }
+                if (monitor.isCanceled()) throw new InterruptedException();
+              });
+    } catch (InvocationTargetException e) {
+      if (e.getCause() instanceof OperationCanceledException) throw new InterruptedException();
+      if (e.getCause() instanceof SVNException svn) throw svn;
+      throw SVNException.wrapException(e);
+    } catch (OperationCanceledException e) {
+      throw new InterruptedException();
+    } finally {
+      scanning = false;
+    }
+    return result[0];
+  }
+
+  static void checkScanCanceled(IProgressMonitor monitor) {
+    if (monitor != null && monitor.isCanceled()) throw new OperationCanceledException();
+  }
+
   protected IResource[] getModifiedResources(
       IResource[] resources, IProgressMonitor iProgressMonitor) throws SVNException {
     final List modified = new ArrayList();
     for (int i = 0; i < resources.length; i++) {
+      checkScanCanceled(iProgressMonitor);
       IResource resource = resources[i];
       ISVNLocalResource svnResource = SVNWorkspaceRoot.getSVNResourceFor(resource);
 
       // get adds, deletes, updates and property updates.
       GetStatusCommand command = new GetStatusCommand(svnResource, true, false);
       command.run(iProgressMonitor);
+      checkScanCanceled(iProgressMonitor);
       ISVNStatus[] statuses = command.getStatuses();
       for (int j = 0; j < statuses.length; j++) {
+        checkScanCanceled(iProgressMonitor);
         if (SVNStatusUtils.isReadyForRevert(statuses[j])
             || !SVNStatusUtils.isManaged(statuses[j])) {
           IResource currentResource = SVNWorkspaceRoot.getResourceFor(resource, statuses[j]);
@@ -368,7 +416,7 @@ public abstract class WorkspaceAction extends SVNAction {
   protected IResource[] checkOverwriteOfDirtyResources(IResource[] resources)
       throws SVNException, InterruptedException {
 
-    IResource[] dirtyResources = getModifiedResources(resources, null);
+    IResource[] dirtyResources = scanModifiedResources(resources);
 
     if (dirtyResources == null || dirtyResources.length == 0) {
       return resources;
