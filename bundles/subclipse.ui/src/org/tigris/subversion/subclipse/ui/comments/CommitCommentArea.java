@@ -443,7 +443,7 @@ public class CommitCommentArea extends DialogArea {
   private static class ComboBox extends Observable implements SelectionListener, FocusListener {
 
     private final String fMessage;
-    private final String[] fComments;
+    private String[] fComments;
     private String[] fCommentTemplates;
     private final Combo fCombo;
 
@@ -521,7 +521,8 @@ public class CommitCommentArea extends DialogArea {
       fCombo.setEnabled(enabled);
     }
 
-    void setCommentTemplates(String[] templates) {
+    void setComments(String[] comments, String[] templates) {
+      fComments = comments;
       fCommentTemplates = templates;
       populateList();
     }
@@ -603,7 +604,7 @@ public class CommitCommentArea extends DialogArea {
 
     Link templatesPrefsLink = new Link(fComposite, 0);
     templatesPrefsLink.setText(
-        "<a href=\"configureTemplates\">Configure Comment Templates...</a>"); //$NON-NLS-1$
+        "<a href=\"configureTemplates\">" + Policy.bind("CommitCommentArea.configure") + "</a>"); //$NON-NLS-1$
     templatesPrefsLink.addSelectionListener(
         new SelectionListener() {
           public void widgetDefaultSelected(SelectionEvent e) {
@@ -628,8 +629,8 @@ public class CommitCommentArea extends DialogArea {
             }, //$NON-NLS-1$
             null)
         .open();
-    fComboBox.setCommentTemplates(
-        SVNUIPlugin.getPlugin().getRepositoryManager().getCommentsManager().getCommentTemplates());
+    CommentsManager manager = SVNUIPlugin.getPlugin().getRepositoryManager().getCommentsManager();
+    fComboBox.setComments(manager.getPreviousComments(), manager.getCommentTemplates());
   }
 
   public String getComment() {

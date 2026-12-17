@@ -16,12 +16,14 @@ import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.util.Arrays;
 import javax.xml.parsers.ParserConfigurationException;
 import javax.xml.parsers.SAXParser;
 import javax.xml.parsers.SAXParserFactory;
 import org.eclipse.core.runtime.IPath;
 import org.eclipse.core.runtime.IStatus;
 import org.eclipse.core.runtime.Status;
+import org.eclipse.jface.preference.IPreferenceStore;
 import org.eclipse.jface.util.IPropertyChangeListener;
 import org.eclipse.jface.util.PropertyChangeEvent;
 import org.eclipse.osgi.util.NLS;
@@ -36,6 +38,7 @@ import org.xml.sax.SAXException;
 
 /** the comments manager : holds previous comments */
 public class CommentsManager implements IPropertyChangeListener {
+  private final IPreferenceStore preferences;
   private int maxComments;
   // The previously remembered comment
   static String[] previousComments = new String[0];
@@ -47,10 +50,20 @@ public class CommentsManager implements IPropertyChangeListener {
   static final String ELEMENT_COMMENT_TEMPLATES = "CommitCommentTemplates"; // $NON-NLS-1$
 
   public CommentsManager() {
-    super();
-    maxComments =
-        SVNUIPlugin.getPlugin().getPreferenceStore().getInt(ISVNUIConstants.PREF_COMMENTS_TO_SAVE);
-    SVNUIPlugin.getPlugin().getPreferenceStore().addPropertyChangeListener(this);
+    this(SVNUIPlugin.getPlugin().getPreferenceStore());
+  }
+
+  CommentsManager(IPreferenceStore preferences) {
+    this.preferences = preferences;
+    updateHistoryLimit();
+    preferences.addPropertyChangeListener(this);
+  }
+
+  private void updateHistoryLimit() {
+    maxComments = Math.max(0, preferences.getInt(ISVNUIConstants.PREF_COMMENTS_TO_SAVE));
+    // Apply reductions now, even when no comment dialog is open.
+    if (previousComments.length > maxComments)
+      previousComments = Arrays.copyOf(previousComments, maxComments);
   }
 
   /**
@@ -59,15 +72,6 @@ public class CommentsManager implements IPropertyChangeListener {
    * @return String[]
    */
   public String[] getPreviousComments() {
-    if (maxComments == 0) {
-      previousComments = new String[0];
-    } else if (previousComments.length > maxComments) {
-      String[] previousCommentArray = new String[maxComments];
-      for (int i = 0; i < maxComments; i++) {
-        previousCommentArray[i] = previousComments[i];
-      }
-      previousComments = previousCommentArray;
-    }
     return previousComments;
   }
 
@@ -77,6 +81,8 @@ public class CommentsManager implements IPropertyChangeListener {
    * @param string
    */
   public void addComment(String comment) {
+    if (maxComments == 0) return;
+
     // Make comment first element if it's already there
     int index = getCommentIndex(comment);
     if (index != -1) {
@@ -128,7 +134,7 @@ public class CommentsManager implements IPropertyChangeListener {
 
         try {
           SAXParser parser = factory.newSAXParser();
-          parser.parse(new InputSource(is), new CommentHistoryContentHandler());
+          parser.parse(new InputSource(is), new CommentHistoryContentHandler(maxComments));
         } catch (SAXException ex) {
           throw new SVNException(
               Policy.bind("RepositoryManager.parsingProblem", COMMENT_HIST_FILE),
@@ -303,11 +309,6 @@ public class CommentsManager implements IPropertyChangeListener {
   }
 
   public void propertyChange(PropertyChangeEvent event) {
-    if (event.getProperty().equals(ISVNUIConstants.PREF_COMMENTS_TO_SAVE)) {
-      maxComments =
-          SVNUIPlugin.getPlugin()
-              .getPreferenceStore()
-              .getInt(ISVNUIConstants.PREF_COMMENTS_TO_SAVE);
-    }
+    if (ISVNUIConstants.PREF_COMMENTS_TO_SAVE.equals(event.getProperty())) updateHistoryLimit();
   }
 }
