@@ -1,4 +1,5 @@
 """Check what p2 will actually ship, not just the build's JDK version."""
+import argparse
 import re
 from io import BytesIO
 from pathlib import Path
@@ -75,6 +76,31 @@ def verify():
                     check(jar, name)
 
 
+def check_javahl_site():
+    site, = (Path(__file__).resolve().parent / "javahl-site/target").glob("*.zip")
+    bundles = {
+        "jp.updateit.subclipse.javahl": ("lib/svn-javahl.jar", "lib/adapter-javahl.jar"),
+        "jp.updateit.subclipse.javahl.linux.x86_64": (
+            "native/libsvnjavahl-1.so", "native/LICENSE", "native/NOTICE",
+            "native/PROVENANCE.md", "native/SHA256SUMS",
+        ),
+    }
+    with ZipFile(site) as archive:
+        for bundle, required in bundles.items():
+            name, = (name for name in archive.namelist()
+                     if name.startswith(f"plugins/{bundle}_") and name.endswith(".jar"))
+            with ZipFile(BytesIO(archive.read(name))) as jar:
+                for path in required:
+                    if not jar.getinfo(path).file_size:
+                        raise SystemExit(f"{name}: empty {path}")
+                if bundle.endswith(".linux.x86_64") and not any(
+                    re.fullmatch(r"native/libsvn_client-1\.so\.[0-9]", entry.filename)
+                    and entry.file_size for entry in jar.infolist()
+                ):
+                    raise SystemExit(f"{name}: missing libsvn_client")
+            print(f"{name}: JavaHL content verified")
+
+
 def check_lucide_notices(jar, name):
     if name.startswith("plugins/org.tigris.subversion.subclipse.ui_"):
         icons = "icons/full/lucide/"
@@ -94,4 +120,9 @@ def check_lucide_notices(jar, name):
 
 
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--javahl", action="store_true", help="also verify the Linux JavaHL site")
+    args = parser.parse_args()
     verify()
+    if args.javahl:
+        check_javahl_site()
