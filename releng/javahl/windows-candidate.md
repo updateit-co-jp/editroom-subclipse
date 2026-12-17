@@ -6,6 +6,7 @@
 
 - JDK 21、Python 3.9 以上、[Windows の事前検査 #57](https://github.com/updateit-co-jp/udi-subclipse/pull/57)（[遅延依存チェック追加後](https://github.com/updateit-co-jp/udi-subclipse/commit/e7001a834db02574f1e6483f98b0133c13ca8d66)）。他のプラットフォームをステージしていないクリーンな作業ツリーを使います。
 - Apache Subversion 1.15.0 の JavaHL API JAR と、検証済みの x86_64 DLL を置いたディレクトリ。直下に `libsvnjavahl-1.dll`、`libsvn_client-1.dll`、依存する DLL と次の3ファイルを用意してください。配布元・ビルド入力・ハッシュ・署名・再配布条件は、あらかじめ個別に確認します。
+- Windows の System32 が提供する ODBC・LDAP と、外部の Microsoft Visual C++ 再頒布可能パッケージ (x64) の DLL は梱包対象から除外します。実際に導入する Windows には再頒布可能パッケージが必要です。
   - `LICENSE`：同梱物のライセンス原文。
   - `NOTICE`：必要な帰属、変更、通知。
   - `PROVENANCE.md`：出所、版、元のハッシュ、ビルド手順、変更内容、署名、依存先、検証対象・結果。
