@@ -2364,8 +2364,11 @@ public class SVNHistoryPage extends HistoryPage
     return showRevisionsAction;
   }
 
-  private SVNRevisionRange[] getRevisionRanges(
-      IStructuredSelection selected, ISVNRemoteResource source, IProgressMonitor monitor)
+  static SVNRevisionRange[] getRevisionRanges(
+      IStructuredSelection selected,
+      ISVNRemoteResource source,
+      LogEntryChangePath[] cachedPaths,
+      IProgressMonitor monitor)
       throws InterruptedException {
     if (source == null || source.getUrl() == null) return new SVNRevisionRange[0];
     String path = source.getRepositoryRelativePath();
@@ -2376,7 +2379,10 @@ public class SVNHistoryPage extends HistoryPage
       if (monitor.isCanceled()) throw new InterruptedException();
       if (!(row instanceof ILogEntry entry) || entry.getRevision() == null)
         return new SVNRevisionRange[0];
-      LogEntryChangePath[] paths = entry.getLogEntryChangePaths();
+      LogEntryChangePath[] paths =
+          cachedPaths != null && cachedPaths.length != 0 && cachedPaths[0].getLogEntry() == entry
+              ? cachedPaths
+              : entry.getLogEntryChangePaths();
       if (monitor.isCanceled()) throw new InterruptedException();
       if (paths == null || paths.length == 0) return new SVNRevisionRange[0];
       for (LogEntryChangePath change : paths) {
@@ -2409,11 +2415,17 @@ public class SVNHistoryPage extends HistoryPage
           @Override
           public void run() {
             if (!isCurrent()) return;
+            // Snapshot UI-owned paths before starting the worker. Each path carries its exact row.
+            LogEntryChangePath[] cachedPaths =
+                currentLogEntryChangePath == null ? null : currentLogEntryChangePath.clone();
             SVNRevisionRange[][] result = new SVNRevisionRange[1][];
             try {
               PlatformUI.getWorkbench()
                   .getProgressService()
-                  .run(true, true, monitor -> result[0] = getRevisionRanges(selected, source, monitor));
+                  .run(
+                      true,
+                      true,
+                      monitor -> result[0] = getRevisionRanges(selected, source, cachedPaths, monitor));
             } catch (InterruptedException e) {
               return;
             } catch (InvocationTargetException e) {
