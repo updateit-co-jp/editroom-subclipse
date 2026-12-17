@@ -10,7 +10,6 @@
 package org.tigris.subversion.subclipse.ui.preferences;
 
 import java.text.DateFormat;
-import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
@@ -99,6 +98,7 @@ public class SVNDecoratorPreferencesPage extends PreferencePage
   private Text projectTextFormat;
 
   private Text dateFormatText;
+  private DateFormat previewDateFormat;
 
   private Text dirtyFlag;
   private Text addedFlag;
@@ -525,6 +525,20 @@ public class SVNDecoratorPreferencesPage extends PreferencePage
     if (fPreview != null) fPreview.refresh();
   }
 
+  private void updateDateFormat() {
+    boolean valid;
+    try {
+      previewDateFormat = SVNDecoratorConfiguration.createDateFormat(dateFormatText.getText());
+      valid = true;
+    } catch (IllegalArgumentException e) {
+      previewDateFormat = DateFormat.getInstance();
+      valid = false;
+    }
+    setErrorMessage(valid ? null : Policy.bind("SVNDecoratorPreferencesPage.invalidDateFormat")); //$NON-NLS-1$
+    setValid(valid);
+    updateExamples();
+  }
+
   /** @see PreferencePage#createContents(Composite) */
   protected Control createContents(Composite parent) {
 
@@ -603,12 +617,7 @@ public class SVNDecoratorPreferencesPage extends PreferencePage
     dateFormatText = new Text(fileTextGroup, SWT.BORDER);
     data = new GridData(GridData.HORIZONTAL_ALIGN_FILL | GridData.GRAB_HORIZONTAL);
     dateFormatText.setLayoutData(data);
-    dateFormatText.addModifyListener(
-        new ModifyListener() {
-          public void modifyText(ModifyEvent e) {
-            updateExamples();
-          }
-        });
+    dateFormatText.addModifyListener(e -> updateDateFormat());
     new Label(fileTextGroup, SWT.NONE);
 
     createLabel(
@@ -736,7 +745,7 @@ public class SVNDecoratorPreferencesPage extends PreferencePage
     imageShowExternal.addSelectionListener(selectionListener);
     imageShowReadOnly.addSelectionListener(selectionListener);
 
-    setValid(true);
+    updateDateFormat();
   }
 
   /** @see IWorkbenchPreferencePage#init(IWorkbench) */
@@ -748,6 +757,7 @@ public class SVNDecoratorPreferencesPage extends PreferencePage
    * @return whether it is okay to close the preference page
    */
   public boolean performOk() {
+    if (!isValid()) return false;
     IPreferenceStore store = getPreferenceStore();
     Preferences corePreferences = SVNProviderPlugin.getPlugin().getPluginPreferences();
     store.setValue(ISVNUIConstants.PREF_FILETEXT_DECORATION, fileTextFormat.getText());
@@ -795,7 +805,7 @@ public class SVNDecoratorPreferencesPage extends PreferencePage
     folderTextFormat.setText(store.getDefaultString(ISVNUIConstants.PREF_FOLDERTEXT_DECORATION));
     projectTextFormat.setText(store.getDefaultString(ISVNUIConstants.PREF_PROJECTTEXT_DECORATION));
 
-    dateFormatText.setText(""); // $NON-NLS-1$
+    dateFormatText.setText(store.getDefaultString(ISVNUIConstants.PREF_DATEFORMAT_DECORATION));
 
     addedFlag.setText(store.getDefaultString(ISVNUIConstants.PREF_ADDED_FLAG));
     dirtyFlag.setText(store.getDefaultString(ISVNUIConstants.PREF_DIRTY_FLAG));
@@ -817,7 +827,7 @@ public class SVNDecoratorPreferencesPage extends PreferencePage
     enableFontDecorators.setSelection(
         store.getDefaultBoolean(ISVNUIConstants.PREF_USE_FONT_DECORATORS));
 
-    setValid(true);
+    updateDateFormat();
   }
 
   /**
@@ -1130,22 +1140,8 @@ public class SVNDecoratorPreferencesPage extends PreferencePage
       bindings.put(SVNDecoratorConfiguration.RESOURCE_REVISION, "74"); // $NON-NLS-1$
       bindings.put(SVNDecoratorConfiguration.RESOURCE_AUTHOR, "cchab"); // $NON-NLS-1$
 
-      DateFormat dateFormat;
-      if (dateFormatText.getText().trim().length() == 0) {
-        dateFormat = SimpleDateFormat.getInstance();
-      } else {
-        try {
-          dateFormat = new SimpleDateFormat(dateFormatText.getText());
-          setValid(true);
-          setMessage(null);
-        } catch (Exception e) {
-          dateFormat = SimpleDateFormat.getInstance();
-          setValid(false);
-        }
-      }
-
       bindings.put(
-          SVNDecoratorConfiguration.RESOURCE_DATE, dateFormat.format(new Date())); // $NON-NLS-1$
+          SVNDecoratorConfiguration.RESOURCE_DATE, previewDateFormat.format(new Date())); // $NON-NLS-1$
       bindings.put(
           SVNDecoratorConfiguration.RESOURCE_URL,
           "http://localhost:8080/svn/repos/trunk/project1"); //$NON-NLS-1$

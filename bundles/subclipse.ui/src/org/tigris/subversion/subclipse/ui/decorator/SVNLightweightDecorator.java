@@ -10,7 +10,6 @@
 package org.tigris.subversion.subclipse.ui.decorator;
 
 import java.text.DateFormat;
-import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -813,14 +812,10 @@ public class SVNLightweightDecorator extends LabelProvider
   }
 
   private void setDateFormat(String dateFormatPattern) {
-    if (dateFormatPattern == null || dateFormatPattern.length() == 0) {
+    try {
+      dateFormat = SVNDecoratorConfiguration.createDateFormat(dateFormatPattern);
+    } catch (IllegalArgumentException e) {
       dateFormat = DateFormat.getInstance();
-    } else {
-      try {
-        dateFormat = new SimpleDateFormat(dateFormatPattern);
-      } catch (Exception e) {
-        dateFormat = DateFormat.getInstance();
-      }
     }
   }
 }

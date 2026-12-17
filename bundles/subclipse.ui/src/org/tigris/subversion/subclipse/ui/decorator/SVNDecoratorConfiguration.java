@@ -9,6 +9,8 @@
  */
 package org.tigris.subversion.subclipse.ui.decorator;
 
+import java.text.DateFormat;
+import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Map;
 import org.eclipse.jface.viewers.IDecoration;
@@ -48,6 +50,12 @@ public class SVNDecoratorConfiguration {
     public String toString() {
       return '{' + key + '}';
     }
+  }
+
+  public static DateFormat createDateFormat(String pattern) {
+    return pattern == null || pattern.isBlank()
+        ? DateFormat.getInstance()
+        : new SimpleDateFormat(pattern);
   }
 
   public static final String RESOURCE_NAME = "name"; // $NON-NLS-1$
