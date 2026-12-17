@@ -384,6 +384,7 @@ public class SvnPropertiesView extends ViewPart {
 
     // Create the local tool bar
     IActionBars actionBars = getViewSite().getActionBars();
+    getDeletePropertyAction().setEnabled(!tableViewer.getSelection().isEmpty());
     actionBars.setGlobalActionHandler(ActionFactory.DELETE.getId(), getDeletePropertyAction());
     IToolBarManager tbm = actionBars.getToolBarManager();
     tbm.add(getRefreshAction());
@@ -407,6 +408,7 @@ public class SvnPropertiesView extends ViewPart {
         new ISelectionChangedListener() {
           public void selectionChanged(SelectionChangedEvent event) {
             ISelection selection = event.getSelection();
+            getDeletePropertyAction().setEnabled(selection != null && !selection.isEmpty());
             if (selection == null || !(selection instanceof IStructuredSelection)) {
               textViewer.setDocument(new Document("")); // $NON-NLS-1$
               return;
@@ -426,7 +428,9 @@ public class SvnPropertiesView extends ViewPart {
         .addKeyListener(
             new KeyAdapter() {
               public void keyReleased(KeyEvent event) {
-                if (event.character == SWT.DEL && event.stateMask == 0) {
+                if (event.character == SWT.DEL
+                    && event.stateMask == 0
+                    && getDeletePropertyAction().isEnabled()) {
                   getDeletePropertyAction().run();
                 }
               }
