@@ -412,11 +412,13 @@ public class SvnWizardConfigureTagsPage extends SvnWizardDialogPage {
   }
 
   private boolean canUpdate() {
-    if (revisionText.getText().trim().length() == 0 || nameText.getText().trim().length() == 0)
-      return false;
+    int revision = Alias.parseRevision(revisionText.getText());
+    if (revision == 0 || nameText.getText().trim().isEmpty()) return false;
     IStructuredSelection selection = (IStructuredSelection) treeViewer.getSelection();
-    Alias alias = (Alias) selection.getFirstElement();
-    if (revisionText.getText().trim().equals(Integer.toString(alias.getRevision()))
+    if (selection.size() != 1 || !(selection.getFirstElement() instanceof Alias alias)) {
+      return false;
+    }
+    if (revision == alias.getRevision()
         && nameText.getText().trim().equals(alias.getName())
         && pathText.getText().trim().equals(alias.getRelativePath())
         && branchButton.getSelection() == alias.isBranch()) return false;
@@ -527,15 +529,20 @@ public class SvnWizardConfigureTagsPage extends SvnWizardDialogPage {
     }
 
     public void run() {
+      int revision = Alias.parseRevision(revisionText.getText());
+      if (revision == 0 || nameText.getText().trim().isEmpty()) return;
+      boolean branchAttributeChanged = false;
+      Alias alias = previousAlias;
+      if (alias == null) {
+        IStructuredSelection selection = (IStructuredSelection) treeViewer.getSelection();
+        if (selection.size() != 1 || !(selection.getFirstElement() instanceof Alias selected)) {
+          return;
+        }
+        alias = selected;
+      }
       updates = true;
       tagUpdatePending = false;
-      boolean branchAttributeChanged = false;
-      Alias alias = null;
-      if (previousAlias == null) {
-        IStructuredSelection selection = (IStructuredSelection) treeViewer.getSelection();
-        alias = (Alias) selection.getFirstElement();
-      } else alias = previousAlias;
-      alias.setRevision(Integer.parseInt(revisionText.getText().trim()));
+      alias.setRevision(revision);
       alias.setName(nameText.getText().trim());
       if (pathText.getText().trim().length() == 0) alias.setRelativePath(null);
       else alias.setRelativePath(pathText.getText().trim());
