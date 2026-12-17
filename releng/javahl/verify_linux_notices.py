@@ -1,6 +1,7 @@
 """Verify offline access to the notices in the Linux JavaHL candidate."""
 from argparse import ArgumentParser
 from hashlib import sha256
+from html.parser import HTMLParser
 from io import BytesIO
 from lzma import decompress
 from xml.etree import ElementTree
@@ -10,6 +11,18 @@ from zipfile import ZipFile
 FEATURE = "jp.updateit.subclipse.javahl.linux"
 FRAGMENT = FEATURE + ".x86_64"
 NOTICES = ("LICENSE", "NOTICE", "PROVENANCE.md", "INPUT-SHA256SUMS", "SHA256SUMS")
+
+
+class AboutLinks(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.hrefs = []
+
+    def handle_starttag(self, tag, attrs):
+        if tag == "a":
+            href = next((value for key, value in attrs if key == "href"), None)
+            if href is not None:
+                self.hrefs.append(href)
 
 
 def read(archive, path):
@@ -59,13 +72,15 @@ def verify(site_path):
         manifest = read(plugin, "META-INF/MANIFEST.MF").splitlines()
         if b"Eclipse-BundleShape: dir" not in manifest:
             raise SystemExit("Expected a directory bundle for native About links")
-        about = read(plugin, "about.html")
+        about = AboutLinks()
+        about.feed(read(plugin, "about.html").decode("utf-8"))
+        about.close()
         sums = read(plugin, "native/SHA256SUMS").splitlines()
         for name in NOTICES:
             path = "native/" + name
             data = read(plugin, path)
-            if f'href="{path}"'.encode() not in about:
-                raise SystemExit(f"Missing About link to {path}")
+            if about.hrefs.count(path) != 1:
+                raise SystemExit(f"Expected exactly one About link to {path}")
             if name != "SHA256SUMS":
                 suffix = b"  " + path.encode()
                 rows = [row for row in sums if row.endswith(suffix)]

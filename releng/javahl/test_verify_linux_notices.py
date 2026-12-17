@@ -2,6 +2,7 @@
 from hashlib import sha256
 from io import BytesIO
 from lzma import compress
+from pathlib import Path
 import unittest
 from zipfile import ZipFile
 
@@ -72,6 +73,27 @@ class NoticeTest(unittest.TestCase):
                 with self.assertRaises(SystemExit):
                     self.check()
                 self.docs["about.html"] = about
+
+    def test_links_must_be_unique_anchors(self):
+        original = self.docs["about.html"]
+        anchor = '<a href="native/LICENSE">info</a>'
+        for replacement in (
+                f"<!-- {anchor} -->",
+                '<span data-href="native/LICENSE">info</span>',
+                anchor * 2):
+            with self.subTest(replacement=replacement):
+                self.docs["about.html"] = original.replace(anchor, replacement)
+                with self.assertRaises(SystemExit):
+                    self.check()
+
+    def test_links_with_single_quotes(self):
+        self.docs["about.html"] = self.docs["about.html"].replace('"', "'")
+        self.check()
+
+    def test_checked_in_about(self):
+        root = Path(__file__).resolve().parents[2]
+        self.docs["about.html"] = (root / "bundles/svnapi.javahl.linux.x86_64/about.html").read_bytes()
+        self.check()
 
     def test_invalid_digests(self):
         for name in NOTICES:
