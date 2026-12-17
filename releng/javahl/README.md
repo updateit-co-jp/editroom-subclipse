@@ -58,6 +58,6 @@ JavaHL は別リポジトリ [udi-javahl](https://github.com/updateit-co-jp/udi-
 2. `stage-linux.sh` で `svnapi.javahl` / Linux フラグメントに配置し、`-Pjavahl-linux` でビルド。
 3. 通常の更新サイト ZIP（`subclipse-<tag>.zip`）に加え、JavaHL 入り更新サイト ZIP（`subclipse-javahl-<tag>.zip`）を Release に添付。
 
-版を上げる手順：udi-javahl で *Build JavaHL* を実行 → できた Release に対し `bash releng/javahl/fetch-javahl.sh --print-hashes` → `javahl-release.properties` の `tag` と `sha256.*` を更新する PR を作る。
+版を上げるときは、udi-javahl で *Build JavaHL* を実行して Release を作成します。`javahl-release.properties` の `tag` を新しい版に変更してから `bash releng/javahl/fetch-javahl.sh --print-hashes` を実行し、出力で `sha256.*` を更新します。同じ PR で `BundledJavaHL.EXPECTED`、JavaHL のバンドルと feature、および更新サイトのバージョン指定を新しい版にそろえます。
 
 現在このリポジトリにフラグメントがあるのは Linux x86_64 のみです。macOS / Windows のフラグメント（#85 / #89）がマージされたら、`build.yml` の `fetch-javahl.sh` の引数にそのプラットフォームを追加し、各ステージ処理を足してください。Linux 用のステージ処理は、同梱する libsvn を優先して読み込むよう、`patchelf` でライブラリの検索パスを設定します。
