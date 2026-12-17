@@ -175,6 +175,20 @@ public class CommitCommentArea extends DialogArea {
       fTextField.addTraverseListener(this);
       fTextField.addModifyListener(this);
       fTextField.addFocusListener(this);
+      // A hint is presentation only: it must never enter the document or the undo history.
+      fTextField.addPaintListener(
+          event -> {
+            if (fTextField.isFocusControl() || fTextField.getCharCount() != 0) return;
+            var origin = fTextField.getLocationAtOffset(0);
+            var oldColor = event.gc.getForeground();
+            try {
+              event.gc.setForeground(
+                  fTextField.getDisplay().getSystemColor(SWT.COLOR_WIDGET_DISABLED_FOREGROUND));
+              event.gc.drawText(fMessage, origin.x, origin.y, true);
+            } finally {
+              event.gc.setForeground(oldColor);
+            }
+          });
       fTextField.setWordWrap(mustWrapWord());
 
       MenuManager menuManager = new MenuManager();
@@ -255,6 +269,9 @@ public class CommitCommentArea extends DialogArea {
     public void modifyText(ModifyEvent e) {
       final String old = fText;
       fText = fTextField.getText();
+      if (old.isEmpty() != fText.isEmpty() && !fTextField.isFocusControl()) {
+        fTextField.redraw();
+      }
       firePropertyChangeChange(COMMENT_MODIFIED, old, fText);
     }
 
@@ -270,28 +287,11 @@ public class CommitCommentArea extends DialogArea {
     }
 
     public void focusGained(FocusEvent e) {
-
-      if (fText.length() > 0) return;
-
-      fTextField.removeModifyListener(this);
-      try {
-        fTextField.setText(fText);
-      } finally {
-        fTextField.addModifyListener(this);
-      }
+      if (fText.isEmpty()) fTextField.redraw();
     }
 
     public void focusLost(FocusEvent e) {
-
-      if (fText.length() > 0) return;
-
-      fTextField.removeModifyListener(this);
-      try {
-        fTextField.setText(fMessage);
-        fTextField.selectAll();
-      } finally {
-        fTextField.addModifyListener(this);
-      }
+      if (fText.isEmpty()) fTextField.redraw();
     }
 
     public void setEnabled(boolean enabled) {
@@ -311,15 +311,11 @@ public class CommitCommentArea extends DialogArea {
 
     public int getCommentLength() {
       if (fTextField == null) return 0;
-      if (fTextField.getText().equals(Policy.bind("CommitCommentArea_0"))) return 0; // $NON-NLS-1$
       return fTextField.getText().trim().length();
     }
 
     private void setText(String text) {
-      if (text.length() == 0) {
-        fTextField.setText(fMessage);
-        fTextField.selectAll();
-      } else fTextField.setText(text);
+      fTextField.setText(text);
     }
 
     public void setFocus() {
