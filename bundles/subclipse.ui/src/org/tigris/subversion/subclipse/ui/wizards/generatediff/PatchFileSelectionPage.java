@@ -10,7 +10,6 @@
 package org.tigris.subversion.subclipse.ui.wizards.generatediff;
 
 import java.io.File;
-import java.io.IOException;
 import java.util.HashMap;
 import org.eclipse.core.resources.IFile;
 import org.eclipse.core.resources.IResource;
@@ -124,17 +123,8 @@ class PatchFileSelectionPage extends WizardPage {
     if (parent == null) return false;
     if (!parent.exists()) return false;
     if (!parent.isDirectory()) return false;
-    if (!file.exists()) {
-      try {
-        if (!file.createNewFile()) {
-          return false;
-        }
-        file.delete();
-      } catch (IOException e) {
-        return false;
-      }
-    }
-    return true;
+    // Checking a path while the user types must not create or remove files.
+    return file.exists() ? file.isFile() && file.canWrite() : parent.canWrite();
   }
   /**
    * Answers a full path to a file system file or <code>null</code> if the user selected to save the
