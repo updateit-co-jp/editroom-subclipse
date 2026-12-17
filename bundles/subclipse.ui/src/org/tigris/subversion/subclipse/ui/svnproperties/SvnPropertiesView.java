@@ -9,6 +9,7 @@
  */
 package org.tigris.subversion.subclipse.ui.svnproperties;
 
+import java.util.concurrent.CopyOnWriteArrayList;
 import org.eclipse.core.resources.IProject;
 import org.eclipse.core.resources.IResource;
 import org.eclipse.core.runtime.IAdaptable;
@@ -78,7 +79,7 @@ public class SvnPropertiesView extends ViewPart {
 
   private TableViewer tableViewer;
   private TextViewer textViewer;
-  private ISVNLocalResource resource;
+  private volatile ISVNLocalResource resource;
   private Action refreshAction;
   private Action addPropertyAction;
   private Action modifyPropertyAction;
@@ -89,14 +90,20 @@ public class SvnPropertiesView extends ViewPart {
 
   private PropertyConflict[] conflicts;
 
-  private static SvnPropertiesView view;
+  private volatile Display viewDisplay;
+  // Property actions can finish in any window. Do not lose older views when a newer one closes.
+  private static final CopyOnWriteArrayList<SvnPropertiesView> openViews =
+      new CopyOnWriteArrayList<>();
 
   class ResourceStateChangeListener implements IResourceStateChangeListener {
     /** the svn status of some resources changed. Refresh if we are concerned */
     public void resourceSyncInfoChanged(IResource[] changedResources) {
-      for (int i = 0; i < changedResources.length; i++) {
-        if (resource != null && changedResources[i].equals(resource.getIResource())) {
+      ISVNLocalResource target = resource;
+      if (target == null) return;
+      for (IResource changed : changedResources) {
+        if (changed.equals(target.getIResource())) {
           refresh();
+          return;
         }
       }
     }
@@ -110,16 +117,13 @@ public class SvnPropertiesView extends ViewPart {
     public void initialize() {}
   }
 
-  public SvnPropertiesView() {
-    view = this;
-  }
-
   /*
    *  (non-Javadoc)
    * @see org.eclipse.ui.IWorkbenchPart#dispose()
    */
   public void dispose() {
-    view = null;
+    viewDisplay = null;
+    openViews.remove(this);
     SVNProviderPlugin.removeResourceStateChangeListener(resourceStateChangeListener);
     resourceStateChangeListener = null;
     getSite().getPage().removePostSelectionListener(pageSelectionListener);
@@ -225,6 +229,7 @@ public class SvnPropertiesView extends ViewPart {
     sashForm.setLayoutData(new GridData(GridData.FILL_BOTH));
     tableViewer = createTable(sashForm);
     textViewer = createText(sashForm);
+    viewDisplay = parent.getDisplay();
     sashForm.setWeights(new int[] {70, 30});
 
     contributeActions();
@@ -239,6 +244,7 @@ public class SvnPropertiesView extends ViewPart {
     getSite().getPage().addPostSelectionListener(pageSelectionListener);
     resourceStateChangeListener = new ResourceStateChangeListener();
     SVNProviderPlugin.addResourceStateChangeListener(resourceStateChangeListener);
+    openViews.addIfAbsent(this);
   }
 
   /** called when the selection changed on another part */
@@ -295,7 +301,9 @@ public class SvnPropertiesView extends ViewPart {
               Policy.bind("SvnPropertiesView.addPropertyLabel"),
               plugin.getImageDescriptor(ISVNUIConstants.IMG_MENU_PROPSET)) { // $NON-NLS-1$
             public void run() {
-              SvnWizardSetPropertyPage setPropertyPage = new SvnWizardSetPropertyPage(resource);
+              ISVNLocalResource target = resource;
+              if (target == null) return;
+              SvnWizardSetPropertyPage setPropertyPage = new SvnWizardSetPropertyPage(target);
               SvnWizard wizard = new SvnWizard(setPropertyPage);
               SvnWizardDialog dialog = new SvnWizardDialog(getSite().getShell(), wizard);
               wizard.setParentDialog(dialog);
@@ -303,12 +311,12 @@ public class SvnPropertiesView extends ViewPart {
 
               try {
                 if (setPropertyPage.getPropertyValue() != null) {
-                  resource.setSvnProperty(
+                  target.setSvnProperty(
                       setPropertyPage.getPropertyName(),
                       setPropertyPage.getPropertyValue(),
                       setPropertyPage.getRecurse());
                 } else {
-                  resource.setSvnProperty(
+                  target.setSvnProperty(
                       setPropertyPage.getPropertyName(),
                       setPropertyPage.getPropertyFile(),
                       setPropertyPage.getRecurse());
@@ -378,6 +386,7 @@ public class SvnPropertiesView extends ViewPart {
 
     // Create the local tool bar
     IActionBars actionBars = getViewSite().getActionBars();
+    getDeletePropertyAction().setEnabled(!tableViewer.getSelection().isEmpty());
     actionBars.setGlobalActionHandler(ActionFactory.DELETE.getId(), getDeletePropertyAction());
     IToolBarManager tbm = actionBars.getToolBarManager();
     tbm.add(getRefreshAction());
@@ -401,6 +410,7 @@ public class SvnPropertiesView extends ViewPart {
         new ISelectionChangedListener() {
           public void selectionChanged(SelectionChangedEvent event) {
             ISelection selection = event.getSelection();
+            getDeletePropertyAction().setEnabled(selection != null && !selection.isEmpty());
             if (selection == null || !(selection instanceof IStructuredSelection)) {
               textViewer.setDocument(new Document("")); // $NON-NLS-1$
               return;
@@ -420,7 +430,9 @@ public class SvnPropertiesView extends ViewPart {
         .addKeyListener(
             new KeyAdapter() {
               public void keyReleased(KeyEvent event) {
-                if (event.character == SWT.DEL && event.stateMask == 0) {
+                if (event.character == SWT.DEL
+                    && event.stateMask == 0
+                    && getDeletePropertyAction().isEnabled()) {
                   getDeletePropertyAction().run();
                 }
               }
@@ -480,24 +492,30 @@ public class SvnPropertiesView extends ViewPart {
   /** refresh the view */
   public void refresh() {
 
-    Display.getDefault()
-        .syncExec(
-            new Runnable() {
-              public void run() {
-                try {
-                  updateStatus();
-                  tableViewer.setInput(getSvnProperties());
-                  tableViewer.refresh();
-                } catch (SVNException e) {
-                  // silently ignore exception
-                }
-              }
-            });
+    Display display = viewDisplay;
+    if (display == null || display.isDisposed()) return;
+    display.syncExec(
+        () -> {
+          if (viewDisplay == null || tableViewer.getControl().isDisposed()) return;
+          updateStatus();
+          ISVNProperty[] properties = null;
+          try {
+            properties = getSvnProperties();
+          } catch (SVNException e) {
+            // The title already refers to the new resource. Never leave another file's rows active.
+            conflicts = null;
+            statusLabel.setText(Policy.bind("SvnPropertiesView.errorGettingProperties")); // $NON-NLS-1$
+          }
+          tableViewer.setInput(properties);
+          if (properties == null || properties.length == 0) {
+            textViewer.setDocument(new Document("")); // $NON-NLS-1$
+          }
+        });
   }
 
   public static void refreshView() {
-    if (view != null) {
-      view.refresh();
+    for (SvnPropertiesView current : openViews) {
+      current.refresh();
     }
   }
 

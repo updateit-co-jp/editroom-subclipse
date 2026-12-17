@@ -21,7 +21,6 @@ import org.eclipse.swt.layout.GridData;
 import org.eclipse.swt.layout.GridLayout;
 import org.eclipse.swt.widgets.Button;
 import org.eclipse.swt.widgets.Composite;
-import org.eclipse.swt.widgets.Event;
 import org.eclipse.swt.widgets.Group;
 import org.eclipse.swt.widgets.Listener;
 import org.eclipse.swt.widgets.Text;
@@ -77,17 +76,9 @@ public class DirectorySelectionPage extends SVNWizardPage {
     text.setEnabled(false);
     text.addListener(
         SWT.Modify,
-        new Listener() {
-          public void handleEvent(Event event) {
-            setUrlText();
-            result = text.getText().trim();
-            if (result.length() == 0) {
-              result = null;
-              setPageComplete(false);
-            } else {
-              setPageComplete(true);
-            }
-          }
+        event -> {
+          updateSelection();
+          setUrlText();
         });
 
     FocusListener focusListener =
@@ -122,9 +113,7 @@ public class DirectorySelectionPage extends SVNWizardPage {
                         + "/"
                         + repositoryLocationProvider.getProject().getName());
                 text.setFocus();
-                text.setSelection(
-                    text.getText().indexOf(repositoryLocationProvider.getProject().getName()),
-                    text.getText().length());
+                selectProjectSegment();
               }
             } catch (Exception e) {
             }
@@ -144,67 +133,58 @@ public class DirectorySelectionPage extends SVNWizardPage {
     urlText.setEditable(false);
 
     initializeSelection();
-
     setUrlText();
 
-    useProjectNameButton.addListener(
-        SWT.Selection,
-        new Listener() {
-          public void handleEvent(Event event) {
-            setUrlText();
-            useProjectName = useProjectNameButton.getSelection();
-            if (useProjectName) {
-              text.setEnabled(false);
-              browseButton.setEnabled(false);
-              result = null;
-              setPageComplete(true);
-            } else {
-              text.setEnabled(true);
-              text.setFocus();
-              text.selectAll();
-              browseButton.setEnabled(true);
-              result = text.getText();
-              if (result.length() == 0) {
-                result = null;
-                setPageComplete(false);
-              } else {
-                setPageComplete(true);
-              }
-            }
+    Listener selection =
+        event -> {
+          // SWT sends both deselection and selection notifications for radio buttons.
+          if (!((Button) event.widget).getSelection()) return;
+          updateSelection();
+          setUrlText();
+          if (!useProjectName) {
+            text.setFocus();
+            text.selectAll();
           }
-        });
+        };
+    useProjectNameButton.addListener(SWT.Selection, selection);
+    useSpecifiedNameButton.addListener(SWT.Selection, selection);
 
     setControl(composite);
-    setPageComplete(true);
   }
 
   private void initializeSelection() {
     String lastParent = null;
-
     try {
       lastParent =
           settings.get(LAST_PARENT + repositoryLocationProvider.getLocation().getLocation());
-      if (lastParent != null && lastParent.length() > 0) {
-        useSpecifiedNameButton.setSelection(true);
-        useProjectNameButton.setSelection(false);
-        text.setEnabled(true);
-        text.setFocus();
-        browseButton.setEnabled(true);
-        text.setText(lastParent + "/" + repositoryLocationProvider.getProject().getName());
-        text.setSelection(
-            text.getText().indexOf(repositoryLocationProvider.getProject().getName()),
-            text.getText().length());
-      }
-    } catch (TeamException e1) {
+    } catch (TeamException e) {
+      // The project-name choice does not require a saved parent.
     }
 
-    if (lastParent == null) {
-      useSpecifiedNameButton.setSelection(false);
-      text.setText("");
-      text.setEnabled(false);
-      browseButton.setEnabled(false);
-      useProjectNameButton.setSelection(true);
+    boolean specified = lastParent != null && !lastParent.isEmpty();
+    useSpecifiedNameButton.setSelection(specified);
+    useProjectNameButton.setSelection(!specified);
+    text.setText(
+        specified ? lastParent + "/" + repositoryLocationProvider.getProject().getName() : "");
+    updateSelection();
+    if (specified) {
+      text.setFocus();
+      selectProjectSegment();
     }
+  }
+
+  private void selectProjectSegment() {
+    text.setSelection(text.getText().lastIndexOf('/') + 1, text.getCharCount());
+  }
+
+  private void updateSelection() {
+    // Keep the result in sync even when setSelection() does not fire a user event.
+    useProjectName = useProjectNameButton.getSelection();
+    text.setEnabled(!useProjectName);
+    browseButton.setEnabled(!useProjectName);
+    String name = text.getText().trim();
+    result = useProjectName || name.isEmpty() ? null : name;
+    setPageComplete(useProjectName || result != null);
   }
 
   /** null if "use Project name" */

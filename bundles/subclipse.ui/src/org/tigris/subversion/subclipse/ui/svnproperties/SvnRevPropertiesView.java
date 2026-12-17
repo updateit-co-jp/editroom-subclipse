@@ -11,6 +11,10 @@ package org.tigris.subversion.subclipse.ui.svnproperties;
 
 import org.eclipse.core.resources.IProject;
 import org.eclipse.core.resources.IResource;
+import org.eclipse.core.runtime.IProgressMonitor;
+import org.eclipse.core.runtime.IStatus;
+import org.eclipse.core.runtime.Status;
+import org.eclipse.core.runtime.jobs.Job;
 import org.eclipse.jface.action.Action;
 import org.eclipse.jface.action.IToolBarManager;
 import org.eclipse.jface.text.Document;
@@ -26,6 +30,7 @@ import org.eclipse.jface.viewers.SelectionChangedEvent;
 import org.eclipse.jface.viewers.TableLayout;
 import org.eclipse.jface.viewers.TableViewer;
 import org.eclipse.swt.SWT;
+import org.eclipse.swt.SWTException;
 import org.eclipse.swt.custom.SashForm;
 import org.eclipse.swt.graphics.Image;
 import org.eclipse.swt.layout.GridData;
@@ -41,17 +46,16 @@ import org.eclipse.ui.part.ViewPart;
 import org.tigris.subversion.subclipse.core.IResourceStateChangeListener;
 import org.tigris.subversion.subclipse.core.ISVNLocalResource;
 import org.tigris.subversion.subclipse.core.ISVNRemoteResource;
+import org.tigris.subversion.subclipse.core.ISVNResource;
 import org.tigris.subversion.subclipse.core.SVNException;
-import org.tigris.subversion.subclipse.core.resources.LocalResourceStatus;
 import org.tigris.subversion.subclipse.ui.IHelpContextIds;
 import org.tigris.subversion.subclipse.ui.ISVNUIConstants;
 import org.tigris.subversion.subclipse.ui.Policy;
 import org.tigris.subversion.subclipse.ui.SVNUIPlugin;
-import org.tigris.subversion.subclipse.ui.conflicts.PropertyConflict;
 import org.tigris.subversion.subclipse.ui.settings.UnversionedCustomProperty;
 import org.tigris.subversion.svnclientadapter.ISVNProperty;
 import org.tigris.subversion.svnclientadapter.SVNRevision;
-import org.tigris.subversion.svnclientadapter.SVNStatusKind;
+import org.tigris.subversion.svnclientadapter.SVNUrl;
 
 public class SvnRevPropertiesView extends ViewPart {
   public static final String VIEW_ID =
@@ -59,21 +63,22 @@ public class SvnRevPropertiesView extends ViewPart {
 
   private TableViewer tableViewer;
   private TextViewer textViewer;
-  private ISVNLocalResource resource;
-  private ISVNRemoteResource remoteResource;
+  private ISVNResource selection;
+  private SVNRevision.Number historyRevision;
+  private Display display;
+  private Job load;
   private Action refreshAction;
   private Label statusLabel;
   //  private ISelectionListener pageSelectionListener;
   //  private ISelectionChangedListener historyRevisionListener;
   //  private IResourceStateChangeListener resourceStateChangeListener;
 
-  private PropertyConflict[] conflicts;
-
   class ResourceStateChangeListener implements IResourceStateChangeListener {
     /** the svn status of some resources changed. Refresh if we are concerned */
     public void resourceSyncInfoChanged(IResource[] changedResources) {
       for (int i = 0; i < changedResources.length; i++) {
-        if (resource != null && changedResources[i].equals(resource.getIResource())) {
+        if (selection instanceof ISVNLocalResource resource
+            && changedResources[i].equals(resource.getIResource())) {
           refresh();
         }
       }
@@ -110,14 +115,6 @@ public class SvnRevPropertiesView extends ViewPart {
 
     /** @see org.eclipse.jface.viewers.ITableLabelProvider#getColumnImage(java.lang.Object, int) */
     public Image getColumnImage(Object element, int columnIndex) {
-      if (columnIndex == 0 && element != null && conflicts != null) {
-        ISVNProperty svnProperty = (ISVNProperty) element;
-        for (int i = 0; i < conflicts.length; i++) {
-          if (conflicts[i].getPropertyName().equals(svnProperty.getName())) {
-            return SVNUIPlugin.getImage(ISVNUIConstants.IMG_PROPERTY_CONFLICTED);
-          }
-        }
-      }
       return null;
     }
 
@@ -128,10 +125,10 @@ public class SvnRevPropertiesView extends ViewPart {
 
       String result = null;
       switch (columnIndex) {
-        case 1:
+        case 0:
           result = svnProperty.getName();
           break;
-        case 2:
+        case 1:
           result = svnProperty.getValue();
           break;
       }
@@ -189,6 +186,7 @@ public class SvnRevPropertiesView extends ViewPart {
 
   /** @see org.eclipse.ui.IWorkbenchPart#createPartControl(org.eclipse.swt.widgets.Composite) */
   public void createPartControl(Composite parent) {
+    display = parent.getDisplay();
     GridLayout layout = new GridLayout();
     layout.marginWidth = 0;
     layout.marginHeight = 0;
@@ -257,11 +255,6 @@ public class SvnRevPropertiesView extends ViewPart {
               Policy.bind("SvnPropertiesView.refreshLabel"),
               plugin.getImageDescriptor(ISVNUIConstants.IMG_REFRESH_ENABLED)) { // $NON-NLS-1$
             public void run() {
-              try {
-                if (resource != null) showSvnProperties(resource);
-                else if (remoteResource != null) showSvnProperties(remoteResource);
-              } catch (SVNException e) {;
-              } // eat it
               refresh();
             }
           };
@@ -339,11 +332,6 @@ public class SvnRevPropertiesView extends ViewPart {
 
     // name
     col = new TableColumn(table, SWT.NONE);
-    col.setResizable(false);
-    layout.addColumnData(new ColumnWeightData(1, true));
-
-    // name
-    col = new TableColumn(table, SWT.NONE);
     col.setResizable(true);
     col.setText(Policy.bind("SvnPropertiesView.propertyName")); // $NON-NLS-1$
     layout.addColumnData(new ColumnWeightData(60, true));
@@ -360,117 +348,143 @@ public class SvnRevPropertiesView extends ViewPart {
     tableViewer.getControl().setFocus();
   }
 
-  /** refresh the view */
+  /** Schedule the read without waiting for the repository on the UI thread. */
   public void refresh() {
-
-    Display.getDefault()
-        .syncExec(
-            new Runnable() {
-              public void run() {
-                try {
-                  ISVNProperty[] props = getSvnRevProperties();
-                  tableViewer.setInput(props);
-                  tableViewer.refresh();
-                } catch (SVNException e) {
-                  // silently ignore exception
-                }
-              }
-            });
-  }
-
-  /** update the status text */
-  private void updateStatus() {
-    conflicts = null;
-    if (resource == null && remoteResource == null) {
-      statusLabel.setText(""); // $NON-NLS-1$
+    if (display == null || display.isDisposed()) return;
+    if (Display.getCurrent() != display) {
+      async(this::refresh);
       return;
     }
-    if (resource != null) {
-      try {
-        LocalResourceStatus status = resource.getStatus();
-        if (!resource.isManaged()) {
-          statusLabel.setText(Policy.bind("SvnPropertiesView.resourceNotManaged")); // $NON-NLS-1$
-        } else if (status.getPropStatus().equals(SVNStatusKind.MODIFIED)) {
-          statusLabel.setText(
-              Policy.bind("SvnPropertiesView.somePropertiesModified")); // $NON-NLS-1$
-        } else if (status.getPropStatus().equals(SVNStatusKind.NORMAL)) {
-          statusLabel.setText(Policy.bind("SvnPropertiesView.noPropertiesModified")); // $NON-NLS-1$
-        } else if (status.getPropStatus().equals(SVNStatusKind.CONFLICTED)) {
-          statusLabel.setText(Policy.bind("SvnPropertiesView.conflictOnProperties")); // $NON-NLS-1$
-          try {
-            conflicts = PropertyConflict.getPropertyConflicts(resource);
-          } catch (Exception e) {
+    if (tableViewer.getControl().isDisposed()) return;
+    reset();
+    ISVNResource target = selection;
+    if (target == null) return;
+    SVNRevision.Number pinned = historyRevision;
+    String message = Policy.bind("SvnRevPropertiesView.loading"); // $NON-NLS-1$
+    statusLabel.setText(message);
+    load =
+        new Job(message) {
+          @Override
+          protected IStatus run(IProgressMonitor monitor) {
+            Result result = read(target, pinned, monitor);
+            if (monitor.isCanceled()) return Status.CANCEL_STATUS;
+            async(
+                () -> {
+                  // A native call may have completed after cancellation or after a newer request.
+                  if (load != this || tableViewer.getControl().isDisposed()) return;
+                  load = null;
+                  setTitleFor(target, result.revision());
+                  statusLabel.setText(result.status());
+                  tableViewer.setInput(result.properties());
+                });
+            return Status.OK_STATUS;
           }
-        } else {
-          statusLabel.setText(""); // $NON-NLS-1$
-        }
-      } catch (SVNException e) {
-        statusLabel.setText(Policy.bind("SvnPropertiesView.errorGettingStatus")); // $NON-NLS-1$
+        };
+    load.setSystem(true);
+    load.schedule();
+  }
+
+  private void async(Runnable task) {
+    try {
+      display.asyncExec(task);
+    } catch (SWTException e) {
+      if (e.code != SWT.ERROR_DEVICE_DISPOSED) throw e;
+    }
+  }
+
+  private record Result(SVNRevision revision, ISVNProperty[] properties, String status) {
+    static Result empty(SVNRevision revision, String messageKey) {
+      return new Result(revision, new ISVNProperty[0], Policy.bind(messageKey));
+    }
+  }
+
+  private static Result read(
+      ISVNResource target, SVNRevision.Number pinned, IProgressMonitor monitor) {
+    SVNRevision revision = pinned;
+    try {
+      ISVNLocalResource local = target instanceof ISVNLocalResource r ? r : null;
+      if (local != null && !local.isManaged()) {
+        return Result.empty(null, "SvnPropertiesView.resourceNotManaged"); // $NON-NLS-1$
       }
+      if (revision == null) {
+        revision = local != null ? local.getRevision() : ((ISVNRemoteResource) target).getRevision();
+      }
+      if (!(revision instanceof SVNRevision.Number number) || number.getNumber() < 0) {
+        return Result.empty(null, "SvnRevPropertiesView.noRevision"); // $NON-NLS-1$
+      }
+
+      // Revision properties belong to the repository. Looking up the node again would
+      // make an additional network call and could fail for a removed path.
+      SVNUrl url = target.getUrl();
+      if (url == null || monitor.isCanceled()) {
+        return Result.empty(revision, "SvnRevPropertiesView.error"); // $NON-NLS-1$
+      }
+      ISVNProperty[] properties = UnversionedCustomProperty.readCustomRevisionProperties(url, number);
+      if (properties.length == 0) {
+        return Result.empty(revision, "SvnRevPropertiesView.empty"); // $NON-NLS-1$
+      }
+      // Working-copy property changes and conflicts do not apply to revision properties.
+      return new Result(revision, properties, "");
+    } catch (SVNException | RuntimeException e) {
+      if (!monitor.isCanceled()) {
+        SVNUIPlugin.log(IStatus.ERROR, Policy.bind("SvnRevPropertiesView.error"), e); // $NON-NLS-1$
+      }
+      return Result.empty(revision, "SvnRevPropertiesView.error"); // $NON-NLS-1$
+    }
+  }
+
+  private void cancelLoad() {
+    if (load != null) {
+      load.cancel();
+      load = null;
+    }
+  }
+
+  private void reset() {
+    cancelLoad();
+    tableViewer.setInput(new ISVNProperty[0]);
+    textViewer.setDocument(new Document(""));
+    statusLabel.setText("");
+    setTitleFor(selection, null);
+  }
+
+  private void setTitleFor(ISVNResource target, SVNRevision revision) {
+    if (target == null) {
+      setContentDescription("");
+    } else if (revision == null) {
+      setContentDescription(
+          Policy.bind("SvnRevPropertiesView.titleWithOneArgument", target.getName())); // $NON-NLS-1$
+    } else {
+      setContentDescription(
+          Policy.bind(
+              "SvnRevPropertiesView.titleWithTwoArguments", // $NON-NLS-1$
+              revision.toString(),
+              target.getName()));
     }
   }
 
   public void clearSvnProperties() {
-    setContentDescription("");
-    updateStatus();
+    showSvnProperties(null, null);
   }
 
-  /** Shows the properties for the given resource */
   public void showSvnProperties(ISVNLocalResource resource) throws SVNException {
-    this.resource = resource;
-    this.remoteResource = null;
-
-    if (resource != null) {
-      if (resource.isManaged()) {
-        if (resource.getRevision() != null) {
-          setContentDescription(
-              Policy.bind(
-                  "SvnRevPropertiesView.titleWithTwoArguments",
-                  resource.getRevision().toString(),
-                  resource.getName())); // $NON-NLS-1$
-        }
-      } else {
-        setContentDescription(
-            Policy.bind(
-                "SvnRevPropertiesView.titleWithOneArgument", resource.getName())); // $NON-NLS-1$
-      }
-    } else {
-      setContentDescription(""); // $NON-NLS-1$
-    }
-    updateStatus();
+    showSvnProperties(resource, null);
   }
 
-  /** Shows the properties for the given resource */
   public void showSvnProperties(ISVNRemoteResource resource) throws SVNException {
-    this.remoteResource = resource;
-    this.resource = null;
-    if (remoteResource != null) {
-      if (remoteResource.getRevision() != null) {
-        setContentDescription(
-            Policy.bind(
-                "SvnRevPropertiesView.titleWithTwoArguments",
-                remoteResource.getRevision().toString(),
-                remoteResource.getName())); // $NON-NLS-1$
-      }
-    } else {
-      setContentDescription(""); // $NON-NLS-1$
-    }
-    updateStatus();
+    showSvnProperties(resource, null);
   }
 
-  private ISVNProperty[] getSvnRevProperties() throws SVNException {
+  /** In history, the selected row can differ from the folder's own revision. */
+  public void showSvnProperties(ISVNResource resource, SVNRevision.Number revision) {
+    selection = resource;
+    historyRevision = revision;
+    reset();
+  }
 
-    if (resource != null && resource.isManaged()) {
-      SVNRevision rev = resource.getRevision();
-      ISVNRemoteResource remoteResource = resource.getRemoteResource(rev);
-      return UnversionedCustomProperty.getSvnRevisionProperties(remoteResource.getUrl(), rev, null);
-    }
-
-    if (remoteResource != null) {
-      SVNRevision rev = remoteResource.getRevision();
-      return UnversionedCustomProperty.getSvnRevisionProperties(remoteResource.getUrl(), rev, null);
-    }
-
-    return null;
+  @Override
+  public void dispose() {
+    cancelLoad();
+    super.dispose();
   }
 }

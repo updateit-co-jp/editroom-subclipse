@@ -9,8 +9,6 @@
  */
 package org.tigris.subversion.subclipse.mylyn;
 
-import java.util.Iterator;
-import java.util.List;
 import org.eclipse.mylyn.tasks.core.IRepositoryManager;
 import org.eclipse.mylyn.tasks.core.TaskRepository;
 import org.eclipse.ui.IStartup;
@@ -53,16 +51,27 @@ public class SubclipseTeamPlugin extends AbstractUIPlugin implements IStartup {
   }
 
   public static TaskRepository getRepository(String url, IRepositoryManager repositoryManager) {
-    if (url != null) {
-      List repositories = repositoryManager.getAllRepositories();
-      for (Iterator it = repositories.iterator(); it.hasNext(); ) {
-        TaskRepository repository = (TaskRepository) it.next();
-        if (url.startsWith(repository.getUrl())) {
-          return repository;
-        }
+    if (url == null) return null;
+    TaskRepository best = null;
+    int length = 0;
+    for (TaskRepository repository : repositoryManager.getAllRepositories()) {
+      String base = repository.getUrl();
+      if (base != null && base.length() > length && matchesRepository(url, base)) {
+        best = repository;
+        length = base.length();
       }
     }
-    return null;
+    return best;
+  }
+
+  // bugtraq:url may still contain the literal %BUGID% placeholder; it is not a parsed URI.
+  private static boolean matchesRepository(String url, String base) {
+    if (!url.startsWith(base)) return false;
+    if (url.length() == base.length() || base.endsWith("/") || base.endsWith("#")) return true;
+    char next = url.charAt(base.length());
+    if (next == '/' || next == '?' || next == '#') return true;
+    return base.contains("?")
+        && (next == '&' || base.endsWith("?") || base.endsWith("&") || base.endsWith("="));
   }
 
   /**

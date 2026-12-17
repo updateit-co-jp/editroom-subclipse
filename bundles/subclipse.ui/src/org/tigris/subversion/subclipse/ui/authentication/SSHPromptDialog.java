@@ -231,7 +231,7 @@ public class SSHPromptDialog extends SubclipseTrayDialog {
 
   private boolean canFinish() {
     if (userText.getText().trim().length() == 0) return false;
-    if (passwordButton.getSelection()) return passwordText.getText().trim().length() > 0;
+    if (passwordButton.getSelection()) return passwordText.getCharCount() > 0;
     else return keyFileCombo.getText().trim().length() > 0;
   }
 
@@ -257,13 +257,13 @@ public class SSHPromptDialog extends SubclipseTrayDialog {
     }
     if (portError) return;
     username = userText.getText().trim();
-    password = passwordText.getText().trim();
+    password = passwordText.getText();
     if (passwordButton.getSelection()) {
       keyFile = null;
       passphrase = null;
     } else {
       keyFile = keyFileCombo.getText().trim();
-      passphrase = passphraseText.getText().trim();
+      passphrase = passphraseText.getText();
     }
     if (maySave) save = saveButton.getSelection();
     if (keyFile != null && keyFile.length() > 0)

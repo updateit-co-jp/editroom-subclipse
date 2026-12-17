@@ -142,7 +142,8 @@ public class QuestionDialog extends SubclipseTrayDialog {
   }
 
   protected void okPressed() {
-    answer = answerText.getText().trim();
+    answer = answerText.getText();
+    if (isFilePrompt || (showAnswer && !isPassphrasePrompt)) answer = answer.trim();
     if (maySave) save = saveButton.getSelection();
     if (isFilePrompt) { //$NON-NLS-1$
       settings.put("QuestionDialog.certificateFile." + realm, answer); // $NON-NLS-1$

@@ -23,9 +23,6 @@ public class SVNPromptUserPassword implements ISVNPromptUserPassword {
   private String realm;
   private boolean maySave;
   private boolean rtnCode;
-  private int trust;
-  private String info;
-  private boolean allowPermanently;
   private boolean yesNoAnswer;
   private String question;
   private boolean yesIsDefault;
@@ -72,32 +69,25 @@ public class SVNPromptUserPassword implements ISVNPromptUserPassword {
     return password;
   }
 
-  public int askTrustSSLServer(String trustInfo, boolean trustAllowPermanently) {
-    info = trustInfo;
-    allowPermanently = trustAllowPermanently;
+  public int askTrustSSLServer(final String trustInfo, final boolean trustAllowPermanently) {
+    // The callback is shared by clients. Keep each dialog's request and answer together.
+    final int[] answer = {ISVNPromptUserPassword.Reject};
     SVNUIPlugin.getStandardDisplay()
         .syncExec(
             new Runnable() {
               public void run() {
                 TrustSSLServerDialog dialog =
                     new TrustSSLServerDialog(
-                        Display.getCurrent().getActiveShell(), info, allowPermanently);
-                switch (dialog.open()) {
-                  case TrustSSLServerDialog.REJECT:
-                    trust = ISVNPromptUserPassword.Reject;
-                    break;
-                  case TrustSSLServerDialog.TEMPORARY:
-                    trust = ISVNPromptUserPassword.AcceptTemporary;
-                    break;
-                  case TrustSSLServerDialog.PERMANENT:
-                    trust = ISVNPromptUserPassword.AcceptPermanently;
-                    break;
-                  default:
-                    trust = TrustSSLServerDialog.REJECT;
+                        Display.getCurrent().getActiveShell(), trustInfo, trustAllowPermanently);
+                int choice = dialog.open();
+                if (choice == TrustSSLServerDialog.TEMPORARY) {
+                  answer[0] = ISVNPromptUserPassword.AcceptTemporary;
+                } else if (choice == TrustSSLServerDialog.PERMANENT && trustAllowPermanently) {
+                  answer[0] = ISVNPromptUserPassword.AcceptPermanently;
                 }
               }
             });
-    return trust;
+    return answer[0];
   }
 
   public boolean prompt(String promptRealm, String promptUsername, boolean promptMaySave) {

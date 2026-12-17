@@ -64,6 +64,23 @@ public class UpdateOperation extends RepositoryProviderOperation {
    */
   protected void execute(SVNTeamProvider provider, IResource[] resources, IProgressMonitor monitor)
       throws SVNException, InterruptedException {
+    try {
+      runUpdate(provider, resources, monitor);
+    } catch (SVNException e) {
+      if (e.operationInterrupted()) {
+        showCancelledMessage();
+      } else {
+        collectStatus(e.getStatus());
+      }
+    } catch (TeamException e) {
+      collectStatus(e.getStatus());
+    }
+  }
+
+  // Replacements must stop at the first failed update, rather than reverting the next file.
+  protected final void runUpdate(
+      SVNTeamProvider provider, IResource[] resources, IProgressMonitor monitor)
+      throws TeamException {
     monitor.beginTask(null, 100);
     try {
       if (conflictResolver != null && conflictResolver instanceof SVNConflictResolver) {
@@ -79,14 +96,6 @@ public class UpdateOperation extends RepositoryProviderOperation {
       command.setConflictResolver(conflictResolver);
       command.run(Policy.subMonitorFor(monitor, 100));
       // updateWorkspaceSubscriber(provider, resources, Policy.subMonitorFor(monitor, 5));
-    } catch (SVNException e) {
-      if (e.operationInterrupted()) {
-        showCancelledMessage();
-      } else {
-        collectStatus(e.getStatus());
-      }
-    } catch (TeamException e) {
-      collectStatus(e.getStatus());
     } finally {
       SVNProviderPlugin.broadcastSyncInfoChanges(resources, false);
       monitor.done();

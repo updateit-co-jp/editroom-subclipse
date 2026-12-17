@@ -22,7 +22,7 @@ import org.tigris.subversion.subclipse.ui.dialogs.DeletePropertyDialog;
 import org.tigris.subversion.subclipse.ui.svnproperties.SvnPropertiesView;
 import org.tigris.subversion.svnclientadapter.ISVNProperty;
 
-/** action to modify a property */
+/** Action to delete one or more properties. */
 public class SVNPropertyDeleteAction extends SVNPropertyAction {
 
   /* (non-Javadoc)
@@ -36,7 +36,12 @@ public class SVNPropertyDeleteAction extends SVNPropertyAction {
               throws InterruptedException, InvocationTargetException {
             ISVNProperty[] svnProperties = getSelectedSvnProperties();
 
-            boolean directory = svnProperties[0].getFile().isDirectory();
+            if (svnProperties.length == 0) return;
+            ISVNLocalResource[] targets = new ISVNLocalResource[svnProperties.length];
+            for (int i = 0; i < svnProperties.length; i++) {
+              targets[i] = requireTarget(svnProperties[i], null);
+            }
+            boolean directory = targets[0].isFolder();
 
             String message;
             if (svnProperties.length == 1) {
@@ -52,17 +57,20 @@ public class SVNPropertyDeleteAction extends SVNPropertyAction {
             }
 
             DeletePropertyDialog dialog = new DeletePropertyDialog(getShell(), message, directory);
-            if (dialog.open() == DeletePropertyDialog.CANCEL) return;
+            if (dialog.open() != DeletePropertyDialog.OK) return;
 
+            // Check the entire selection before changing the first property.
             for (int i = 0; i < svnProperties.length; i++) {
-              ISVNProperty svnProperty = svnProperties[i];
-              ISVNLocalResource svnResource = getSVNLocalResource(svnProperty);
-              try {
-                svnResource.deleteSvnProperty(svnProperty.getName(), dialog.isRecurse());
-                SvnPropertiesView.refreshView();
-              } catch (SVNException e) {
-                throw new InvocationTargetException(e);
+              targets[i] = requireTarget(svnProperties[i], targets[i]);
+            }
+            try {
+              for (int i = 0; i < svnProperties.length; i++) {
+                targets[i].deleteSvnProperty(svnProperties[i].getName(), dialog.isRecurse());
               }
+            } catch (SVNException e) {
+              throw new InvocationTargetException(e);
+            } finally {
+              SvnPropertiesView.refreshView();
             }
           }
         },

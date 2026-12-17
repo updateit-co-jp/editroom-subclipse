@@ -10,6 +10,7 @@
 package org.tigris.subversion.subclipse.ui.actions;
 
 import java.io.File;
+import java.lang.reflect.InvocationTargetException;
 import java.util.ArrayList;
 import java.util.Iterator;
 import org.eclipse.core.resources.IResource;
@@ -18,7 +19,9 @@ import org.eclipse.core.runtime.IPath;
 import org.eclipse.core.runtime.Path;
 import org.eclipse.jface.viewers.IStructuredSelection;
 import org.tigris.subversion.subclipse.core.ISVNLocalResource;
+import org.tigris.subversion.subclipse.core.SVNException;
 import org.tigris.subversion.subclipse.core.resources.SVNWorkspaceRoot;
+import org.tigris.subversion.subclipse.ui.Policy;
 import org.tigris.subversion.svnclientadapter.ISVNProperty;
 
 /** ancestor to all actions that work on ISVNProperty objects */
@@ -36,22 +39,35 @@ public abstract class SVNPropertyAction extends SVNAction {
       return null;
     }
 
-    IPath pathEclipse;
-    pathEclipse = new Path(file.getAbsolutePath());
-
-    // XXX IGORF ideally IResource should come from ISelection
-    IResource[] resource = SVNWorkspaceRoot.getResourcesFor(pathEclipse);
-    ;
-    if (resource.length == 0) {
-      return null;
+    // A project below the property path is not the target of the operation.
+    IPath path = new Path(file.getAbsolutePath());
+    for (IResource resource : SVNWorkspaceRoot.getResourcesFor(path, false)) {
+      IPath location = resource.getLocation();
+      if (resource.isAccessible()
+          && location != null
+          && location.toFile().equals(file.getAbsoluteFile())) {
+        return SVNWorkspaceRoot.getSVNResourceFor(resource);
+      }
     }
-    return SVNWorkspaceRoot.getSVNResourceFor(resource[0]);
+    return null;
+  }
+
+  /** The resource may disappear while an action or a modal dialog is open. */
+  protected ISVNLocalResource requireTarget(ISVNProperty property, ISVNLocalResource original)
+      throws InvocationTargetException {
+    ISVNLocalResource target = getSVNLocalResource(property);
+    if (target == null
+        || (original != null && !target.getIResource().equals(original.getIResource()))) {
+      throw new InvocationTargetException(
+          new SVNException(Policy.bind("SVNPropertyAction.targetUnavailable"))); // $NON-NLS-1$
+    }
+    return target;
   }
 
   /** Returns the selected svn properties */
   protected ISVNProperty[] getSelectedSvnProperties() {
     ArrayList resources = null;
-    if (!selection.isEmpty()) {
+    if (selection instanceof IStructuredSelection && !selection.isEmpty()) {
       resources = new ArrayList();
       Iterator elements = ((IStructuredSelection) selection).iterator();
       while (elements.hasNext()) {

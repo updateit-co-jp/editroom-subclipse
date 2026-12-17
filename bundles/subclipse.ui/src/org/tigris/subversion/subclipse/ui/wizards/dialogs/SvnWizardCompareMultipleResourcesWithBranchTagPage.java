@@ -185,7 +185,7 @@ public class SvnWizardCompareMultipleResourcesWithBranchTagPage extends SvnWizar
 
     logButton = new Button(revisionGroup, SWT.PUSH);
     logButton.setText(Policy.bind("MergeDialog.showLog")); // $NON-NLS-1$
-    logButton.setEnabled(false);
+    logButton.setEnabled(!headButton.getSelection());
     logButton.addSelectionListener(
         new SelectionAdapter() {
           public void widgetSelected(SelectionEvent e) {

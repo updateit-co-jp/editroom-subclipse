@@ -18,7 +18,6 @@ import org.eclipse.core.resources.IContainer;
 import org.eclipse.core.resources.IFile;
 import org.eclipse.core.resources.IResource;
 import org.eclipse.core.runtime.IProgressMonitor;
-import org.eclipse.core.runtime.NullProgressMonitor;
 import org.eclipse.jface.action.IAction;
 import org.eclipse.jface.dialogs.MessageDialog;
 import org.eclipse.swt.widgets.Display;
@@ -57,14 +56,17 @@ public class RevertAction extends WorkbenchWindowAction {
 
   protected void execute(final IAction action)
       throws InvocationTargetException, InterruptedException {
+    // Reject a nested action before replacing the current worker's result fields.
+    if (isScanning()) return;
+    url = null;
     statusMap = new HashMap();
     includesExternals = false;
 
     resourcesHidden = false;
 
-    final IResource[] resources = getSelectedResources();
+    final IResource[] resources = getSelectedResources().clone();
     try {
-      IResource[] modifiedResources = getModifiedResources(resources, new NullProgressMonitor());
+      IResource[] modifiedResources = scanModifiedResources(resources);
       if (!confirmRevert(modifiedResources)) return;
       RevertOperation revertOperation = null;
       if (revertPage != null && !revertPage.isResourceRemoved() && !includesExternals) {
@@ -74,6 +76,7 @@ public class RevertAction extends WorkbenchWindowAction {
       } else {
         revertOperation = new RevertOperation(getTargetPart(), resourcesToRevert);
       }
+      if (revertPage != null) revertOperation.setApproval(revertPage.takeApproval());
       revertOperation.setCanRunAsJob(canRunAsJob);
       revertOperation.run();
     } catch (SVNException e) {
@@ -100,13 +103,16 @@ public class RevertAction extends WorkbenchWindowAction {
     ArrayList conflictFiles = new ArrayList();
     final List modified = new ArrayList();
     for (int i = 0; i < resources.length; i++) {
+      checkScanCanceled(iProgressMonitor);
       IResource resource = resources[i];
       ISVNLocalResource svnResource = SVNWorkspaceRoot.getSVNResourceFor(resource);
       // get adds, deletes, updates and property updates.
       GetStatusCommand command = new GetStatusCommand(svnResource, true, false);
       command.run(iProgressMonitor);
+      checkScanCanceled(iProgressMonitor);
       ISVNStatus[] statuses = command.getStatuses();
       for (int j = 0; j < statuses.length; j++) {
+        checkScanCanceled(iProgressMonitor);
         if (statuses[j].isFileExternal()
             || SVNStatusKind.EXTERNAL.equals(statuses[j].getTextStatus())) {
           includesExternals = true;
@@ -170,6 +176,7 @@ public class RevertAction extends WorkbenchWindowAction {
     revertPage = new SvnWizardRevertPage(modifiedResources, url, statusMap, false);
     revertPage.setResourceRemoved(resourcesHidden);
     SvnWizard wizard = new SvnWizard(revertPage);
+    wizard.setNeedsProgressMonitor(true);
     SvnWizardDialog dialog = new SvnWizardDialog(getShell(), wizard);
     boolean revert = (dialog.open() == SvnWizardDialog.OK);
     url = null;

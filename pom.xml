@@ -15,4 +15,16 @@
         <module>features</module>
         <module>releng</module>
     </modules>
+    <profiles>
+        <!-- Optional candidate ZIP. The normal build neither requires nor packages native inputs. -->
+        <profile>
+            <id>javahl-linux</id>
+            <modules>
+                <module>bundles/svnapi.javahl</module>
+                <module>bundles/svnapi.javahl.linux.x86_64</module>
+                <module>features/feature.javahl.linux</module>
+                <module>releng/javahl-site</module>
+            </modules>
+        </profile>
+    </profiles>
 </project>

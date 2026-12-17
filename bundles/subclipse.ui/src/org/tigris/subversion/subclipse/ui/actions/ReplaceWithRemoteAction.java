@@ -11,15 +11,23 @@ package org.tigris.subversion.subclipse.ui.actions;
 
 import java.lang.reflect.InvocationTargetException;
 import org.eclipse.core.resources.IResource;
+import org.eclipse.core.runtime.CoreException;
 import org.eclipse.jface.action.IAction;
 import org.eclipse.team.core.TeamException;
+import org.eclipse.ui.PlatformUI;
+import org.tigris.subversion.subclipse.core.SVNException;
+import org.tigris.subversion.subclipse.ui.ISVNUIConstants;
 import org.tigris.subversion.subclipse.ui.Policy;
+import org.tigris.subversion.subclipse.ui.SVNUIPlugin;
+import org.tigris.subversion.subclipse.ui.operations.ReplaceApproval;
 import org.tigris.subversion.subclipse.ui.operations.ReplaceOperation;
 import org.tigris.subversion.svnclientadapter.SVNRevision;
 
 public class ReplaceWithRemoteAction extends WorkspaceAction {
 
   private final SVNRevision revision;
+  private ReplaceApproval approval;
+  private boolean confirming;
 
   public ReplaceWithRemoteAction() {
     this.revision = SVNRevision.HEAD;
@@ -29,20 +37,48 @@ public class ReplaceWithRemoteAction extends WorkspaceAction {
     this.revision = revision;
   }
 
-  public void execute(IAction action) throws InvocationTargetException, InterruptedException {
-    IResource[] resources = null;
-
+  @Override
+  void beforeOverwritePrompt(IResource[] resources) throws SVNException, InterruptedException {
+    ReplaceApproval snapshot = new ReplaceApproval(resources);
+    boolean removeUnversioned =
+        SVNUIPlugin.getPlugin()
+            .getPreferenceStore()
+            .getBoolean(ISVNUIConstants.PREF_REMOVE_UNADDED_RESOURCES_ON_REPLACE);
     try {
-      resources = checkOverwriteOfDirtyResources(getSelectedResources());
+      PlatformUI.getWorkbench()
+          .getProgressService()
+          .run(
+              true,
+              true,
+              monitor -> {
+                try {
+                  snapshot.capture(removeUnversioned, monitor);
+                } catch (CoreException e) {
+                  throw new InvocationTargetException(e);
+                }
+              });
+      approval = snapshot;
+    } catch (InvocationTargetException e) {
+      if (e.getCause() instanceof SVNException svn) throw svn;
+      throw SVNException.wrapException(e);
+    }
+  }
+
+  @Override
+  public void execute(IAction action) throws InvocationTargetException, InterruptedException {
+    if (confirming) return;
+    confirming = true;
+    approval = null;
+    try {
+      IResource[] resources = checkOverwriteOfDirtyResources(getSelectedResources());
+      if (resources.length == 0) return;
+      new ReplaceOperation(getTargetPart(), resources, revision, approval).run();
     } catch (TeamException e) {
       throw new InvocationTargetException(e);
+    } finally {
+      approval = null;
+      confirming = false;
     }
-
-    // Peform the replace in the background
-    ReplaceOperation replaceOperation =
-        new ReplaceOperation(getTargetPart(), resources, this.revision);
-    //		replaceOperation.setResourcesToUpdate(getSelectedResources());
-    replaceOperation.run();
   }
 
   /** @see org.eclipse.team.internal.ccvs.ui.actions.CVSAction#getErrorTitle() */

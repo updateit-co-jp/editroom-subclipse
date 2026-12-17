@@ -9,7 +9,7 @@
  */
 package org.tigris.subversion.subclipse.ui.console;
 
-/** Simple circular buffer that stores a fix number of lines. */
+/** Simple circular buffer that keeps the most recent lines. */
 public class ConsoleDocument {
   public static final int COMMAND = 0; // command text
   public static final int MESSAGE = 1; // message received
@@ -21,7 +21,7 @@ public class ConsoleDocument {
   private String[] lines;
 
   private int writeIndex = 0;
-  private int readIndex = 0;
+  private int lineCount = 0;
 
   private static final int BUFFER_SIZE = 200;
 
@@ -43,7 +43,7 @@ public class ConsoleDocument {
     lineTypes = null;
     lines = null;
     writeIndex = 0;
-    readIndex = 0;
+    lineCount = 0;
   }
 
   /** Appends a line of the specified type to the end of the console. */
@@ -55,20 +55,13 @@ public class ConsoleDocument {
     lines[writeIndex] = line;
     lineTypes[writeIndex] = type;
 
-    if (++writeIndex >= BUFFER_SIZE) {
-      writeIndex = 0;
-    }
-    if (writeIndex == readIndex) {
-      if (++readIndex >= BUFFER_SIZE) {
-        readIndex = 0;
-      }
-    }
+    writeIndex = (writeIndex + 1) % BUFFER_SIZE;
+    if (lineCount < BUFFER_SIZE) lineCount++;
   }
 
   public ConsoleLine[] getLines() {
-    if (isEmpty()) return new ConsoleLine[0];
-    ConsoleLine[] docLines = new ConsoleLine[readIndex > writeIndex ? BUFFER_SIZE : writeIndex];
-    int index = readIndex;
+    ConsoleLine[] docLines = new ConsoleLine[lineCount];
+    int index = (writeIndex + BUFFER_SIZE - lineCount) % BUFFER_SIZE;
     for (int i = 0; i < docLines.length; i++) {
       docLines[i] = new ConsoleLine(lines[index], lineTypes[index]);
       if (++index >= BUFFER_SIZE) {
@@ -79,6 +72,6 @@ public class ConsoleDocument {
   }
 
   public boolean isEmpty() {
-    return writeIndex == readIndex;
+    return lineCount == 0;
   }
 }
