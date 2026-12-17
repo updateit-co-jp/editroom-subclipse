@@ -6,16 +6,74 @@ from pathlib import Path
 
 MAC_CPU = {"macosx-x86_64": 0x01000007, "macosx-aarch64": 0x0100000C}
 WINDOWS = "win32-x86_64"
+# OS dependencies assumed for the Windows candidate, not a list of allowed
+# redistributions. Additional runtimes must not disappear on the build host's PATH.
+WINDOWS_SYSTEM = {
+    "advapi32.dll", "bcrypt.dll", "crypt32.dll", "kernel32.dll", "msvcrt.dll",
+    "mswsock.dll", "ntdll.dll", "ole32.dll", "rpcrt4.dll", "secur32.dll",
+    "shell32.dll", "shfolder.dll", "ucrtbase.dll", "user32.dll", "version.dll",
+    "ws2_32.dll",
+}
 
 
-def check_dll(data):
+def check_dll(data, names, *, reject_bundled_delay=False):
     # PE signature, COFF machine & DLL flag and PE32+ optional header.
     offset, = struct.unpack_from("<I", data, 0x3C)
-    signature, cpu, size, flags, magic = struct.unpack_from("<4sH14xHHH", data, offset)
+    signature, cpu, count, size, flags, magic = struct.unpack_from("<4sHH12xHHH", data, offset)
+    optional = offset + 24
+    table = optional + size
     if (data[:2] != b"MZ" or signature != b"PE\0\0" or cpu != 0x8664
             or not flags & 0x2000 or magic != 0x20B
-            or size < 112 or offset + 24 + size > len(data)):
+            or size < 112 or count > 96 or table + 40 * count > len(data)):
         raise ValueError("expected an x86_64 PE32+ DLL")
+
+    # Import table addresses are relative to the loaded image. Only inspect
+    # bytes present in the section's on-disk data, never zero-filled memory.
+    sections = [struct.unpack_from("<III", data, table + 40 * i + 12) for i in range(count)]
+
+    def locate(rva, length):
+        for address, raw_size, start in sections:
+            delta = rva - address
+            if (rva and start and 0 <= delta and delta + length <= raw_size
+                    and start + raw_size <= len(data)):
+                return start + delta, start + raw_size
+        raise ValueError("import reference outside DLL data")
+
+    directories, = struct.unpack_from("<I", data, optional + 108)
+    if 112 + directories * 8 > size:
+        raise ValueError("truncated PE data directories")
+
+    # IMAGE_IMPORT_DESCRIPTOR and ImgDelayDescr (RVA-based PE32+).
+    for index, stride, name_offset in ((1, 20, 12), (13, 32, 4)):
+        if index >= directories:
+            continue
+        rva, length = struct.unpack_from("<II", data, optional + 112 + 8 * index)
+        if not rva and not length:
+            continue
+        start, _ = locate(rva, length)
+        for pos in range(start, start + length - stride + 1, stride):
+            if not any(data[pos:pos + stride]):
+                break
+            if index == 13 and struct.unpack_from("<I", data, pos)[0] != 1:
+                raise ValueError("expected RVA-based delay imports")
+            name_rva, = struct.unpack_from("<I", data, pos + name_offset)
+            begin, end = locate(name_rva, 1)
+            nul = data.find(b"\0", begin, end)
+            if nul <= begin:
+                raise ValueError("missing or unterminated DLL name")
+            name = data[begin:nul].decode("ascii").lower()
+            if not name.endswith(".dll") or any(c in name for c in "\\/:"):
+                raise ValueError(f"unexpected DLL import name: {name}")
+            if reject_bundled_delay and index == 13 and name in names:
+                # The optional p2 loader only scopes dependency lookup to the
+                # initial load. A bundled delay import could be resolved later.
+                raise ValueError(f"unsupported delayed sibling: {name}")
+            if (name not in names and name not in WINDOWS_SYSTEM
+                    and not name.startswith(("api-ms-win-", "ext-ms-win-"))):
+                kind = "delay-load" if index == 13 else "import"
+                raise ValueError(f"missing {kind}: {name}")
+        else:
+            raise ValueError("unterminated DLL import table")
 
 
 def check_dylib(data, target, names):
@@ -71,16 +129,17 @@ def check_dylib(data, target, names):
     return install_name.split("/", 1)[1]
 
 
-def verify(target, directory):
+def verify(target, directory, *, reject_bundled_delay=False):
     paths = sorted(p for p in directory.iterdir()
                    if p.suffix.lower() in (".dll", ".dylib", ".jnilib", ".so"))
     names = {p.name for p in paths}
+    win_names = {name.lower() for name in names} if target == WINDOWS else set()
     for path in paths:
         try:
             if path.is_symlink() or not path.is_file():
                 raise ValueError("stage real files, not links or directories")
             if target == WINDOWS and path.suffix.lower() == ".dll":
-                check_dll(path.read_bytes())
+                check_dll(path.read_bytes(), win_names, reject_bundled_delay=reject_bundled_delay)
             elif target in MAC_CPU and path.suffix in (".dylib", ".jnilib"):
                 data = path.read_bytes()
                 identity = check_dylib(data, target, names)
@@ -95,10 +154,10 @@ def verify(target, directory):
         except (ValueError, struct.error) as e:
             raise ValueError(f"{path.name}: {e}") from e
     if target == WINDOWS:
-        if len({n.lower() for n in names}) != len(names):
+        if len(win_names) != len(names):
             raise ValueError("duplicate case-insensitive Windows DLL name")
         required = {"libsvnjavahl-1.dll", "libsvn_client-1.dll"}
-        missing = required - {n.lower() for n in names}
+        missing = required - win_names
         if missing:
             raise ValueError(f"missing: {', '.join(sorted(missing))}")
     else:
