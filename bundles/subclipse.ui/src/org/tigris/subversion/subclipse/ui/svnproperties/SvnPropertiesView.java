@@ -301,7 +301,9 @@ public class SvnPropertiesView extends ViewPart {
               Policy.bind("SvnPropertiesView.addPropertyLabel"),
               plugin.getImageDescriptor(ISVNUIConstants.IMG_MENU_PROPSET)) { // $NON-NLS-1$
             public void run() {
-              SvnWizardSetPropertyPage setPropertyPage = new SvnWizardSetPropertyPage(resource);
+              ISVNLocalResource target = resource;
+              if (target == null) return;
+              SvnWizardSetPropertyPage setPropertyPage = new SvnWizardSetPropertyPage(target);
               SvnWizard wizard = new SvnWizard(setPropertyPage);
               SvnWizardDialog dialog = new SvnWizardDialog(getSite().getShell(), wizard);
               wizard.setParentDialog(dialog);
@@ -309,12 +311,12 @@ public class SvnPropertiesView extends ViewPart {
 
               try {
                 if (setPropertyPage.getPropertyValue() != null) {
-                  resource.setSvnProperty(
+                  target.setSvnProperty(
                       setPropertyPage.getPropertyName(),
                       setPropertyPage.getPropertyValue(),
                       setPropertyPage.getRecurse());
                 } else {
-                  resource.setSvnProperty(
+                  target.setSvnProperty(
                       setPropertyPage.getPropertyName(),
                       setPropertyPage.getPropertyFile(),
                       setPropertyPage.getRecurse());

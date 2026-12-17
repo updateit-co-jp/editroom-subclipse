@@ -1,8 +1,11 @@
 package org.tigris.subversion.subclipse.ui.wizards.dialogs;
 
 import java.io.File;
+import java.lang.reflect.InvocationTargetException;
 import java.net.URL;
 import java.util.ArrayList;
+import java.util.concurrent.atomic.AtomicBoolean;
+import org.eclipse.core.runtime.IStatus;
 import org.eclipse.jface.resource.JFaceColors;
 import org.eclipse.swt.SWT;
 import org.eclipse.swt.events.ModifyEvent;
@@ -52,7 +55,7 @@ public class SvnWizardSetPropertyPage extends SvnWizardDialogPage {
   private ArrayList allPropertyTypes = new ArrayList();
   private SVNPropertyDefinition[] propertyTypes;
   private ArrayList propertyNames;
-  private int prop;
+  private int prop = -1;
 
   public SvnWizardSetPropertyPage(ISVNLocalResource svnResource) {
     this(svnResource, null);
@@ -77,20 +80,7 @@ public class SvnWizardSetPropertyPage extends SvnWizardDialogPage {
           }
         };
 
-    Listener validateListener =
-        new Listener() {
-          public void handleEvent(Event event) {
-            validate();
-          }
-        };
-
-    Listener updatePropertiesListener =
-        new Listener() {
-          public void handleEvent(Event event) {
-            //				updateProperties();
-            validate();
-          }
-        };
+    Listener updatePropertiesListener = event -> validate();
 
     Composite area = new Composite(parent, SWT.NULL);
     GridLayout gridLayout = new GridLayout();
@@ -110,7 +100,6 @@ public class SvnWizardSetPropertyPage extends SvnWizardDialogPage {
       propertyNameText.setEnabled(false);
     }
     getPropertyTypes();
-    propertyNameText.addListener(SWT.Modify, validateListener);
     propertyNameText.addSelectionListener(
         new SelectionAdapter() {
           public void widgetSelected(SelectionEvent se) {
@@ -224,9 +213,43 @@ public class SvnWizardSetPropertyPage extends SvnWizardDialogPage {
   }
 
   public boolean performFinish() {
-    // The selected file can disappear while the wizard is open.
     validate();
-    return isPageComplete();
+    if (!isPageComplete()) return false;
+    if (!isNewProperty()) return true;
+
+    // Validate the final name once, outside SWT input handlers and the workspace write lock.
+    String name = propertyName;
+    AtomicBoolean exists = new AtomicBoolean();
+    try {
+      getContainer()
+          .run(
+              true,
+              false,
+              monitor -> {
+                try {
+                  exists.set(svnResource.getSvnProperty(name) != null);
+                } catch (SVNException e) {
+                  throw new InvocationTargetException(e);
+                }
+              });
+    } catch (InterruptedException e) {
+      return false;
+    } catch (InvocationTargetException e) {
+      String message = Policy.bind("SetSvnPropertyDialog.lookupFailed"); // $NON-NLS-1$
+      SVNUIPlugin.log(IStatus.ERROR, message, e.getCause());
+      // Keep OK enabled for retry, without treating a failed read as an absent property.
+      setErrorMessage(message);
+      return false;
+    }
+
+    // The dialog processes events while the lookup runs. Recheck the name and input file.
+    validate();
+    if (!isPageComplete() || !name.equals(propertyName)) return false;
+    if (exists.get()) {
+      setError(Policy.bind("SetSvnPropertyDialog.anotherPropertyHasSameName")); // $NON-NLS-1$
+      return false;
+    }
+    return true;
   }
 
   public void saveSettings() {}
@@ -297,6 +320,7 @@ public class SvnWizardSetPropertyPage extends SvnWizardDialogPage {
   }
 
   private void validate() {
+    setErrorMessage(null);
     // update the properties from the controls
     updateProperties();
 
@@ -305,24 +329,6 @@ public class SvnWizardSetPropertyPage extends SvnWizardDialogPage {
       setError(""); // $NON-NLS-1$
       return;
     } else {
-      if (isNewProperty()) {
-        try {
-          // validate will be called each time the property name is changed (each time
-          // propertyNameText is changed)
-          // we don't want the command to be written on the console ...
-          SVNUIPlugin.getPlugin().disableConsoleListener();
-
-          // if we are setting a new property, make sure the property does not exist
-          if (svnResource.getSvnProperty(getPropertyName()) != null) {
-            setError(Policy.bind("SetSvnPropertyDialog.anotherPropertyHasSameName")); // $NON-NLS-1$
-            return;
-          }
-        } catch (SVNException e) {
-          // we ignore the exception, we can't do much more ...
-        } finally {
-          SVNUIPlugin.getPlugin().enableConsoleListener();
-        }
-      }
       if (textRadio.getSelection() && (prop != -1)) {
         if (propertyTypes[prop].isBoolean()) {
           if (!propertyValue.equals("true") && !propertyValue.equals("false")) {
