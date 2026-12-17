@@ -13,6 +13,7 @@ for jar in bundles/svnapi.core/lib/adapter-base-*.jar \
            "$cache"/org.eclipse.core.*/*/*.jar "$cache"/org.eclipse.equinox.*/*/*.jar \
            "$cache"/org.osgi.service.prefs/*/*.jar "$cache"/org.eclipse.osgi/*/*.jar "$cache"/org.eclipse.jface/*/*.jar \
            "$cache"/org.eclipse.team.core/*/*.jar "$cache"/org.eclipse.swt*/*/*.jar; do
+  case "$jar" in */*.source/*) continue ;; esac
   cp="$cp:$jar"
 done
 out=target/client-adapter-test

@@ -73,15 +73,18 @@ public class SVNClientManager {
     if (client == null) {
       throw new SVNException(Policy.bind("SVNClientManager.javahlRequired")); //$NON-NLS-1$
     }
-    boolean initialized = false;
     try {
       setupClientAdapter(client);
       if (client.isThreadsafe()) cachedClient = client;
-      initialized = true;
       return client;
-    } finally {
+    } catch (SVNException | RuntimeException | Error setupFailure) {
       // A failed setup leaves no caller to release the native client.
-      if (!initialized) returnSVNClient(client);
+      try {
+        returnSVNClient(client);
+      } catch (RuntimeException | Error cleanupFailure) {
+        if (cleanupFailure != setupFailure) setupFailure.addSuppressed(cleanupFailure);
+      }
+      throw setupFailure;
     }
   }
 

@@ -22,6 +22,7 @@ public class ClientSelectionTest {
   private static SVNClientManager activeManager;
   private static boolean shared = true;
   private static boolean failSetup;
+  private static boolean failCleanup;
   private static int releases;
 
   private static void checkOutsideManagerMonitor() {
@@ -41,6 +42,7 @@ public class ClientSelectionTest {
                   if ("isThreadsafe".equals(method.getName())) return Boolean.valueOf(shared);
                   if ("dispose".equals(method.getName())) {
                     releases++;
+                    if (failCleanup) throw new IllegalStateException("cleanup failed");
                     return null;
                   }
                   if ("setConfigDirectory".equals(method.getName())) {
@@ -146,15 +148,23 @@ public class ClientSelectionTest {
     shared = false;
     failSetup = true;
     for (int attempt = 1; attempt <= 2; attempt++) {
+      failCleanup = attempt == 2;
       try {
         manager.getSVNClient();
         throw new AssertionError("did not reject an invalid configuration");
       } catch (SVNException expected) {
         check(expected.getStatus().getMessage().contains("invalid configuration"), "report setup");
+        Throwable[] suppressed = expected.getSuppressed();
+        check(suppressed.length == (failCleanup ? 1 : 0), "record cleanup failure if present");
+        if (failCleanup) {
+          check(suppressed[0] instanceof IllegalStateException
+              && "cleanup failed".equals(suppressed[0].getMessage()), "report cleanup failure");
+        }
       }
       check(releases == attempt, "dispose the unassigned client exactly once after setup failure");
     }
     failSetup = false;
+    failCleanup = false;
     ISVNClientAdapter owned = manager.getSVNClient();
     check(owned == CLIENT && releases == 2 && Kind.OWNED.calls == 3, "retry with a new client");
     manager.returnSVNClient(owned);
