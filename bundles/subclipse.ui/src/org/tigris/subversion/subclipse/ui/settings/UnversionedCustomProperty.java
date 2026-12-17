@@ -83,17 +83,27 @@ public class UnversionedCustomProperty {
   public static ISVNProperty[] getSvnRevisionProperties(
       final SVNUrl url, final SVNRevision revision, final SVNRevision peg, final boolean customOnly)
       throws SVNException {
-    ISVNClientAdapter svnClient = null;
+    return readRevisionProperties(url, revision, customOnly, true);
+  }
+
+  /** Background reads must not turn off console logging for unrelated operations. */
+  public static ISVNProperty[] readCustomRevisionProperties(SVNUrl url, SVNRevision.Number revision)
+      throws SVNException {
+    return readRevisionProperties(url, revision, true, false);
+  }
+
+  private static ISVNProperty[] readRevisionProperties(
+      SVNUrl url, SVNRevision revision, boolean customOnly, boolean quiet) throws SVNException {
+    ISVNClientAdapter svnClient = SVNProviderPlugin.getPlugin().getSVNClient();
     try {
-      svnClient = SVNProviderPlugin.getPlugin().getSVNClient();
-      SVNProviderPlugin.disableConsoleLogging();
+      if (quiet) SVNProviderPlugin.disableConsoleLogging();
       ISVNProperty[] props = svnClient.getRevProperties(url, (SVNRevision.Number) revision);
       if (customOnly) return stripNonCustom(props);
       return props;
     } catch (SVNClientException e) {
       throw SVNException.wrapException(e);
     } finally {
-      SVNProviderPlugin.enableConsoleLogging();
+      if (quiet) SVNProviderPlugin.enableConsoleLogging();
       SVNProviderPlugin.getPlugin().getSVNClientManager().returnSVNClient(svnClient);
     }
   }

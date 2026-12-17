@@ -1,0 +1,35 @@
+Lucide icon assets
+==================
+Lucide 0.468.0 (f12b0de177fbc2a6795e99be065887e72b237123)
+https://github.com/lucide-icons/lucide/tree/f12b0de177fbc2a6795e99be065887e72b237123/icons
+Lucide copyright and ISC terms: LICENSE.lucide.
+Feather attribution and MIT terms: LICENSE.feather.
+The MIT notice is included in every bundle with these derived assets.
+
+Changes: rasterized to 16px transparent PNG with a dark stroke and a
+light surround for background contrast. SVG geometry was not changed.
+The matching unmodified SVGs and the conversion command are in the
+udi-subclipse source repository under releng/icon-source/.
+
+Icon source paths:
+arrow-left-right.png: https://github.com/lucide-icons/lucide/blob/f12b0de177fbc2a6795e99be065887e72b237123/icons/arrow-left-right.svg
+check.png: https://github.com/lucide-icons/lucide/blob/f12b0de177fbc2a6795e99be065887e72b237123/icons/check.svg (Feather-derived or successor to a Feather icon)
+columns-2.png: https://github.com/lucide-icons/lucide/blob/f12b0de177fbc2a6795e99be065887e72b237123/icons/columns-2.svg
+download.png: https://github.com/lucide-icons/lucide/blob/f12b0de177fbc2a6795e99be065887e72b237123/icons/download.svg (Feather-derived or successor to a Feather icon)
+eraser.png: https://github.com/lucide-icons/lucide/blob/f12b0de177fbc2a6795e99be065887e72b237123/icons/eraser.svg
+eye-off.png: https://github.com/lucide-icons/lucide/blob/f12b0de177fbc2a6795e99be065887e72b237123/icons/eye-off.svg (Feather-derived or successor to a Feather icon)
+file-diff.png: https://github.com/lucide-icons/lucide/blob/f12b0de177fbc2a6795e99be065887e72b237123/icons/file-diff.svg
+folder-down.png: https://github.com/lucide-icons/lucide/blob/f12b0de177fbc2a6795e99be065887e72b237123/icons/folder-down.svg
+folder-up.png: https://github.com/lucide-icons/lucide/blob/f12b0de177fbc2a6795e99be065887e72b237123/icons/folder-up.svg
+git-branch.png: https://github.com/lucide-icons/lucide/blob/f12b0de177fbc2a6795e99be065887e72b237123/icons/git-branch.svg (Feather-derived or successor to a Feather icon)
+git-merge.png: https://github.com/lucide-icons/lucide/blob/f12b0de177fbc2a6795e99be065887e72b237123/icons/git-merge.svg (Feather-derived or successor to a Feather icon)
+link.png: https://github.com/lucide-icons/lucide/blob/f12b0de177fbc2a6795e99be065887e72b237123/icons/link.svg (Feather-derived or successor to a Feather icon)
+lock-open.png: https://github.com/lucide-icons/lucide/blob/f12b0de177fbc2a6795e99be065887e72b237123/icons/lock-open.svg (Feather-derived or successor to a Feather icon)
+lock.png: https://github.com/lucide-icons/lucide/blob/f12b0de177fbc2a6795e99be065887e72b237123/icons/lock.svg (Feather-derived or successor to a Feather icon)
+log-out.png: https://github.com/lucide-icons/lucide/blob/f12b0de177fbc2a6795e99be065887e72b237123/icons/log-out.svg (Feather-derived or successor to a Feather icon)
+pencil.png: https://github.com/lucide-icons/lucide/blob/f12b0de177fbc2a6795e99be065887e72b237123/icons/pencil.svg
+plus.png: https://github.com/lucide-icons/lucide/blob/f12b0de177fbc2a6795e99be065887e72b237123/icons/plus.svg (Feather-derived or successor to a Feather icon)
+trash-2.png: https://github.com/lucide-icons/lucide/blob/f12b0de177fbc2a6795e99be065887e72b237123/icons/trash-2.svg (Feather-derived or successor to a Feather icon)
+triangle-alert.png: https://github.com/lucide-icons/lucide/blob/f12b0de177fbc2a6795e99be065887e72b237123/icons/triangle-alert.svg
+undo-2.png: https://github.com/lucide-icons/lucide/blob/f12b0de177fbc2a6795e99be065887e72b237123/icons/undo-2.svg
+upload.png: https://github.com/lucide-icons/lucide/blob/f12b0de177fbc2a6795e99be065887e72b237123/icons/upload.svg (Feather-derived or successor to a Feather icon)

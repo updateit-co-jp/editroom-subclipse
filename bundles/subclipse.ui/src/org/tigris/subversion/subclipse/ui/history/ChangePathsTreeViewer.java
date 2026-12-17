@@ -265,8 +265,6 @@ public class ChangePathsTreeViewer extends TreeViewer {
         return EMPTY_CHANGE_PATHS;
       }
 
-      if (page != null && this.page.currentLogEntryChangePath != null) {}
-
       ILogEntry logEntry = (ILogEntry) inputElement;
       if (SVNProviderPlugin.getPlugin().getSVNClientManager().isFetchChangePathOnDemand()) {
         if (page != null && this.page.currentLogEntryChangePath != null) {
@@ -322,7 +320,7 @@ public class ChangePathsTreeViewer extends TreeViewer {
     public void dispose() {}
 
     public void inputChanged(Viewer viewer, Object oldInput, Object newInput) {
-      if (page != null) this.page.currentLogEntryChangePath = null;
+      if (page != null) this.page.resetChangePaths();
     }
   }
 

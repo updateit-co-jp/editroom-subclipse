@@ -886,7 +886,7 @@
             category="org.tigris.subversion.subclipse.ui.SVNPreferences"
             class="org.tigris.subversion.subclipse.ui.comments.CommentTemplatesPreferencePage"
             id="org.tigris.subversion.subclipse.ui.CommentTemplatesPreferences">
-            <keywordReference id="org.eclipse.team.cvs.ui.svn"/>
+            <keywordReference id="org.tigris.subversion.subclipse.ui.svn"/>
       </page>
    </extension>
    <extension
@@ -1640,6 +1640,26 @@ For example:
 			categoryId="org.tigris.subversion.subclipse.commandCategory"
 			name="%CompareWithBaseCommand.label"
 			id="org.tigris.subversion.subclipse.ui.compareWithBase" />
+		<command
+			categoryId="org.tigris.subversion.subclipse.commandCategory"
+			name="%CreatePatchCommand.label"
+			id="org.tigris.subversion.subclipse.ui.GenerateDiff" />
+		<command
+			categoryId="org.tigris.subversion.subclipse.commandCategory"
+			name="%UpdateDialogAction.label"
+			id="org.tigris.subversion.subclipse.ui.updateDialog" />
+		<command
+			categoryId="org.tigris.subversion.subclipse.commandCategory"
+			name="%ShowTreeConflictsAction.label"
+			id="org.tigris.subversion.subclipse.ui.actions.ShowTreeConflictsAction" />
+		<command
+			categoryId="org.tigris.subversion.subclipse.commandCategory"
+			name="%ResolveAction.label"
+			id="org.tigris.subversion.subclipse.ui.resolve" />
+		<command
+			categoryId="org.tigris.subversion.subclipse.commandCategory"
+			name="%EditConflictsAction.label"
+			id="org.tigris.subversion.subclipse.ui.editConflicts" />
 
 	</extension>
 

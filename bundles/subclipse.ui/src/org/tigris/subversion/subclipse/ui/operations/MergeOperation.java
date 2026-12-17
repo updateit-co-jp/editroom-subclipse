@@ -11,20 +11,21 @@ package org.tigris.subversion.subclipse.ui.operations;
 
 import org.eclipse.core.resources.IResource;
 import org.eclipse.core.runtime.IProgressMonitor;
+import org.eclipse.core.runtime.SubMonitor;
 import org.eclipse.ui.IWorkbenchPart;
 import org.tigris.subversion.subclipse.core.SVNException;
 import org.tigris.subversion.subclipse.core.SVNTeamProvider;
 import org.tigris.subversion.subclipse.core.commands.MergeCommand;
 import org.tigris.subversion.subclipse.ui.Policy;
 import org.tigris.subversion.svnclientadapter.SVNRevision;
+import org.tigris.subversion.svnclientadapter.SVNRevisionRange;
 import org.tigris.subversion.svnclientadapter.SVNUrl;
 
 public class MergeOperation extends RepositoryProviderOperation {
-  private SVNUrl svnUrl1;
-  private SVNUrl svnUrl2;
+  private final SVNUrl svnUrl1;
+  private final SVNUrl svnUrl2;
 
-  private SVNRevision svnRevision1;
-  private SVNRevision svnRevision2;
+  private final SVNRevisionRange[] ranges;
 
   private boolean force = false;
   private boolean ignoreAncestry = false;
@@ -39,9 +40,17 @@ public class MergeOperation extends RepositoryProviderOperation {
       SVNRevision svnRevision2) {
     super(part, resources);
     this.svnUrl1 = svnUrl1;
-    this.svnRevision1 = svnRevision1;
     this.svnUrl2 = svnUrl2;
-    this.svnRevision2 = svnRevision2;
+    ranges = new SVNRevisionRange[] {new SVNRevisionRange(svnRevision1, svnRevision2)};
+  }
+
+  /** Apply disjoint history selections in order, under one workspace rule and progress monitor. */
+  public MergeOperation(
+      IWorkbenchPart part, IResource[] resources, SVNUrl url, SVNRevisionRange[] ranges) {
+    super(part, resources);
+    svnUrl1 = url;
+    svnUrl2 = url;
+    this.ranges = ranges.clone();
   }
 
   protected String getTaskName() {
@@ -55,20 +64,23 @@ public class MergeOperation extends RepositoryProviderOperation {
 
   protected void execute(SVNTeamProvider provider, IResource[] resources, IProgressMonitor monitor)
       throws SVNException, InterruptedException {
-    monitor.beginTask(null, 100);
+    SubMonitor progress = SubMonitor.convert(monitor, ranges.length);
     try {
-      MergeCommand command =
-          new MergeCommand(
-              provider.getSVNWorkspaceRoot(),
-              resources[0],
-              svnUrl1,
-              svnRevision1,
-              svnUrl2,
-              svnRevision2);
-      command.setForce(force);
-      command.setIgnoreAncestry(ignoreAncestry);
-      command.setRecurse(recurse);
-      command.run(Policy.subMonitorFor(monitor, 1000));
+      for (SVNRevisionRange range : ranges) {
+        if (progress.isCanceled()) return;
+        MergeCommand command =
+            new MergeCommand(
+                provider.getSVNWorkspaceRoot(),
+                resources[0],
+                svnUrl1,
+                range.getFromRevision(),
+                svnUrl2,
+                range.getToRevision());
+        command.setForce(force);
+        command.setIgnoreAncestry(ignoreAncestry);
+        command.setRecurse(recurse);
+        command.run(progress.split(1));
+      }
     } catch (SVNException e) {
       if (e.operationInterrupted()) {
         showCancelledMessage();
@@ -76,7 +88,7 @@ public class MergeOperation extends RepositoryProviderOperation {
         collectStatus(e.getStatus());
       }
     } finally {
-      monitor.done();
+      progress.done();
     }
   }
 

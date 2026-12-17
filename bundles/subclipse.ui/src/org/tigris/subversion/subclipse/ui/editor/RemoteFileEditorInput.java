@@ -11,9 +11,10 @@ package org.tigris.subversion.subclipse.ui.editor;
 
 import java.io.BufferedOutputStream;
 import java.io.File;
-import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.OutputStream;
+import java.nio.file.Files;
 import org.eclipse.core.resources.IStorage;
 import org.eclipse.core.runtime.CoreException;
 import org.eclipse.core.runtime.IPath;
@@ -209,37 +210,40 @@ public class RemoteFileEditorInput
   }
 
   public File writeToTempFile() throws IOException, CoreException {
-    if (tempFile == null) {
-      InputStream in = null;
-      BufferedOutputStream fOut = null;
-      tempFile = null;
-      // Save InputStream to the file.
-      in = this.getStorage().getContents();
-      try {
-        tempFile =
-            File.createTempFile("svn", "." + this.getContentType()); // $NON-NLS-1$ //$NON-NLS-2$
-      } catch (Exception e) {
-        throw new IOException(Policy.bind("RemoteFileEditorInput.3") + e.toString()); // $NON-NLS-1$
-      }
-      try {
-        tempFile.deleteOnExit();
-        fOut = new BufferedOutputStream(new FileOutputStream(tempFile));
-        byte[] buffer = new byte[32 * 1024];
-        int bytesRead = 0;
-        while ((bytesRead = in.read(buffer)) != -1) {
-          fOut.write(buffer, 0, bytesRead);
-        }
-      } catch (Exception e) {
-        throw new IOException(Policy.bind("RemoteFileEditorInput.4") + e.toString()); // $NON-NLS-1$
-      } finally {
-        if (in != null) {
-          in.close();
-        }
-        if (fOut != null) {
-          fOut.close();
-        }
-      }
+    synchronized (this) {
+      if (tempFile != null && tempFile.isFile()) return tempFile;
     }
-    return tempFile;
+
+    // Opening or reading the storage can require SVN access. Do not hold the cache lock.
+    IStorage source = getStorage();
+    if (source == null) throw new IOException(Policy.bind("RemoteFileEditorInput.noContents"));
+    File candidate;
+    try {
+      candidate = Files.createTempFile("svn", "." + getContentType()).toFile();
+    } catch (IOException e) {
+      throw new IOException(Policy.bind("RemoteFileEditorInput.3") + e, e);
+    }
+
+    boolean published = false;
+    try {
+      try (InputStream input = source.getContents();
+          OutputStream output = new BufferedOutputStream(Files.newOutputStream(candidate.toPath()))) {
+        if (input == null) throw new IOException(Policy.bind("RemoteFileEditorInput.noContents"));
+        input.transferTo(output);
+      } catch (IOException e) {
+        throw new IOException(Policy.bind("RemoteFileEditorInput.4") + e, e);
+      }
+      // Publish only after both streams have closed successfully.
+      synchronized (this) {
+        if (tempFile == null || !tempFile.isFile()) {
+          candidate.deleteOnExit();
+          tempFile = candidate;
+          published = true;
+        }
+        return tempFile;
+      }
+    } finally {
+      if (!published && !candidate.delete()) candidate.deleteOnExit();
+    }
   }
 }

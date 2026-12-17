@@ -44,6 +44,20 @@ def main():
     ui = BUNDLES / "subclipse.ui/icons/full/lucide"
     graph = BUNDLES / "subclipse.graph/icons/lucide"
     merge = BUNDLES / "subclipse.merge/icons/lucide"
+    # Installation Details extracts about_files/, not icons/. Retain the
+    # notices next to the images and mirror exactly those bytes for About.
+    for bundle, directory in (("subclipse.ui", ui), ("subclipse.graph", graph),
+                              ("subclipse.merge", merge)):
+        for name in ("ATTRIBUTION.txt", "LICENSE.lucide", "LICENSE.feather"):
+            src = directory / name
+            dst = BUNDLES / bundle / "about_files/lucide" / name
+            if args.check:
+                if not dst.is_file() or dst.read_bytes() != src.read_bytes():
+                    parser.error(f"{dst} differs from {src}")
+            else:
+                dst.parent.mkdir(parents=True, exist_ok=True)
+                dst.write_bytes(src.read_bytes())
+
     for path in sorted(SOURCES.glob("*.svg")):
         data = render(args.resvg, path)
         folders = [ui] if path.stem != "circle-x" else []

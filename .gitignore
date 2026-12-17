@@ -9,3 +9,6 @@ buildNumber.properties
 .mvn/timing.properties
 .polyglot.*
 .tycho-consumer-pom.xml
+
+/bundles/svnapi.javahl/lib/
+/bundles/svnapi.javahl.linux.x86_64/native/

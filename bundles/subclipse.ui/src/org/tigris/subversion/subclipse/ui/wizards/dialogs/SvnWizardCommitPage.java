@@ -430,8 +430,6 @@ public class SvnWizardCommitPage extends SvnWizardDialogPage {
         .addSelectionListener(
             new SelectionAdapter() {
               public void widgetSelected(SelectionEvent e) {
-                selectedResources = resourceSelectionTree.getSelectedResources();
-
                 // need to update the toolbar actions too - but we use the tree viewer's selection
                 IStructuredSelection selection =
                     (IStructuredSelection) resourceSelectionTree.getTreeViewer().getSelection();
@@ -468,11 +466,12 @@ public class SvnWizardCommitPage extends SvnWizardDialogPage {
                 }
               }
             });
+    resourceSelectionTree.setBulkCheckListener(this::updateSelection);
     ((CheckboxTreeViewer) resourceSelectionTree.getTreeViewer())
         .addCheckStateListener(
             new ICheckStateListener() {
               public void checkStateChanged(CheckStateChangedEvent event) {
-                selectedResources = resourceSelectionTree.getSelectedResources();
+                updateSelection();
               }
             });
     resourceSelectionTree
@@ -509,7 +508,10 @@ public class SvnWizardCommitPage extends SvnWizardDialogPage {
     if (!includeUnversioned) {
       resourceSelectionTree.removeUnversioned();
     }
-    selectedResources = resourceSelectionTree.getSelectedResources();
+    updateSelection();
+  }
+
+  private void updateSelection() {
     setPageComplete(canFinish());
   }
 
@@ -519,8 +521,7 @@ public class SvnWizardCommitPage extends SvnWizardDialogPage {
     } else {
       resourceSelectionTree.addUnversioned();
     }
-    selectedResources = resourceSelectionTree.getSelectedResources();
-    setPageComplete(canFinish());
+    updateSelection();
     if (!fromSyncView) updatePreference(includeUnversioned);
   }
 
@@ -575,7 +576,8 @@ public class SvnWizardCommitPage extends SvnWizardDialogPage {
 
   public boolean performFinish() {
 
-    if (confirmUserData() == false) {
+    updateSelection();
+    if (!isPageComplete() || !confirmUserData()) {
       return false;
     }
 
