@@ -14,7 +14,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: Existing release tag to build and publish
+        description: Existing release tag to build and prepare for review
         required: true
         type: string
 
@@ -23,7 +23,10 @@ permissions:
 
 jobs:
   build:
-    if: github.event_name != 'push' || !github.event.deleted
+    if: >-
+      (github.event_name != 'push' || !github.event.deleted) &&
+      (github.event_name != 'release' || !contains(github.event.release.assets.*.name,
+      format('subclipse-{0}.zip', github.event.release.tag_name)))
     runs-on: ubuntu-latest
     outputs:
       site-id: ${{ steps.archive.outputs.artifact-id }}
@@ -109,7 +112,7 @@ jobs:
         merge-multiple: true
         path: site
 
-    - name: Publish Release with Zipped Site
+    - name: Prepare Draft Release with Zipped Site
       env:
         GH_TOKEN: ${{ github.token }}
         RELEASE_TAG: ${{ inputs.tag || github.event.release.tag_name || github.ref_name }}
@@ -127,8 +130,11 @@ jobs:
           gh release upload --repo "$GITHUB_REPOSITORY" -- "$RELEASE_TAG" "$asset"
         elif release=$(gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json isDraft,isPrerelease,assets); then
           if jq -e '.isDraft' <<< "$release" > /dev/null; then
+            if ! jq -e --argjson prerelease "$PRERELEASE" '.isPrerelease == $prerelease' <<< "$release" > /dev/null; then
+              echo '::error::The existing draft release does not match the tag type'
+              exit 1
+            fi
             gh release upload --repo "$GITHUB_REPOSITORY" --clobber -- "$RELEASE_TAG" "$asset"
-            gh release edit "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --draft=false --prerelease="$PRERELEASE"
           elif ! jq -e --arg name "$asset" --argjson prerelease "$PRERELEASE" \
               '.isPrerelease == $prerelease and any(.assets[]; .name == $name and .size > 0)' \
               <<< "$release" > /dev/null; then
@@ -137,5 +143,5 @@ jobs:
           fi
         else
           gh release create "$RELEASE_TAG" "$asset" --repo "$GITHUB_REPOSITORY" \
-            --verify-tag --generate-notes --prerelease="$PRERELEASE"
+            --verify-tag --generate-notes --draft --prerelease="$PRERELEASE"
         fi
