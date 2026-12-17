@@ -12,9 +12,10 @@ package com.collabnet.subversion.merge;
 import java.io.File;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.Hashtable;
+import java.util.HashMap;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Map;
 import org.eclipse.core.resources.ResourcesPlugin;
 import org.eclipse.core.runtime.IConfigurationElement;
 import org.eclipse.core.runtime.IExtensionRegistry;
@@ -53,7 +54,8 @@ public class Activator extends AbstractUIPlugin {
   private static IMergeInputProvider[] mergeInputProviders;
   private static List mergeInputImages = new ArrayList();
 
-  private Hashtable imageDescriptors;
+  private final Map<String, ImageDescriptor> imageDescriptors = new HashMap<>(40);
+  private boolean imagesInitialized;
 
   // Images
   public static final String IMAGE_COLLABNET = "cn_icon.png"; // $NON-NLS-1$
@@ -287,9 +289,13 @@ public class Activator extends AbstractUIPlugin {
           .getSharedImages()
           .getImageDescriptor(ISharedImages.IMG_ELCL_REMOVE);
     }
-    if (imageDescriptors == null) ;
-    this.initializeImages();
-    return (ImageDescriptor) imageDescriptors.get(id);
+    synchronized (imageDescriptors) {
+      if (!imagesInitialized) {
+        initializeImages();
+        imagesInitialized = true;
+      }
+      return imageDescriptors.get(id);
+    }
   }
 
   /** Creates an image and places it in the image registry. */
@@ -306,7 +312,6 @@ public class Activator extends AbstractUIPlugin {
   }
 
   private void initializeImages() {
-    imageDescriptors = new Hashtable(40);
     createImageDescriptor(IMAGE_MERGE_OUTPUT, "lucide/git-merge.png"); // $NON-NLS-1$
     createImageDescriptor(IMAGE_MERGE_OUTPUT_IN_PROGRESS);
     createImageDescriptor(IMAGE_MERGE_OUTPUT_ABNORMAL);
