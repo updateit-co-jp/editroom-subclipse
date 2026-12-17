@@ -17,7 +17,6 @@ import java.text.ParseException;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Date;
-import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import org.eclipse.core.resources.IContainer;
@@ -93,7 +92,6 @@ import org.eclipse.swt.widgets.Display;
 import org.eclipse.swt.widgets.Event;
 import org.eclipse.swt.widgets.Listener;
 import org.eclipse.swt.widgets.Menu;
-import org.eclipse.swt.widgets.TableItem;
 import org.eclipse.team.core.RepositoryProvider;
 import org.eclipse.team.core.TeamException;
 import org.eclipse.team.core.variants.IResourceVariant;
@@ -222,9 +220,6 @@ public class SVNHistoryPage extends HistoryPage
   ISVNRemoteResource remoteResource;
   ISelection selection;
 
-  private SVNRevisionRange[] revisionRanges;
-  private boolean revertEnabled;
-
   private IAction searchAction;
   private IAction clearSearchAction;
   private IAction getNextAction;
@@ -256,7 +251,6 @@ public class SVNHistoryPage extends HistoryPage
   private IAction createTagFromRevisionAction;
   private IAction setCommitPropertiesAction;
   private IAction showRevisionsAction;
-  private IAction revertChangesAction;
   private IAction refreshAction;
   private IAction switchAction;
   private GenerateChangeLogAction generateChangeLogAction;
@@ -2451,146 +2445,92 @@ public class SVNHistoryPage extends HistoryPage
     return showRevisionsAction;
   }
 
-  private SVNRevisionRange[] getRevisionRanges() {
-    List revisionRanges = new ArrayList();
-    ISelection selection = getSelection();
-    if (selection instanceof IStructuredSelection) {
-      IStructuredSelection ss = (IStructuredSelection) selection;
-      List selectionList = ss.toList();
-      TableItem[] items = tableHistoryViewer.getTable().getItems();
-      SVNRevision revision1 = null;
-      SVNRevision revision2 = null;
-      for (int i = 0; i < items.length; i++) {
-        if (items[i].getData() instanceof ILogEntry) {
-          ILogEntry logEntry = (ILogEntry) items[i].getData();
-          if (selectionList.contains(logEntry)) {
-            if (revision1 == null) {
-              revision1 = logEntry.getRevision();
-            }
-            revision2 = logEntry.getRevision();
-            revertEnabled = true;
-            LogEntryChangePath[] changePaths = logEntry.getLogEntryChangePaths();
-            if (changePaths != null) {
-              for (LogEntryChangePath changePath : changePaths) {
-                if (changePath.getPath().equals(remoteResource.getRepositoryRelativePath())) {
-                  if (changePath.getAction() == 'A') {
-                    revertEnabled = false;
-                  }
-                  break;
-                }
-              }
-            }
-          } else {
-            if (revision1 != null) {
-              SVNRevisionRange revisionRange = new SVNRevisionRange(revision1, revision2);
-              revisionRanges.add(revisionRange);
-              revision1 = null;
-              revision2 = null;
-            }
-          }
-        }
+  private SVNRevisionRange[] getRevisionRanges(
+      IStructuredSelection selected, ISVNRemoteResource source) {
+    if (source == null || source.getUrl() == null) return new SVNRevisionRange[0];
+    String path = source.getRepositoryRelativePath();
+    if (path == null) return new SVNRevisionRange[0];
+    long[] revisions = new long[selected.size()];
+    int index = 0;
+    for (Object row : selected) {
+      if (!(row instanceof ILogEntry entry) || entry.getRevision() == null)
+        return new SVNRevisionRange[0];
+      LogEntryChangePath[] paths = entry.getLogEntryChangePaths();
+      if (paths == null || paths.length == 0) return new SVNRevisionRange[0];
+      for (LogEntryChangePath change : paths) {
+        // A subsequent row must not re-enable a selection containing the original add.
+        if (change.getAction() == 'A' && path.equals(change.getPath()))
+          return new SVNRevisionRange[0];
       }
-      if (revision1 != null) {
-        SVNRevisionRange revisionRange = new SVNRevisionRange(revision1, revision2);
-        revisionRanges.add(revisionRange);
-      }
+      revisions[index++] = entry.getRevision().getNumber();
     }
-    SVNRevisionRange[] revisionRangeArray = new SVNRevisionRange[revisionRanges.size()];
-    revisionRanges.toArray(revisionRangeArray);
-    return revisionRangeArray;
+    return HistoryRevertRanges.from(revisions);
   }
 
-  // get revert changes action (context menu)
+  // Snapshot this menu's table selection, not the last selection in another history pane.
   private IAction getRevertChangesAction() {
-    revisionRanges = getRevisionRanges();
-    if (revertChangesAction == null) {
-      revertChangesAction =
-          new Action() {
-            public void run() {
-              ISelection selection = getSelection();
-              if (!(selection instanceof IStructuredSelection)) return;
-              final IStructuredSelection ss = (IStructuredSelection) selection;
-              if (ss.size() == 1) {
-                if (!MessageDialog.openConfirm(
+    IResource target = resource;
+    ISVNRemoteResource source = remoteResource;
+    IStructuredSelection selected = tableHistoryViewer.getStructuredSelection();
+    SVNRevisionRange[] ranges = getRevisionRanges(selected, source);
+    boolean single = selected.size() == 1;
+    IAction action =
+        new Action() {
+          private boolean isCurrent() {
+            return target != null
+                && target == resource
+                && target.isAccessible()
+                && source == remoteResource
+                && !tableHistoryViewer.getTable().isDisposed()
+                && selected.equals(tableHistoryViewer.getStructuredSelection());
+          }
+
+          @Override
+          public void run() {
+            if (ranges.length == 0 || !isCurrent()) return;
+            if (!MessageDialog.openConfirm(
                     getSite().getShell(),
-                    Policy.bind("HistoryView.revertRevision"),
                     Policy.bind(
-                        "HistoryView.confirmRevertRevision",
-                        resource.getFullPath().toString()))) // $NON-NLS-1$
-                return;
-              } else {
-                if (!MessageDialog.openConfirm(
-                    getSite().getShell(),
-                    Policy.bind("HistoryView.revertRevisions"),
+                        single ? "HistoryView.revertRevision" : "HistoryView.revertRevisions"),
                     Policy.bind(
-                        "HistoryView.confirmRevertRevisions",
-                        resource.getFullPath().toString()))) // $NON-NLS-1$
-                return;
-              }
-              BusyIndicator.showWhile(
-                  Display.getCurrent(),
-                  new Runnable() {
-                    public void run() {
-                      ILogEntry firstElement = getFirstElement();
-                      ILogEntry lastElement = getLastElement();
-                      final IResource[] resources = {resource};
-                      try {
-                        final SVNUrl path1 =
-                            new SVNUrl(firstElement.getResource().getUrl() + "@HEAD");
-                        final SVNUrl path2 =
-                            new SVNUrl(lastElement.getResource().getUrl() + "@HEAD");
-                        for (int i = 0; i < revisionRanges.length; i++) {
-                          final SVNRevision revision1 = revisionRanges[i].getFromRevision();
-                          final SVNRevision revision2 =
-                              new SVNRevision.Number(
-                                  ((SVNRevision.Number) revisionRanges[i].getToRevision())
-                                          .getNumber()
-                                      - 1);
-                          WorkspaceAction mergeAction =
-                              new WorkspaceAction() {
-                                protected void execute(IAction action)
-                                    throws InvocationTargetException, InterruptedException {
-                                  new MergeOperation(
-                                          getSite().getPage().getActivePart(),
-                                          resources,
-                                          path1,
-                                          revision1,
-                                          path2,
-                                          revision2)
-                                      .run();
-                                }
-                              };
-                          mergeAction.run(null);
-                        }
-                      } catch (Exception e) {
-                        MessageDialog.openError(
-                            getSite().getShell(), revertChangesAction.getText(), e.getMessage());
-                      }
+                        single
+                            ? "HistoryView.confirmRevertRevision"
+                            : "HistoryView.confirmRevertRevisions",
+                        target.getFullPath().toString()))
+                || !isCurrent()) return;
+            try {
+              SVNUrl url = new SVNUrl(source.getUrl() + "@HEAD");
+              WorkspaceAction mergeAction =
+                  new WorkspaceAction() {
+                    @Override
+                    protected void execute(IAction action)
+                        throws InvocationTargetException, InterruptedException {
+                      new MergeOperation(
+                              getSite().getPage().getActivePart(),
+                              new IResource[] {target},
+                              url,
+                              ranges)
+                          .run();
                     }
-                  });
+                  };
+              mergeAction.run(null);
+            } catch (Exception e) {
+              MessageDialog.openError(getSite().getShell(), getText(), e.getMessage());
             }
-          };
+          }
+        };
+    if (single
+        && selected.getFirstElement() instanceof ILogEntry entry
+        && entry.getRevision() != null) {
+      action.setText(
+          Policy.bind("HistoryView.revertChangesFromRevision", entry.getRevision().toString()));
+    } else {
+      action.setText(Policy.bind("HistoryView.revertChangesFromRevisions"));
     }
-    ISelection selection = getSelection();
-    if (selection instanceof IStructuredSelection) {
-      IStructuredSelection ss = (IStructuredSelection) selection;
-      if (ss.size() == 1) {
-        ILogEntry currentSelection = getLogEntry(ss);
-        revertChangesAction.setText(
-            Policy.bind(
-                "HistoryView.revertChangesFromRevision",
-                "" //$NON-NLS-1$ //$NON-NLS-2$
-                    + currentSelection.getRevision().getNumber()));
-      }
-      if (ss.size() > 1) {
-        revertChangesAction.setText(
-            Policy.bind("HistoryView.revertChangesFromRevisions")); // $NON-NLS-1$
-      }
-    }
-    revertChangesAction.setImageDescriptor(
+    action.setImageDescriptor(
         SVNUIPlugin.getPlugin().getImageDescriptor(ISVNUIConstants.IMG_MENU_MARKMERGED));
-    revertChangesAction.setEnabled(revertEnabled);
-    return revertChangesAction;
+    action.setEnabled(ranges.length != 0);
+    return action;
   }
 
   private GenerateChangeLogAction getGenerateChangeLogAction() {
@@ -2826,38 +2766,6 @@ public class SVNHistoryPage extends HistoryPage
 
   private ISelection getSelection() {
     return selection;
-  }
-
-  private ILogEntry getFirstElement() {
-    ILogEntry firstElement = null;
-    ISelection selection = getSelection();
-    if (selection instanceof IStructuredSelection) {
-      IStructuredSelection ss = (IStructuredSelection) selection;
-      Iterator iter = ss.iterator();
-      while (iter.hasNext()) {
-        ILogEntry element = (ILogEntry) iter.next();
-        if (firstElement == null
-            || element.getRevision().getNumber() > firstElement.getRevision().getNumber())
-          firstElement = element;
-      }
-    }
-    return firstElement;
-  }
-
-  private ILogEntry getLastElement() {
-    ILogEntry lastElement = null;
-    ISelection selection = getSelection();
-    if (selection instanceof IStructuredSelection) {
-      IStructuredSelection ss = (IStructuredSelection) selection;
-      Iterator iter = ss.iterator();
-      while (iter.hasNext()) {
-        ILogEntry element = (ILogEntry) iter.next();
-        if (lastElement == null
-            || element.getRevision().getNumber() < lastElement.getRevision().getNumber())
-          lastElement = element;
-      }
-    }
-    return lastElement;
   }
 
   private final class GetNextAction extends Action implements IPropertyChangeListener {
