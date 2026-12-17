@@ -21,7 +21,7 @@ while (( $# )); do
     esac
     shift
 done
-all=(linux-x86_64 macos-aarch64 macos-x86_64 windows-x86_64)
+all=(linux-x86_64 linux-aarch64 macos-aarch64 macos-x86_64 windows-x86_64)
 $print && platforms=("${all[@]}")
 (( ${#platforms[@]} )) || { echo "no platform given" >&2; exit 2; }
 
