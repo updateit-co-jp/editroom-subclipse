@@ -15,9 +15,17 @@ UI 内の [4 つのソースファイル](../bundles/subclipse.ui/src/org/tigris
 
 ## 入手する人
 
-- **リリース**: ダウンロードした更新サイト ZIP の[リリースページ](https://github.com/updateit-co-jp/udi-subclipse/releases)を開き、同じタグに付いている **Source code (zip)** または **Source code (tar.gz)** を取得してください。複数の plug-in を含む更新サイトは、単独の plug-in のバージョンではなくリリースタグから特定します。
+- **リリース**: ダウンロードした配布 ZIP の[リリースページ](https://github.com/updateit-co-jp/udi-subclipse/releases)を開き、同じタグに付いている **Source code (zip)** または **Source code (tar.gz)** を取得してください。複数の plug-in を含む更新サイトは、単独の plug-in のバージョンではなくリリースタグから特定します。
 - **CI の成果物**: ZIP をダウンロードした [Actions の実行](https://github.com/updateit-co-jp/udi-subclipse/actions)で、実行対象のコミットを開いてください。最新の `master` ではなく、その SHA のソースが対象です。
-- **別のサイトやミラー**: 配布元の表示から、このフォークのリリースタグまたはコミットを特定してください。わからない場合は、リポジトリ、タグまたは SHA、更新サイト ZIP の名前を配布元に確認してください。
+- **別のサイトやミラー**: 配布元の表示から、このフォークのリリースタグまたはコミットを特定してください。わからない場合は、リポジトリ、タグまたは SHA、配布 ZIP の名前を配布元に確認してください。
+
+## オフライン版に同梱する第三者ライブラリ
+
+オフライン版は [Subclipse の SVNKit 更新サイト 1.8.12](https://subclipse.github.io/svnkit-updates/1.8.12/) 由来の JAR を収録します。各 JAR 内の `META-INF/LICENSE*.txt` にライセンスと通知があります。配布バイナリのバージョンは [オフライン版のカテゴリ定義](../releng/offline-site/category.xml) に記載しています。
+
+- SVNKit 1.8.12 のソースとビルド手順は [TMate のダウンロード案内](https://svnkit.com/download.php) を参照してください。
+- SQLJet 1.1.10 のソースと POM はオフライン ZIP の `sources/` に収録しています。
+- Trilead SSH-2 は、[SVNKit のソースリポジトリ](https://svn.svnkit.com/repos/svnkit/) と [Subclipse の公開ミラー](https://github.com/subclipse/svnkit-updates) を参照してください。
 
 ## 配布する人
 

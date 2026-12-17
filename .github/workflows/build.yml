@@ -25,11 +25,16 @@ jobs:
   build:
     if: >-
       (github.event_name != 'push' || !github.event.deleted) &&
-      (github.event_name != 'release' || !contains(github.event.release.assets.*.name,
-      format('subclipse-{0}.zip', github.event.release.tag_name)))
+      (github.event_name != 'release' ||
+      !contains(github.event.release.assets.*.name, format('subclipse-update-site-{0}.zip', github.event.release.tag_name)) ||
+      !contains(github.event.release.assets.*.name, format('subclipse-update-site-{0}.zip.sha256', github.event.release.tag_name)) ||
+      !contains(github.event.release.assets.*.name, format('subclipse-dropins-{0}.zip', github.event.release.tag_name)) ||
+      !contains(github.event.release.assets.*.name, format('subclipse-dropins-{0}.zip.sha256', github.event.release.tag_name)) ||
+      !contains(github.event.release.assets.*.name, format('subclipse-offline-svnkit-{0}.zip', github.event.release.tag_name)) ||
+      !contains(github.event.release.assets.*.name, format('subclipse-offline-svnkit-{0}.zip.sha256', github.event.release.tag_name)))
     runs-on: ubuntu-latest
     outputs:
-      site-id: ${{ steps.archive.outputs.artifact-id }}
+      release-assets-id: ${{ steps.archive.outputs.artifact-id }}
       prerelease: ${{ steps.release-tag.outputs.prerelease }}
 
     steps:
@@ -37,13 +42,13 @@ jobs:
       with:
         ref: ${{ github.event_name == 'workflow_dispatch' && format('refs/tags/{0}', inputs.tag) || '' }}
         persist-credentials: false
-        fetch-depth: ${{ (github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref_type == 'tag')) && '0' || '1' }}
+        fetch-depth: ${{ (github.event_name == 'workflow_dispatch' || github.event_name == 'release' || (github.event_name == 'push' && github.ref_type == 'tag')) && '0' || '1' }}
 
     - name: Validate release tag
       id: release-tag
-      if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref_type == 'tag')
+      if: github.event_name == 'workflow_dispatch' || github.event_name == 'release' || (github.event_name == 'push' && github.ref_type == 'tag')
       env:
-        RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
+        RELEASE_TAG: ${{ inputs.tag || github.event.release.tag_name || github.ref_name }}
         DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
       run: |
         version='v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)'
@@ -61,6 +66,7 @@ jobs:
           exit 1
         fi
         echo "prerelease=$prerelease" >> "$GITHUB_OUTPUT"
+        echo "tag=$RELEASE_TAG" >> "$GITHUB_OUTPUT"
 
     - name: Set up JDK 21
       uses: actions/setup-java@v5
@@ -77,20 +83,21 @@ jobs:
       run: |
         ./mvnw -B -ntp clean verify
         python3 releng/verify-site.py
-        ARTIFACT_PATHNAME=$(realpath ./releng/update-site/target/*.zip)
-        ARTIFACT_NAME=$(basename $ARTIFACT_PATHNAME .zip)
-        echo ARTIFACT_PATHNAME=$ARTIFACT_PATHNAME >> $GITHUB_ENV
-        echo ARTIFACT_NAME=$ARTIFACT_NAME >> $GITHUB_ENV
 
-    - name: Verify Eclipse compatibility boundary
-      run: bash releng/verify-platform.sh
+    - name: Package release archives
+      env:
+        VERSION: ${{ steps.release-tag.outputs.tag || github.sha }}
+      run: python3 releng/package-release.py "$VERSION" release-assets
 
-    - name: Archive Update Site
+    - name: Verify Eclipse compatibility and offline installation
+      run: bash releng/verify-platform.sh release-assets
+
+    - name: Archive Eclipse distributions
       id: archive
       uses: actions/upload-artifact@v5
       with:
-        name: ${{ env.ARTIFACT_NAME }}
-        path: ${{ env.ARTIFACT_PATHNAME }}
+        name: subclipse-distributions
+        path: release-assets/
         if-no-files-found: error
 
   attach-release:
@@ -103,45 +110,57 @@ jobs:
       group: release-${{ inputs.tag || github.event.release.tag_name || github.ref_name }}
 
     steps:
-    - name: Download this build's update site
+    - name: Download this build's Eclipse distributions
       # An empty artifact-ids input would download every artifact in this run.
-      if: needs.build.outputs.site-id != ''
+      if: needs.build.outputs.release-assets-id != ''
       uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
       with:
-        artifact-ids: ${{ needs.build.outputs.site-id }}
+        artifact-ids: ${{ needs.build.outputs.release-assets-id }}
         merge-multiple: true
-        path: site
+        path: release-assets
 
-    - name: Prepare Draft Release with Zipped Site
+    - name: Attach verified Eclipse distributions
       env:
         GH_TOKEN: ${{ github.token }}
         RELEASE_TAG: ${{ inputs.tag || github.event.release.tag_name || github.ref_name }}
         PRERELEASE: ${{ needs.build.outputs.prerelease }}
       run: |
-        shopt -s nullglob
-        files=(site/*.zip)
-        if (( ${#files[@]} != 1 )) || [[ ! -s "${files[0]}" ]]; then
-          echo "::error::Expected a single non-empty update site ZIP"
-          exit 1
-        fi
-        asset="subclipse-${RELEASE_TAG//[^a-zA-Z0-9._-]/-}.zip"
-        mv -- "${files[0]}" "$asset"
-        if [[ "$GITHUB_EVENT_NAME" == release ]]; then
-          gh release upload --repo "$GITHUB_REPOSITORY" -- "$RELEASE_TAG" "$asset"
-        elif release=$(gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json isDraft,isPrerelease,assets); then
-          if jq -e '.isDraft' <<< "$release" > /dev/null; then
-            if ! jq -e --argjson prerelease "$PRERELEASE" '.isPrerelease == $prerelease' <<< "$release" > /dev/null; then
-              echo '::error::The existing draft release does not match the tag type'
-              exit 1
-            fi
-            gh release upload --repo "$GITHUB_REPOSITORY" --clobber -- "$RELEASE_TAG" "$asset"
-          elif ! jq -e --arg name "$asset" --argjson prerelease "$PRERELEASE" \
-              '.isPrerelease == $prerelease and any(.assets[]; .name == $name and .size > 0)' \
-              <<< "$release" > /dev/null; then
-            echo '::error::The published release does not have the expected type and update site ZIP'
+        cd release-assets
+        archives=(
+          "subclipse-update-site-$RELEASE_TAG.zip"
+          "subclipse-dropins-$RELEASE_TAG.zip"
+          "subclipse-offline-svnkit-$RELEASE_TAG.zip"
+        )
+        files=()
+        for archive in "${archives[@]}"; do
+          sha256sum --check --strict "$archive.sha256"
+          files+=("$archive" "$archive.sha256")
+        done
+
+        if release=$(gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json isDraft,isPrerelease,assets); then
+          if ! jq -e --argjson prerelease "$PRERELEASE" '.isPrerelease == $prerelease' <<< "$release" > /dev/null; then
+            echo '::error::The existing release does not match the tag type'
             exit 1
           fi
+          if jq -e '.isDraft' <<< "$release" > /dev/null; then
+            gh release upload --repo "$GITHUB_REPOSITORY" --clobber -- "$RELEASE_TAG" "${files[@]}"
+          else
+            for archive in "${archives[@]}"; do
+              digest=$(jq -r --arg name "$archive" '.assets[] | select(.name == $name) | .digest // ""' <<< "$release")
+              if jq -e --arg name "$archive.sha256" 'any(.assets[]; .name == $name and .size > 0)' <<< "$release" > /dev/null; then
+                if [[ ! "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]; then
+                  echo "::error::Missing SHA-256 digest for the published $archive"
+                  exit 1
+                fi
+              elif [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]; then
+                printf '%s  %s\n' "${digest#sha256:}" "$archive" > "$archive.sha256"
+                gh release upload --repo "$GITHUB_REPOSITORY" -- "$RELEASE_TAG" "$archive.sha256"
+              else
+                gh release upload --repo "$GITHUB_REPOSITORY" -- "$RELEASE_TAG" "$archive" "$archive.sha256"
+              fi
+            done
+          fi
         else
-          gh release create "$RELEASE_TAG" "$asset" --repo "$GITHUB_REPOSITORY" \
+          gh release create "$RELEASE_TAG" "${files[@]}" --repo "$GITHUB_REPOSITORY" \
             --verify-tag --generate-notes --draft --prerelease="$PRERELEASE"
         fi

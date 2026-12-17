@@ -1,0 +1,15 @@
+udi-subclipse offline update site with SVNKit
+
+For the source of udi-subclipse and its SVNKit adapter, open the release
+matching the tag in this ZIP's file name and download its Source code archive.
+https://github.com/updateit-co-jp/udi-subclipse/releases
+
+The bundled SVNKit, SQLJet and Trilead SSH bundles come from the Subclipse
+SVNKit 1.8.12 p2 repository:
+https://subclipse.github.io/svnkit-updates/1.8.12/
+
+See META-INF/LICENSE*.txt in each upstream bundle for its license and notices.
+SQLJet 1.1.10 source and its Maven POM are packaged in sources/.
+SVNKit and its Trilead dependency source locations are documented at:
+https://svnkit.com/download.php
+https://svn.svnkit.com/repos/svnkit/

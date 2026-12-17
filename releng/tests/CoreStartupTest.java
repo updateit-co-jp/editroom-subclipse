@@ -4,6 +4,8 @@
  */
 package startup;
 
+import java.nio.file.Files;
+import java.util.Arrays;
 import org.eclipse.core.runtime.Platform;
 import org.eclipse.equinox.app.IApplication;
 import org.eclipse.equinox.app.IApplicationContext;
@@ -27,6 +29,23 @@ public final class CoreStartupTest implements IApplication {
       throw new AssertionError("Starting Core must not start the SVN UI bundle");
     }
     System.out.println("PASS: Subclipse Core activated without starting the UI bundle");
+    String[] args = (String[]) context.getArguments().get(IApplicationContext.APPLICATION_ARGS);
+    if (Arrays.asList(args).contains("--svnkit")) {
+      Bundle adapter = Platform.getBundle("org.tigris.subversion.clientadapter.svnkit");
+      Bundle svnkit = Platform.getBundle("org.tmatesoft.svnkit");
+      if (adapter == null || svnkit == null) {
+        throw new AssertionError("Offline installation did not provision SVNKit");
+      }
+      adapter.start(Bundle.START_TRANSIENT);
+      Class<?> factory = svnkit.loadClass("org.tmatesoft.svn.core.io.SVNRepositoryFactory");
+      var repository = Files.createTempDirectory("svnkit-repository").resolve("repository").toFile();
+      factory.getMethod("createLocalRepository", java.io.File.class, boolean.class, boolean.class)
+          .invoke(null, repository, false, false);
+      if (!repository.isDirectory()) {
+        throw new AssertionError("SVNKit did not create a local repository");
+      }
+      System.out.println("PASS: SVNKit adapter activated and created a local repository");
+    }
     return IApplication.EXIT_OK;
   }
 
