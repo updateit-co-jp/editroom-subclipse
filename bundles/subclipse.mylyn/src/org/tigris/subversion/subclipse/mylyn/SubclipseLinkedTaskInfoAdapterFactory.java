@@ -51,7 +51,7 @@ public class SubclipseLinkedTaskInfoAdapterFactory implements IAdapterFactory {
 
   private static AbstractTaskReference adaptSubclipseChangeset(final CheckedInChangeSet set) {
     IResource[] resources = set.getResources();
-    IResource res = resources[0];
-    return new SubclipseLinkedTaskInfo(res, set);
+    if (resources.length == 0) return null;
+    return new SubclipseLinkedTaskInfo(resources[0], set);
   }
 }

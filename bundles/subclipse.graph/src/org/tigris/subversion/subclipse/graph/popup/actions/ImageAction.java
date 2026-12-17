@@ -5,6 +5,7 @@ import org.eclipse.swt.widgets.Display;
 import org.tigris.subversion.subclipse.graph.IRevisionGraphConstants;
 import org.tigris.subversion.subclipse.graph.dialogs.SaveImageDialog;
 import org.tigris.subversion.subclipse.graph.editors.RevisionGraphEditor;
+import org.tigris.subversion.subclipse.ui.Policy;
 import org.tigris.subversion.subclipse.ui.SVNUIPlugin;
 
 public class ImageAction extends Action {
@@ -13,7 +14,7 @@ public class ImageAction extends Action {
   public ImageAction(RevisionGraphEditor editor) {
     super();
     this.editor = editor;
-    setText("Save image to file...");
+    setText(Policy.bind("GraphImageSave.action"));
     setImageDescriptor(
         SVNUIPlugin.getPlugin().getImageDescriptor(IRevisionGraphConstants.IMG_EXPORT_IMAGE));
   }

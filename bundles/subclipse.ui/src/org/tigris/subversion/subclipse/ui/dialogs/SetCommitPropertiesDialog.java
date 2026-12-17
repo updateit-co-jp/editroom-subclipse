@@ -19,8 +19,6 @@ import org.eclipse.swt.SWT;
 import org.eclipse.swt.events.FocusAdapter;
 import org.eclipse.swt.events.FocusEvent;
 import org.eclipse.swt.events.FocusListener;
-import org.eclipse.swt.events.ModifyEvent;
-import org.eclipse.swt.events.ModifyListener;
 import org.eclipse.swt.graphics.Point;
 import org.eclipse.swt.layout.GridData;
 import org.eclipse.swt.layout.GridLayout;
@@ -72,17 +70,6 @@ public class SetCommitPropertiesDialog extends SubclipseTrayDialog {
     }
 
     commitCommentArea = new CommitCommentArea(this, null, commentProperties);
-    if ((commentProperties != null) && (commentProperties.getMinimumLogMessageSize() != 0)) {
-      ModifyListener modifyListener =
-          new ModifyListener() {
-            public void modifyText(ModifyEvent e) {
-              okButton.setEnabled(
-                  commitCommentArea.getComment().trim().length()
-                      >= commentProperties.getMinimumLogMessageSize());
-            }
-          };
-      commitCommentArea.setModifyListener(modifyListener);
-    }
     this.revision = revision;
     this.projectProperties = projectProperties;
     settings = SVNUIPlugin.getPlugin().getDialogSettings();
@@ -112,7 +99,11 @@ public class SetCommitPropertiesDialog extends SubclipseTrayDialog {
     commitCommentArea.addPropertyChangeListener(
         new IPropertyChangeListener() {
           public void propertyChange(PropertyChangeEvent event) {
-            if (event.getProperty() == CommitCommentArea.OK_REQUESTED) okPressed();
+            if (CommitCommentArea.COMMENT_MODIFIED.equals(event.getProperty())) {
+              if (okButton != null) okButton.setEnabled(isCommentValid());
+            } else if (CommitCommentArea.OK_REQUESTED.equals(event.getProperty())) {
+              okPressed();
+            }
           }
         });
     addCommitterName(composite);
@@ -165,7 +156,16 @@ public class SetCommitPropertiesDialog extends SubclipseTrayDialog {
     committerText.setLayoutData(data);
   }
 
+  private boolean isCommentValid() {
+    return commentProperties == null
+        || commitCommentArea.getCommentLength() >= commentProperties.getMinimumLogMessageSize();
+  }
+
   protected void okPressed() {
+    if (!isCommentValid()) {
+      commitCommentArea.setFocus();
+      return;
+    }
     saveLocation();
     if (confirmUserData() == false) {
       return;
@@ -324,9 +324,7 @@ public class SetCommitPropertiesDialog extends SubclipseTrayDialog {
     Button button = super.createButton(parent, id, label, defaultButton);
     if (id == IDialogConstants.OK_ID) {
       okButton = button;
-      if ((commentProperties != null) && (commentProperties.getMinimumLogMessageSize() != 0)) {
-        okButton.setEnabled(false);
-      }
+      okButton.setEnabled(isCommentValid());
     }
     return button;
   }
