@@ -29,7 +29,7 @@ bash releng/javahl/smoke-linux.sh 1.15.0 \
 
 ## Linux x86_64 の p2 導入候補を組み立てる
 
-これは標準リリースと独立した任意ビルドです。JDK 21、Eclipse Platform 4.36 (2025-06) 以降、Linux GTK x86_64 が対象。JavaHL 1.15.0 の API JAR・JNI と同じビルドの動的 libsvn、対応する LICENSE／NOTICE、入手元・バージョン・検証したハッシュを記録したファイルを用意します。同梱する候補の来歴・再配布条件は公開前に配布者が確認してください。通常の GitHub Actions はこの候補を組み立てたり公開したりしません。
+手元で用意した JavaHL を使って、専用の更新サイトを組み立てる手順です。JDK 21、Eclipse Platform 4.36 (2025-06) 以降、Linux GTK x86_64 が対象。JavaHL 1.15.0 の API JAR・JNI と同じビルドの動的 libsvn、対応する LICENSE／NOTICE、入手元・バージョン・検証したハッシュを記録したファイルを用意します。同梱する候補の来歴・再配布条件は公開前に配布者が確認してください。
 
 既存環境を変更しないように、sudo を使わず別 worktree で作業します。確認済みの候補ファイルと patchelf を使います。
 
@@ -52,7 +52,7 @@ bash releng/javahl/smoke-linux.sh 1.15.0 \
 
 ## リリースビルドでの JavaHL 同梱（udi-javahl 連携）
 
-JavaHL は別リポジトリ [udi-javahl](https://github.com/updateit-co-jp/udi-javahl) がビルドし、Subversion の版と同じタグ（例 `v1.15.0`）の Release に OS 別 ZIP（`javahl-<版>-<os>-<cpu>.zip`）として公開します。このリポジトリの [`build.yml`](../../.github/workflows/build.yml) は、タグ／Release／`workflow_dispatch` のリリース系実行でだけ次を行います（PR・ブランチビルドは JavaHL なし）。
+JavaHL は別リポジトリ [udi-javahl](https://github.com/updateit-co-jp/udi-javahl) がビルドし、Subversion の版と同じタグ（例 `v1.15.0`）の Release に OS 別 ZIP（`javahl-<版>-<os>-<cpu>.zip`）として公開します。このリポジトリの [`build.yml`](../../.github/workflows/build.yml) は、PR でも同梱用 ZIP の組み立てと内容を検証します。タグ／Release／`workflow_dispatch` の実行では、検証した ZIP を Release にも添付します。
 
 1. `javahl-release.properties` が固定する `tag` の ZIP を `fetch-javahl.sh` で取得し、固定した SHA-256 と照合（未固定・不一致は失敗。`latest` は使わない）。
 2. `stage-linux.sh` で `svnapi.javahl` / Linux フラグメントに配置し、`-Pjavahl-linux` でビルド。
@@ -60,4 +60,4 @@ JavaHL は別リポジトリ [udi-javahl](https://github.com/updateit-co-jp/udi-
 
 版を上げる手順：udi-javahl で *Build JavaHL* を実行 → できた Release に対し `bash releng/javahl/fetch-javahl.sh --print-hashes` → `javahl-release.properties` の `tag` と `sha256.*` を更新する PR を作る。
 
-現在このリポジトリにフラグメントがあるのは Linux x86_64 のみです。macOS / Windows のフラグメント（#85 / #89）がマージされたら、`build.yml` の `fetch-javahl.sh` の引数にそのプラットフォームを追加し、各ステージ処理を足してください。ZIP の中身は OS 側で再配置済み（`$ORIGIN` / `@loader_path`、macOS は ad-hoc 署名）なので、ステージでは展開のみで済みます。
+現在このリポジトリにフラグメントがあるのは Linux x86_64 のみです。macOS / Windows のフラグメント（#85 / #89）がマージされたら、`build.yml` の `fetch-javahl.sh` の引数にそのプラットフォームを追加し、各ステージ処理を足してください。Linux 用のステージ処理は、同梱する libsvn を優先して読み込むよう、`patchelf` でライブラリの検索パスを設定します。

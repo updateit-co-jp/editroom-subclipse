@@ -25,12 +25,13 @@ jobs:
   build:
     if: >-
       (github.event_name != 'push' || !github.event.deleted) &&
-      (github.event_name != 'release' || !contains(github.event.release.assets.*.name,
-      format('subclipse-{0}.zip', github.event.release.tag_name)))
+      (github.event_name != 'release' ||
+      !contains(github.event.release.assets.*.name, format('subclipse-{0}.zip', github.event.release.tag_name)) ||
+      !contains(github.event.release.assets.*.name, format('subclipse-javahl-{0}.zip', github.event.release.tag_name)))
     runs-on: ubuntu-latest
     env:
-      # Release-type runs bundle the pinned udi-javahl build; PR/branch builds stay JavaHL-free.
-      WITH_JAVAHL: ${{ (github.event_name == 'release' || github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref_type == 'tag')) && 'true' || 'false' }}
+      # PRs exercise the same JavaHL packaging path as releases.
+      WITH_JAVAHL: ${{ github.event_name != 'push' || github.ref_type == 'tag' }}
     outputs:
       site-id: ${{ steps.archive.outputs.artifact-id }}
       javahl-site-id: ${{ steps.archive-javahl.outputs.artifact-id }}
@@ -82,28 +83,37 @@ jobs:
       env:
         GH_TOKEN: ${{ github.token }}
       run: |
+        if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch && ! -f releng/javahl/javahl-release.properties ]]; then
+          echo "WITH_JAVAHL=false" >> "$GITHUB_ENV"
+          exit 0
+        fi
+        sudo apt-get update
+        sudo apt-get install -y patchelf
         # Only the platforms that have a fragment in this repository are staged. Add
         # macos-*/windows-x86_64 here together with their fragment bundles.
-        bash releng/javahl/fetch-javahl.sh linux-x86_64
-        d=releng/javahl/staged/linux-x86_64
+        staging=$(mktemp -d)
+        trap 'rm -rf -- "$staging"' EXIT
+        bash releng/javahl/fetch-javahl.sh linux-x86_64 --out "$staging"
+        d="$staging/linux-x86_64"
         bash releng/javahl/stage-linux.sh "$d/lib/svn-javahl.jar" "$d/native" "$d/native/libsvnjavahl-1.so" \
           "$d/LICENSE" "$d/NOTICE" "$d/PROVENANCE.md"
 
     - name: Build with Maven
       run: |
         profile=()
-        if [[ "$WITH_JAVAHL" == true ]]; then profile=(-Pjavahl-linux); fi
+        verify=()
+        if [[ "$WITH_JAVAHL" == true ]]; then
+          profile=(-Pjavahl-linux)
+          verify=(--javahl)
+        fi
         ./mvnw -B -ntp "${profile[@]}" clean verify
-        python3 releng/verify-site.py
+        python3 releng/verify-site.py "${verify[@]}"
         ARTIFACT_PATHNAME=$(realpath ./releng/update-site/target/*.zip)
         ARTIFACT_NAME=$(basename $ARTIFACT_PATHNAME .zip)
         echo ARTIFACT_PATHNAME=$ARTIFACT_PATHNAME >> $GITHUB_ENV
         echo ARTIFACT_NAME=$ARTIFACT_NAME >> $GITHUB_ENV
         if [[ "$WITH_JAVAHL" == true ]]; then
           JAVAHL_PATHNAME=$(realpath ./releng/javahl-site/target/*.zip)
-          # The JavaHL site must really carry the native fragment and the bundled libraries.
-          unzip -l "$JAVAHL_PATHNAME" | grep -q 'jp.updateit.subclipse.javahl.linux.x86_64' \
-            || { echo '::error::JavaHL site lacks the Linux native fragment'; exit 1; }
           echo JAVAHL_PATHNAME=$JAVAHL_PATHNAME >> $GITHUB_ENV
           echo JAVAHL_NAME=$(basename $JAVAHL_PATHNAME .zip) >> $GITHUB_ENV
         fi
@@ -181,7 +191,16 @@ jobs:
           assets+=("subclipse-javahl-$suffix.zip")
         fi
         if [[ "$GITHUB_EVENT_NAME" == release ]]; then
-          gh release upload --repo "$GITHUB_REPOSITORY" -- "$RELEASE_TAG" "${assets[@]}"
+          release=$(gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json assets)
+          missing=()
+          for asset in "${assets[@]}"; do
+            if ! jq -e --arg name "$asset" 'any(.assets[]; .name == $name)' <<< "$release" > /dev/null; then
+              missing+=("$asset")
+            fi
+          done
+          if (( ${#missing[@]} )); then
+            gh release upload --repo "$GITHUB_REPOSITORY" -- "$RELEASE_TAG" "${missing[@]}"
+          fi
         elif release=$(gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json isDraft,isPrerelease,assets); then
           if jq -e '.isDraft' <<< "$release" > /dev/null; then
             if ! jq -e --argjson prerelease "$PRERELEASE" '.isPrerelease == $prerelease' <<< "$release" > /dev/null; then

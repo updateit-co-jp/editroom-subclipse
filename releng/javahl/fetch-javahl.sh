@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Download the pinned udi-javahl release assets, verify their SHA-256, and unpack them.
-# Needs only gh/curl, sha256sum/shasum and unzip, so it runs on any OS runner.
+# Requires gh, sha256sum or shasum, and unzip.
 #
 #   fetch-javahl.sh PLATFORM... [--out DIR]   verify against pins; unpack to DIR/<platform>/
 #   fetch-javahl.sh --print-hashes            print the hashes of the pinned release to pin
