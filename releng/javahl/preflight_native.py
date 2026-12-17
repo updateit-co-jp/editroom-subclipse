@@ -13,7 +13,6 @@ WINDOWS_SYSTEM = {
     "mswsock.dll", "ntdll.dll", "ole32.dll", "rpcrt4.dll", "secur32.dll",
     "shell32.dll", "shfolder.dll", "ucrtbase.dll", "user32.dll", "version.dll",
     "odbc32.dll", "wldap32.dll", "ws2_32.dll",
-
 }
 WINDOWS_REDISTRIBUTABLE = {"msvcp140.dll", "vcruntime140.dll", "vcruntime140_1.dll"}
 

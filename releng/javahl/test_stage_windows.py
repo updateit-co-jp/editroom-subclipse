@@ -48,6 +48,11 @@ class StageWindowsTest(unittest.TestCase):
             self.assertEqual((self.out / path.name).read_bytes(), path.read_bytes())
         self.assertEqual(8, len((self.out / "SHA256SUMS").read_text().splitlines()))
 
+    def test_external_runtime_imports(self):
+        self.client.write_bytes(imports("ODBC32.dll", "VCRUNTIME140.dll"))
+        (self.source / "libapr-1.dll").write_bytes(imports("WLDAP32.dll", "MSVCP140.dll"))
+        stage(self.root, self.api, self.source)
+
     def test_wrong_arch(self):
         self.client.write_bytes(dll(0xAA64))
         self.rejected()
@@ -65,7 +70,8 @@ class StageWindowsTest(unittest.TestCase):
         self.rejected()
 
     def test_system_and_reserved_names(self):
-        for item in ("Kernel32.DLL", "api-ms-win-core-test.dll", "nul.dll", "aux.1.dll",
+        for item in ("Kernel32.DLL", "ODBC32.dll", "WLDAP32.dll", "VCRUNTIME140.dll",
+                     "api-ms-win-core-test.dll", "nul.dll", "aux.1.dll",
                      "user:stream.dll", "LPT1.dll", "unexpected.exe"):
             with self.subTest(item=item):
                 file = self.source / item
