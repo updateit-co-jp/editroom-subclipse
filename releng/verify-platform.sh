@@ -42,6 +42,17 @@ platform 4.36 202505281830 cbd9055e959bd951d0cc52d9511db7ce6409618e4cba06a7f8f8f
 director -repository "$site" -installIU "$feature"
 director -listInstalledRoots | grep -F "$feature/"
 
+with_javahl=${WITH_JAVAHL:-false}
+if [[ "$with_javahl" == true ]]; then
+    javahl_site=$(
+        cd "$project"
+        python3 -c 'from pathlib import Path; site, = Path("releng/javahl-site/target").glob("*.zip"); print("jar:" + site.resolve().as_uri() + "!/")'
+    )
+    javahl_feature=jp.updateit.subclipse.javahl.linux.feature.group
+    director -repository "$javahl_site" -installIU "$javahl_feature"
+    director -listInstalledRoots | grep -F "$javahl_feature/"
+fi
+
 # Exercise activation in the freshly provisioned 4.36 installation only. The
 # probe is not part of the update site and has no dependency on Subclipse UI.
 probe="$scratch/probe"
@@ -52,7 +63,8 @@ Manifest-Version: 1.0
 Bundle-ManifestVersion: 2
 Bundle-SymbolicName: jp.updateit.coretest;singleton:=true
 Bundle-Version: 1.0.0
-Require-Bundle: org.eclipse.core.runtime,org.eclipse.equinox.app
+Require-Bundle: org.eclipse.core.runtime,org.eclipse.equinox.app,
+ org.tigris.subversion.clientadapter
 Import-Package: org.osgi.framework
 
 EOF
@@ -69,5 +81,6 @@ jar cfm plugins/jp.updateit.coretest_1.0.0.jar "$probe/manifest" \
     -C "$probe" plugin.xml -C "$probe" startup
 printf 'jp.updateit.coretest,1.0.0,plugins/jp.updateit.coretest_1.0.0.jar,4,false\n' \
     >>configuration/org.eclipse.equinox.simpleconfigurator/bundles.info
-timeout 60 java -Duser.home="$scratch" -jar plugins/org.eclipse.equinox.launcher_*.jar \
+timeout 60 java -Duser.home="$scratch" -Dsubclipse.verify.javahl="$with_javahl" \
+    -jar plugins/org.eclipse.equinox.launcher_*.jar \
     -nosplash -clean -consoleLog -data "$scratch/workspace" -application jp.updateit.coretest.check

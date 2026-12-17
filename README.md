@@ -13,7 +13,7 @@ Eclipse 用の Subversion チームプロバイダーです。[Subclipse](https:
 - Eclipse の起動に **Java 21 以上**が必要です。ワークスペースの各プロジェクトで設定する Java のバージョンとは別です。
 - 対応する下限は **Eclipse Platform 4.36 (2025-06)** です。4.35 でも Java 21 は使用できますが、[Codex for Eclipse](https://github.com/updateit-co-jp/codex-for-eclipse-plugin) と検証基準を揃えるため 4.36 を採用しています。4.35 以前の IDE では先に Eclipse を更新してください。
 - この下限は本体とオプションの各 feature に適用します。Graph は GEF、Mylyn 連携は Mylyn 4.7 以降の 4.x 系が必要です。
-- 更新サイトだけでは SVN クライアント本体は入りません。JavaHL の同梱と SVNKit への依存解消は別作業です。
+- JavaHL 同梱版は Linux GTK x86_64 向けです。APR、Serf などの共有ライブラリは OS が提供します。同梱版では Eclipse を起動する環境にこれらのライブラリが必要です。
 
 ## 構成
 
@@ -27,6 +27,9 @@ Eclipse 用の Subversion チームプロバイダーです。[Subclipse](https:
 ## インストール
 
 [リリース](https://github.com/updateit-co-jp/udi-subclipse/releases) から更新サイトの ZIP を取得し、Eclipse の「ヘルプ」→「新規ソフトウェアのインストール」→「追加」→「アーカイブ」で選択します。
+
+- `subclipse-<tag>.zip` は標準の更新サイトです。
+- `subclipse-javahl-<tag>.zip` がある場合、Linux GTK x86_64 では同梱版を選べます。Subclipse 本体と「udi-subclipse JavaHL (Linux x86_64)」をインストールします。共有ライブラリと起動時のエラーの調べ方は [JavaHL の案内](releng/javahl/README.md) を参照してください。
 
 ## ビルド
 

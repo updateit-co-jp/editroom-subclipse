@@ -88,7 +88,7 @@ jobs:
           exit 0
         fi
         sudo apt-get update
-        sudo apt-get install -y patchelf
+        sudo apt-get install -y patchelf subversion file
         # Only the platforms that have a fragment in this repository are staged. Add
         # macos-*/windows-x86_64 here together with their fragment bundles.
         staging=$(mktemp -d)
