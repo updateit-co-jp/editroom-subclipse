@@ -2304,28 +2304,21 @@ public class SVNHistoryPage extends HistoryPage
       showRevisionPropertiesAction =
           new Action(Policy.bind("HistoryView.showRevisionProperties")) { // $NON-NLS-1$
             public void run() {
+              ISelection selection = getSelection();
+              if (!(selection instanceof IStructuredSelection rows) || rows.size() != 1) return;
+              ILogEntry entry = getLogEntry(rows);
+              if (entry == null) return;
+              // Folder history has no per-row remote file. Use its repository and the row's revision.
+              ISVNResource target = entry.getRemoteResource();
+              if (target == null) target = entry.getResource();
               try {
-                final ISelection selection = getSelection();
-                if (!(selection instanceof IStructuredSelection)) return;
-                final ILogEntry ourSelection = getLogEntry((IStructuredSelection) selection);
-
-                ISVNRemoteResource selectionRemoteResource = ourSelection.getRemoteResource();
-                SvnRevPropertiesView revPropsView = null;
-
-                try {
-                  revPropsView =
-                      (SvnRevPropertiesView)
-                          getSite().getPage().showView(SvnRevPropertiesView.VIEW_ID);
-                } catch (PartInitException e) {
-                  SVNUIPlugin.openError(
-                      getSite().getShell(), null, null, e, SVNUIPlugin.LOG_TEAM_EXCEPTIONS);
+                SvnRevPropertiesView view =
+                    (SvnRevPropertiesView) getSite().getPage().showView(SvnRevPropertiesView.VIEW_ID);
+                if (view != null) {
+                  view.showSvnProperties(target, entry.getRevision());
+                  view.refresh();
                 }
-
-                if (revPropsView != null) {
-                  revPropsView.showSvnProperties(selectionRemoteResource);
-                  revPropsView.refresh();
-                }
-              } catch (SVNException e) {
+              } catch (PartInitException e) {
                 SVNUIPlugin.openError(
                     getSite().getShell(), null, null, e, SVNUIPlugin.LOG_TEAM_EXCEPTIONS);
               }
