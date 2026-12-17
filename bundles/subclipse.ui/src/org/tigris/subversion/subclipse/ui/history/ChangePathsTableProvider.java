@@ -135,16 +135,16 @@ public class ChangePathsTableProvider extends TableViewer {
       public void widgetSelected(SelectionEvent e) {
         // column selected - need to sort
         int column = getTable().indexOf((TableColumn) e.widget);
-        ChangePathsSorter oldSorter = (ChangePathsSorter) getSorter();
-        if (oldSorter != null && column == oldSorter.getColumnNumber()) {
-          oldSorter.setReversed(!oldSorter.isReversed());
+        ChangePathsSorter sorter = (ChangePathsSorter) getSorter();
+        if (sorter != null && column == sorter.getColumnNumber()) {
+          sorter.setReversed(!sorter.isReversed());
           refresh();
         } else {
-          setSorter(new ChangePathsSorter(column));
+          sorter = new ChangePathsSorter(column);
+          setSorter(sorter);
         }
         getTable().setSortColumn((TableColumn) e.widget);
-        if (getTable().getSortDirection() == SWT.UP) getTable().setSortDirection(SWT.DOWN);
-        else getTable().setSortDirection(SWT.UP);
+        getTable().setSortDirection(sorter.isReversed() ? SWT.DOWN : SWT.UP);
       }
     };
   }
