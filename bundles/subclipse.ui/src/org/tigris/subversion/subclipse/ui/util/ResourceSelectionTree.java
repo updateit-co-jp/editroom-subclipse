@@ -83,6 +83,7 @@ public class ResourceSelectionTree extends Composite {
   private HashMap statusMap;
   private ResourceComparator comparator = new ResourceComparator();
   private boolean checkbox;
+  private Runnable bulkCheckListener;
   private IToolbarControlCreator toolbarControlCreator;
   private IRemoveFromViewValidator removeFromViewValidator;
   private SyncInfoSet syncInfoSet;
@@ -146,6 +147,15 @@ public class ResourceSelectionTree extends Composite {
 
   public TreeViewer getTreeViewer() {
     return treeViewer;
+  }
+
+  /** Report context-menu changes which don't generate JFace check events. */
+  public void setBulkCheckListener(Runnable listener) {
+    bulkCheckListener = listener;
+  }
+
+  private void notifyBulkCheck() {
+    if (bulkCheckListener != null) bulkCheckListener.run();
   }
 
   public IResource[] getSelectedResources() {
@@ -389,6 +399,7 @@ public class ResourceSelectionTree extends Composite {
 
   void setAllChecked(boolean state) {
     ((CheckboxTreeViewer) treeViewer).setAllChecked(state);
+    notifyBulkCheck();
   }
 
   protected void fillTreeMenu(IMenuManager menuMgr) {
@@ -413,6 +424,7 @@ public class ResourceSelectionTree extends Composite {
             new Action(Policy.bind("ResourceSelectionTree.SelectUnversioned")) { // $NON-NLS-1$
               public void run() {
                 checkUnversioned(tree.getItems(), true);
+                notifyBulkCheck();
               }
             };
         menuMgr.add(selectUnversionedAction);
@@ -420,6 +432,7 @@ public class ResourceSelectionTree extends Composite {
             new Action(Policy.bind("ResourceSelectionTree.DeselectUnversioned")) { // $NON-NLS-1$
               public void run() {
                 checkUnversioned(tree.getItems(), false);
+                notifyBulkCheck();
               }
             };
         menuMgr.add(deselectUnversionedAction);

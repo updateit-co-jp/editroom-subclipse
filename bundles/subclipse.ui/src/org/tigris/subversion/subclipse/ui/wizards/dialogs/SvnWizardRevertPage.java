@@ -1,8 +1,6 @@
 package org.tigris.subversion.subclipse.ui.wizards.dialogs;
 
-import java.util.Arrays;
 import java.util.HashMap;
-import java.util.List;
 import org.eclipse.core.resources.IFile;
 import org.eclipse.core.resources.IResource;
 import org.eclipse.jface.action.ControlContribution;
@@ -13,9 +11,7 @@ import org.eclipse.jface.viewers.CheckboxTreeViewer;
 import org.eclipse.jface.viewers.DoubleClickEvent;
 import org.eclipse.jface.viewers.ICheckStateListener;
 import org.eclipse.jface.viewers.IDoubleClickListener;
-import org.eclipse.jface.viewers.ISelectionChangedListener;
 import org.eclipse.jface.viewers.IStructuredSelection;
-import org.eclipse.jface.viewers.SelectionChangedEvent;
 import org.eclipse.swt.SWT;
 import org.eclipse.swt.events.SelectionEvent;
 import org.eclipse.swt.events.SelectionListener;
@@ -42,7 +38,7 @@ public class SvnWizardRevertPage extends SvnWizardDialogPage {
 
   private IResource[] resourcesToRevert;
   //  private String url;
-  private Object[] selectedResources;
+  private IResource[] selectedResources;
   private HashMap statusMap;
 
   private ResourceSelectionTree resourceSelectionTree;
@@ -101,8 +97,7 @@ public class SvnWizardRevertPage extends SvnWizardDialogPage {
                             } else {
                               resourceSelectionTree.addUnversioned();
                             }
-                            selectedResources = resourceSelectionTree.getSelectedResources();
-                            setPageComplete(canFinish());
+                            updateSelection();
                             if (!fromSyncView) updatePreference(includeUnversioned);
                           }
 
@@ -136,20 +131,12 @@ public class SvnWizardRevertPage extends SvnWizardDialogPage {
     if (!resourceSelectionTree.showIncludeUnversionedButton())
       includeUnversionedButton.setVisible(false);
 
-    // resourceSelectionTree.getTreeViewer().setAllChecked(true);
-    resourceSelectionTree
-        .getTreeViewer()
-        .addSelectionChangedListener(
-            new ISelectionChangedListener() {
-              public void selectionChanged(SelectionChangedEvent event) {
-                selectedResources = resourceSelectionTree.getSelectedResources();
-              }
-            });
+    resourceSelectionTree.setBulkCheckListener(this::updateSelection);
     ((CheckboxTreeViewer) resourceSelectionTree.getTreeViewer())
         .addCheckStateListener(
             new ICheckStateListener() {
               public void checkStateChanged(CheckStateChangedEvent event) {
-                selectedResources = resourceSelectionTree.getSelectedResources();
+                updateSelection();
               }
             });
     resourceSelectionTree
@@ -186,8 +173,7 @@ public class SvnWizardRevertPage extends SvnWizardDialogPage {
     //		composite_1.setLayoutData(new GridData(SWT.FILL, SWT.FILL, true, true, 2, 1));
     //		composite_1.setLayout(new GridLayout());
 
-    selectedResources = resourceSelectionTree.getSelectedResources();
-    setPageComplete(canFinish());
+    updateSelection();
 
     PlatformUI.getWorkbench().getHelpSystem().setHelp(composite, IHelpContextIds.REVERT_DIALOG);
   }
@@ -196,7 +182,15 @@ public class SvnWizardRevertPage extends SvnWizardDialogPage {
     return true;
   }
 
+  private void updateSelection() {
+    selectedResources = resourceSelectionTree.getSelectedResources();
+    setPageComplete(canFinish());
+  }
+
   public boolean performFinish() {
+    // Re-read the actual checks, even if a programmatic change raised no viewer event.
+    updateSelection();
+    if (!canFinish()) return false;
     if (!resourceRemoved) {
       resourceRemoved = resourceSelectionTree.isResourceRemoved();
     }
@@ -210,12 +204,7 @@ public class SvnWizardRevertPage extends SvnWizardDialogPage {
   public void saveSettings() {}
 
   public IResource[] getSelectedResources() {
-    if (selectedResources == null) {
-      return resourcesToRevert;
-    } else {
-      List result = Arrays.asList(selectedResources);
-      return (IResource[]) result.toArray(new IResource[result.size()]);
-    }
+    return selectedResources == null ? resourcesToRevert : selectedResources.clone();
   }
 
   public String getWindowTitle() {
