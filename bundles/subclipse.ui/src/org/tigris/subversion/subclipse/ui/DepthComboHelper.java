@@ -1,5 +1,8 @@
 package org.tigris.subversion.subclipse.ui;
 
+import org.eclipse.swt.events.SelectionAdapter;
+import org.eclipse.swt.events.SelectionEvent;
+import org.eclipse.swt.widgets.Button;
 import org.eclipse.swt.widgets.Combo;
 import org.tigris.subversion.subclipse.core.ISVNCoreConstants;
 
@@ -40,6 +43,32 @@ public class DepthComboHelper {
     combo.add(ISVNUIConstants.DEPTH_EMPTY);
     if (includeExclude) combo.add(ISVNUIConstants.DEPTH_EXCLUDE);
     if (defaultSelection != null) combo.select(combo.indexOf(defaultSelection));
+  }
+
+  /** Exclusion requires a sticky depth, but must not overwrite the user's normal choice. */
+  public static void bindOptions(
+      Combo combo, Button changeDepth, Runnable validate, Button... normalOptions) {
+    class Listener extends SelectionAdapter {
+      private boolean excluding;
+      private boolean normalSelection;
+
+      void refresh() {
+        if (!excluding) normalSelection = changeDepth.getSelection();
+        excluding = ISVNUIConstants.DEPTH_EXCLUDE.equals(combo.getText());
+        changeDepth.setSelection(excluding || normalSelection);
+        changeDepth.setEnabled(!excluding);
+        for (Button option : normalOptions) option.setVisible(!excluding);
+      }
+
+      @Override
+      public void widgetSelected(SelectionEvent event) {
+        refresh();
+        validate.run();
+      }
+    }
+    Listener listener = new Listener();
+    listener.refresh();
+    combo.addSelectionListener(listener);
   }
 
   public static int getDepth(Combo combo) {

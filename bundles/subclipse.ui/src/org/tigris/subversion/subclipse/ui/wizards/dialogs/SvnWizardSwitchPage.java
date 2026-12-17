@@ -63,7 +63,6 @@ public class SvnWizardSwitchPage extends SvnWizardDialogPage {
   private boolean showUrl;
 
   private UrlCombo urlCombo;
-  private Composite revisionGroup;
   private Text revisionText;
   private Button logButton;
   private Button headButton;
@@ -173,7 +172,7 @@ public class SvnWizardSwitchPage extends SvnWizardDialogPage {
             }
           });
 
-      revisionGroup = new Composite(composite, SWT.NULL);
+      Composite revisionGroup = new Composite(composite, SWT.NULL);
       GridLayout revisionLayout = new GridLayout();
       revisionLayout.numColumns = 3;
       revisionLayout.marginWidth = 0;
@@ -294,31 +293,6 @@ public class SvnWizardSwitchPage extends SvnWizardDialogPage {
     depthCombo = new Combo(parameterGroup, SWT.READ_ONLY);
     DepthComboHelper.addDepths(depthCombo, true, true, ISVNUIConstants.DEPTH_UNKNOWN);
 
-    depthCombo.addSelectionListener(
-        new SelectionAdapter() {
-          public void widgetSelected(SelectionEvent evt) {
-            if (depthCombo.getText().equals(ISVNUIConstants.DEPTH_EXCLUDE)) {
-              setDepthButton.setSelection(true);
-              setDepthButton.setEnabled(false);
-              ignoreExternalsButton.setVisible(false);
-              forceButton.setVisible(false);
-              ignoreAncestryButton.setVisible(false);
-              if (revisionGroup != null) {
-                revisionGroup.setVisible(false);
-              }
-            } else {
-              setDepthButton.setEnabled(true);
-              ignoreExternalsButton.setVisible(true);
-              forceButton.setVisible(true);
-              ignoreAncestryButton.setVisible(true);
-              if (revisionGroup != null) {
-                revisionGroup.setVisible(true);
-              }
-            }
-            setPageComplete(canFinish());
-          }
-        });
-
     setDepthButton = new Button(parameterGroup, SWT.CHECK);
     setDepthButton.setText(Policy.bind("SvnDialog.setDepth")); // $NON-NLS-1$
     data = new GridData();
@@ -344,6 +318,15 @@ public class SvnWizardSwitchPage extends SvnWizardDialogPage {
     data.horizontalSpan = 2;
     ignoreAncestryButton.setLayoutData(data);
     ignoreAncestryButton.setSelection(false);
+
+    // Keep the revision field accessible: validation and Finish still read it.
+    DepthComboHelper.bindOptions(
+        depthCombo,
+        setDepthButton,
+        () -> setPageComplete(canFinish()),
+        ignoreExternalsButton,
+        forceButton,
+        ignoreAncestryButton);
 
     Group conflictGroup = new Group(composite, SWT.NONE);
     conflictGroup.setText(Policy.bind("SvnWizardUpdatePage.0")); // $NON-NLS-1$
