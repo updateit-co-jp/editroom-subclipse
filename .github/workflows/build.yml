@@ -6,6 +6,7 @@ on:
 
   push:
     branches: [ master ]
+    tags: [ 'v*.*.*' ]
 
   release:
     types: [ published ]
@@ -15,14 +16,40 @@ permissions:
 
 jobs:
   build:
+    if: github.event_name != 'push' || !github.event.deleted
     runs-on: ubuntu-latest
     outputs:
       site-id: ${{ steps.archive.outputs.artifact-id }}
+      prerelease: ${{ steps.release-tag.outputs.prerelease }}
 
     steps:
     - uses: actions/checkout@v5
       with:
         persist-credentials: false
+        fetch-depth: ${{ github.event_name == 'push' && github.ref_type == 'tag' && '0' || '1' }}
+
+    - name: Validate release tag
+      id: release-tag
+      if: github.event_name == 'push' && github.ref_type == 'tag'
+      env:
+        RELEASE_TAG: ${{ github.ref_name }}
+        DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+      run: |
+        version='v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)'
+        if [[ "$RELEASE_TAG" =~ ^$version$ ]]; then
+          prerelease=false
+        elif [[ "$RELEASE_TAG" =~ ^$version-[0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*$ ]]; then
+          prerelease=true
+        else
+          echo '::error::Expected a release tag such as v1.2.3, v1.2.3-dev1, or v1.2.3-RC1'
+          exit 1
+        fi
+
+        if ! git merge-base --is-ancestor HEAD "refs/remotes/origin/$DEFAULT_BRANCH"; then
+          echo '::error::The tagged commit must be in the default branch history'
+          exit 1
+        fi
+        echo "prerelease=$prerelease" >> "$GITHUB_OUTPUT"
 
     - name: Set up JDK 21
       uses: actions/setup-java@v5
@@ -56,11 +83,13 @@ jobs:
         if-no-files-found: error
 
   attach-release:
-    if: github.event_name == 'release' && github.event.action == 'published'
+    if: github.event_name == 'release' || needs.build.outputs.prerelease != ''
     needs: build
     runs-on: ubuntu-latest
     permissions:
       contents: write
+    concurrency:
+      group: release-${{ github.event.release.tag_name || github.ref_name }}
 
     steps:
     - name: Download this build's update site
@@ -72,10 +101,11 @@ jobs:
         merge-multiple: true
         path: site
 
-    - name: Attach Zipped Site to Release
+    - name: Publish Release with Zipped Site
       env:
         GH_TOKEN: ${{ github.token }}
-        RELEASE_TAG: ${{ github.event.release.tag_name }}
+        RELEASE_TAG: ${{ github.event.release.tag_name || github.ref_name }}
+        PRERELEASE: ${{ needs.build.outputs.prerelease }}
       run: |
         shopt -s nullglob
         files=(site/*.zip)
@@ -85,4 +115,19 @@ jobs:
         fi
         asset="subclipse-${RELEASE_TAG//[^a-zA-Z0-9._-]/-}.zip"
         mv -- "${files[0]}" "$asset"
-        gh release upload --repo "$GITHUB_REPOSITORY" -- "$RELEASE_TAG" "$asset"
+        if [[ "$GITHUB_EVENT_NAME" == release ]]; then
+          gh release upload --repo "$GITHUB_REPOSITORY" -- "$RELEASE_TAG" "$asset"
+        elif release=$(gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json isDraft,isPrerelease,assets); then
+          if jq -e '.isDraft' <<< "$release" > /dev/null; then
+            gh release upload --repo "$GITHUB_REPOSITORY" --clobber -- "$RELEASE_TAG" "$asset"
+            gh release edit "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --draft=false --prerelease="$PRERELEASE"
+          elif ! jq -e --arg name "$asset" --argjson prerelease "$PRERELEASE" \
+              '.isPrerelease == $prerelease and any(.assets[]; .name == $name and .size > 0)' \
+              <<< "$release" > /dev/null; then
+            echo '::error::The published release does not have the expected type and update site ZIP'
+            exit 1
+          fi
+        else
+          gh release create "$RELEASE_TAG" "$asset" --repo "$GITHUB_REPOSITORY" \
+            --verify-tag --generate-notes --prerelease="$PRERELEASE"
+        fi
