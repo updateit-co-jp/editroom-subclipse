@@ -75,6 +75,7 @@ public class RevertSynchronizeOperation extends SVNSynchronizeOperation {
                         .getPluginPreferences()
                         .getBoolean(ISVNCoreConstants.PREF_IGNORE_HIDDEN_CHANGES));
                 SvnWizard wizard = new SvnWizard(revertPage);
+                wizard.setNeedsProgressMonitor(true);
                 SvnWizardDialog dialog = new SvnWizardDialog(getShell(), wizard);
                 revert = (dialog.open() == SvnWizardDialog.OK);
                 if (revert) resourcesToRevert = revertPage.getSelectedResources();
@@ -100,6 +101,7 @@ public class RevertSynchronizeOperation extends SVNSynchronizeOperation {
       } else {
         revertOperation = new RevertOperation(getPart(), resourcesToRevert);
       }
+      revertOperation.setApproval(revertPage.takeApproval());
       revertOperation.run();
     }
   }

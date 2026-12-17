@@ -3,6 +3,8 @@ package org.tigris.subversion.subclipse.ui.wizards.dialogs;
 import java.util.HashMap;
 import org.eclipse.core.resources.IFile;
 import org.eclipse.core.resources.IResource;
+import org.eclipse.core.runtime.CoreException;
+import org.eclipse.core.runtime.OperationCanceledException;
 import org.eclipse.jface.action.ControlContribution;
 import org.eclipse.jface.action.ToolBarManager;
 import org.eclipse.jface.preference.IPreferenceStore;
@@ -22,6 +24,7 @@ import org.eclipse.swt.widgets.Composite;
 import org.eclipse.swt.widgets.Control;
 import org.eclipse.ui.PlatformUI;
 import org.tigris.subversion.subclipse.core.ISVNLocalResource;
+import org.tigris.subversion.subclipse.core.commands.RevertApproval;
 import org.tigris.subversion.subclipse.core.resources.SVNWorkspaceRoot;
 import org.tigris.subversion.subclipse.ui.IHelpContextIds;
 import org.tigris.subversion.subclipse.ui.ISVNUIConstants;
@@ -43,6 +46,7 @@ public class SvnWizardRevertPage extends SvnWizardDialogPage {
 
   private ResourceSelectionTree resourceSelectionTree;
   private boolean resourceRemoved;
+  private RevertApproval approval;
 
   private Button includeUnversionedButton;
   private boolean includeUnversioned;
@@ -194,7 +198,41 @@ public class SvnWizardRevertPage extends SvnWizardDialogPage {
     if (!resourceRemoved) {
       resourceRemoved = resourceSelectionTree.isResourceRemoved();
     }
-    return true;
+    // Capture only checked items. Reading the contents of unselected directories at
+    // dialog creation would delay the prompt and defeat the include-unversioned option.
+    IResource[] checked = resourceSelectionTree.getSelectedResources();
+    if (checked.length == 0) return false;
+    RevertApproval snapshot = new RevertApproval();
+    setErrorMessage(null);
+    try {
+      getContainer()
+          .run(
+              true,
+              true,
+              monitor -> {
+                try {
+                  snapshot.capture(resourcesToRevert, checked, monitor);
+                } catch (OperationCanceledException e) {
+                  throw new InterruptedException();
+                } catch (CoreException e) {
+                  throw new java.lang.reflect.InvocationTargetException(e);
+                }
+              });
+      selectedResources = checked;
+      approval = snapshot;
+      return true;
+    } catch (InterruptedException e) {
+      return false;
+    } catch (java.lang.reflect.InvocationTargetException e) {
+      setErrorMessage(e.getCause().getMessage());
+      return false;
+    }
+  }
+
+  public RevertApproval takeApproval() {
+    RevertApproval snapshot = approval;
+    approval = null;
+    return snapshot;
   }
 
   public void setMessage() {
