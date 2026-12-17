@@ -11,7 +11,6 @@ package org.tigris.subversion.subclipse.ui.properties;
 
 import org.eclipse.core.resources.IContainer;
 import org.eclipse.core.resources.IResource;
-import org.eclipse.core.resources.ResourcesPlugin;
 import org.eclipse.core.runtime.IStatus;
 import org.eclipse.core.runtime.Status;
 import org.eclipse.jface.dialogs.Dialog;
@@ -36,6 +35,7 @@ import org.tigris.subversion.subclipse.core.resources.SVNWorkspaceRoot;
 import org.tigris.subversion.subclipse.ui.IHelpContextIds;
 import org.tigris.subversion.subclipse.ui.Policy;
 import org.tigris.subversion.subclipse.ui.SVNUIPlugin;
+import org.tigris.subversion.subclipse.ui.util.MovedPathLabel;
 import org.tigris.subversion.svnclientadapter.ISVNClientAdapter;
 import org.tigris.subversion.svnclientadapter.ISVNInfo;
 import org.tigris.subversion.svnclientadapter.ISVNProperty;
@@ -350,11 +350,7 @@ public class SVNPropertyPage extends PropertyPage {
     propertiesValue.setText(status.getPropStatus().toString());
 
     if (status.getMovedFromAbspath() != null) {
-      copiedFromValue.setText(
-          status
-              .getMovedFromAbspath()
-              .substring(
-                  ResourcesPlugin.getWorkspace().getRoot().getLocation().toString().length()));
+      copiedFromValue.setText(MovedPathLabel.forDisplay(status.getMovedFromAbspath()));
     } else {
       if (urlCopiedFrom != null) {
         copiedFromValue.setText(urlCopiedFrom.toString());

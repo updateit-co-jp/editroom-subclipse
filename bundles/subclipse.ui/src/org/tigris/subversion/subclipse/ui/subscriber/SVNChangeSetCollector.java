@@ -70,7 +70,9 @@ public class SVNChangeSetCollector extends SyncInfoSetChangeSetCollector {
       String formattedDate;
       if (date == null) formattedDate = "n/a";
       else formattedDate = DateFormat.getInstance().format(date);
-      setName(revision + "  [" + author + "]  (" + formattedDate + ")  " + comment);
+      // Only the view label is single-line. Mylyn also uses this comment to find task URLs.
+      String label = comment == null ? "" : flattenComment(comment);
+      setName(revision + "  [" + author + "]  (" + formattedDate + ")  " + label);
     }
 
     /*
@@ -173,13 +175,9 @@ public class SVNChangeSetCollector extends SyncInfoSetChangeSetCollector {
           SVNUrl url = svnRemoteResource.getRepository().getRepositoryRoot();
           SVNRevision rev = svnRemoteResource.getLastChangedRevision();
           ISVNLogMessage[] logMessages = client.getLogMessages(url, rev, rev, false);
-          if (logMessages.length != 0) {
+          if (logMessages != null && logMessages.length > 0 && logMessages[0] != null) {
             String logComment = logMessages[0].getMessage();
-            if (logComment.trim().length() != 0) {
-              fetchedComment = flattenComment(logComment);
-            } else {
-              fetchedComment = "";
-            }
+            fetchedComment = logComment == null || logComment.trim().isEmpty() ? "" : logComment;
           }
         } catch (SVNException e1) {
           if (!e1.operationInterrupted()) {

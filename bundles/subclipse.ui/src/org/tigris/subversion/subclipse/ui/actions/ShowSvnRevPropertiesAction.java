@@ -30,8 +30,10 @@ public class ShowSvnRevPropertiesAction extends WorkbenchWindowAction {
         final ISVNLocalResource svnResource = SVNWorkspaceRoot.getSVNResourceFor(resource);
         try {
           SvnRevPropertiesView view = (SvnRevPropertiesView) showView(SvnRevPropertiesView.VIEW_ID);
-          if (view != null) view.showSvnProperties(svnResource);
-          view.refresh();
+          if (view != null) {
+            view.showSvnProperties(svnResource);
+            view.refresh();
+          }
         } catch (SVNException e) {
           throw new InvocationTargetException(e);
         }

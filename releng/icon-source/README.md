@@ -15,4 +15,6 @@ python3 releng/icon-source/generate.py --resvg /path/to/resvg
 python3 releng/icon-source/generate.py --resvg /path/to/resvg --check
 ```
 
+Keep the attribution and license texts alongside the PNG files. The command also copies these notices to each bundle's `about_files/lucide/` directory so Eclipse can open the links from Installation Details without a network connection. The `--check` option verifies that these copies are byte-identical.
+
 Regular Maven/Tycho packaging uses the checked-in PNG files and needs no renderer or extra network request. Graph and Merge carry their own small copies because the p2 bundles can be delivered separately. The darker stroke and light surround preserve contrast without asking Eclipse to tint bundled images.

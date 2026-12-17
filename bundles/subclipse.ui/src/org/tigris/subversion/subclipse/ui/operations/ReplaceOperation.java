@@ -9,23 +9,33 @@
  */
 package org.tigris.subversion.subclipse.ui.operations;
 
+import java.io.IOException;
+import org.eclipse.core.resources.IFile;
 import org.eclipse.core.resources.IResource;
 import org.eclipse.core.runtime.CoreException;
 import org.eclipse.core.runtime.IProgressMonitor;
+import org.eclipse.team.core.TeamException;
 import org.eclipse.ui.IWorkbenchPart;
 import org.tigris.subversion.subclipse.core.ISVNLocalResource;
+import org.tigris.subversion.subclipse.core.ISVNRepositoryLocation;
 import org.tigris.subversion.subclipse.core.SVNException;
 import org.tigris.subversion.subclipse.core.SVNTeamProvider;
+import org.tigris.subversion.subclipse.core.resources.LocalResourceStatus;
 import org.tigris.subversion.subclipse.core.resources.SVNWorkspaceRoot;
 import org.tigris.subversion.subclipse.ui.ISVNUIConstants;
 import org.tigris.subversion.subclipse.ui.Policy;
 import org.tigris.subversion.subclipse.ui.SVNUIPlugin;
+import org.tigris.subversion.svnclientadapter.ISVNClientAdapter;
+import org.tigris.subversion.svnclientadapter.SVNClientException;
 import org.tigris.subversion.svnclientadapter.SVNRevision;
+import org.tigris.subversion.svnclientadapter.SVNStatusKind;
+import org.tigris.subversion.svnclientadapter.SVNUrl;
 
 /** @author Panagiotis K */
 public class ReplaceOperation extends UpdateOperation {
 
   private final SVNRevision revision;
+  private final ReplaceApproval approval;
   private IResource[] resourcesToUpdate;
 
   /**
@@ -33,8 +43,14 @@ public class ReplaceOperation extends UpdateOperation {
    * @param resources
    */
   public ReplaceOperation(IWorkbenchPart part, IResource[] resources, SVNRevision revision) {
+    this(part, resources, revision, null);
+  }
+
+  public ReplaceOperation(
+      IWorkbenchPart part, IResource[] resources, SVNRevision revision, ReplaceApproval approval) {
     super(part, resources, revision);
     this.revision = revision;
+    this.approval = approval != null ? approval : new ReplaceApproval(resources);
   }
 
   /**
@@ -42,8 +58,7 @@ public class ReplaceOperation extends UpdateOperation {
    * @param resource
    */
   public ReplaceOperation(IWorkbenchPart part, IResource resource, SVNRevision revision) {
-    super(part, resource, revision);
-    this.revision = revision;
+    this(part, new IResource[] {resource}, revision);
   }
 
   /* (non-Javadoc)
@@ -65,41 +80,117 @@ public class ReplaceOperation extends UpdateOperation {
    */
   protected void execute(SVNTeamProvider provider, IResource[] resources, IProgressMonitor monitor)
       throws SVNException, InterruptedException {
-    monitor.beginTask(null, 100);
+    monitor.beginTask(null, resources.length);
     try {
       boolean removeUnAdded =
           SVNUIPlugin.getPlugin()
               .getPreferenceStore()
               .getBoolean(ISVNUIConstants.PREF_REMOVE_UNADDED_RESOURCES_ON_REPLACE);
-      // first we revert to base (otherwise it will do a merge instead of
-      // replace resources)
-      for (int i = 0; i < resources.length; i++) {
-        IResource resource = resources[i];
-
-        ISVNLocalResource localResource = SVNWorkspaceRoot.getSVNResourceFor(resource);
-        if (!localResource.isManaged() && removeUnAdded) {
-          try {
-            resource.delete(true, monitor);
-          } catch (CoreException ex) {
-            throw SVNException.wrapException(ex);
+      boolean update = !SVNRevision.BASE.equals(revision);
+      boolean checked = false;
+      for (IResource resource : resources) {
+        checkCanceled(monitor);
+        long stamp = resource.getModificationStamp();
+        if (!approval.matches(resource))
+          throw new SVNException(Policy.bind("ReplaceOperation.changed"));
+        ISVNLocalResource local = SVNWorkspaceRoot.getSVNResourceFor(resource);
+        boolean delete = removeUnAdded && !local.isManaged();
+        boolean revert = !delete && local.isDirty();
+        // Revert to BASE first to avoid merging incoming changes into the local edit.
+        checkCanceled(monitor);
+        try (ReplaceRecovery backup =
+            update && revert && resource instanceof IFile
+                ? ReplaceRecovery.capture(resource, local.getRepository(), monitor)
+                : null) {
+          checkCanceled(monitor);
+          // Save the original bytes before the potentially slow remote check.
+          if (update && !checked && (delete || revert)) {
+            // The repository root may be unreadable and the selected child may have been deleted.
+            ISVNLocalResource project =
+                SVNWorkspaceRoot.getSVNResourceFor(provider.getProject());
+            if (!verifyRevision(
+                project.getRepository(), project.getUrl(), revision, monitor)) {
+              throw new SVNException(Policy.bind("ReplaceOperation.unavailable"));
+            }
+            checked = true;
           }
-        } else if (localResource.isDirty()) {
-          localResource.revert();
-        }
-        if (!this.revision.equals(SVNRevision.BASE)) {
-          IResource[] updateResources = {resource};
-          super.execute(provider, updateResources, monitor);
+          if ((delete || revert) && !approval.matchesContent(resource, backup, monitor))
+            throw new SVNException(Policy.bind("ReplaceOperation.changed"));
+          if (backup != null) backup.verifySaved(monitor);
+          if ((delete || revert)
+              && resource instanceof IFile
+              && (resource.getModificationStamp() != stamp
+                  || !resource.isSynchronized(IResource.DEPTH_ZERO))) {
+            throw new SVNException(Policy.bind("ReplaceOperation.changed"));
+          }
+          if (delete) {
+            // isManaged() reads the decoration cache. Recheck the working copy in case
+            // an add or ignore rule was applied without modifying the file itself.
+            if (!resource.isAccessible()
+                || resource.isLinked(IResource.CHECK_ANCESTORS)
+                || resource.getLocation() == null) {
+              throw new SVNException(Policy.bind("ReplaceOperation.changed"));
+            }
+            LocalResourceStatus current = SVNWorkspaceRoot.peekResourceStatusFor(resource);
+            checkCanceled(monitor);
+            if (current == null
+                || !SVNStatusKind.UNVERSIONED.equals(current.getTextStatus())
+                || resource.getModificationStamp() != stamp) {
+              throw new SVNException(Policy.bind("ReplaceOperation.changed"));
+            }
+            if (!approval.matchesDeletion(resource, monitor))
+              throw new SVNException(Policy.bind("ReplaceOperation.changed"));
+            checkCanceled(monitor);
+            resource.delete(false, monitor);
+          } else if (revert) {
+            local.revert();
+            if (backup != null) backup.rememberRevertedContent();
+          }
+          if (update) {
+            long revertedAt = resource.getModificationStamp();
+            try {
+              checkCanceled(monitor);
+              runUpdate(provider, new IResource[] {resource}, Policy.subMonitorFor(monitor, 1));
+            } catch (TeamException | InterruptedException | RuntimeException e) {
+              if (backup != null) backup.restoreIfSafe(revertedAt, e);
+              throw e;
+            }
+          } else {
+            monitor.worked(1);
+          }
         }
       }
     } catch (SVNException e) {
-      if (e.operationInterrupted()) {
-        showCancelledMessage();
-      } else {
-        collectStatus(e.getStatus());
-      }
+      if (e.operationInterrupted()) throw new InterruptedException();
+      throw e;
+    } catch (CoreException | IOException e) {
+      throw SVNException.wrapException(e);
     } finally {
       monitor.done();
     }
+  }
+
+  static boolean verifyRevision(
+      ISVNRepositoryLocation repository, SVNUrl project, SVNRevision revision, IProgressMonitor monitor)
+      throws SVNException, InterruptedException {
+    checkCanceled(monitor);
+    if (repository == null || project == null) return false;
+    boolean available;
+    ISVNClientAdapter client = repository.getSVNClient();
+    try {
+      checkCanceled(monitor);
+      available = client.getInfo(project, revision, revision) != null;
+    } catch (SVNClientException e) {
+      throw SVNException.wrapException(e);
+    } finally {
+      repository.returnSVNClient(client);
+    }
+    checkCanceled(monitor);
+    return available;
+  }
+
+  private static void checkCanceled(IProgressMonitor monitor) throws InterruptedException {
+    if (monitor.isCanceled()) throw new InterruptedException();
   }
 
   public void setResourcesToUpdate(IResource[] resourcesToUpdate) {

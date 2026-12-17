@@ -29,9 +29,9 @@ class LinuxStageTest(unittest.TestCase):
         vendor.mkdir()
         (vendor / "adapter-javahl-1.9.4.jar").write_bytes(b"adapter")
         (self.root / "api").write_bytes(b"api")
-        (self.root / "notes").write_text("1.15.0 " + "a" * 64)
+        (self.root / "notes").write_text("1.15.0 " + "a" * 128)
         header = bytes.fromhex("7f454c4602010100000000000000000003003e00")
-        self.client = self.root / "libsvn_client-1.so.1"
+        self.client = self.root / "libsvn_client-1.so.0"
         self.client.write_bytes(header)
         (self.root / "jni").write_bytes(header)
         (tools / "smoke-linux.sh").write_text("""set -eu
@@ -43,7 +43,7 @@ if [[ -f change ]]; then printf x >> "$3"; fi
         patch.write_text("""#!/usr/bin/env bash
 case $1 in
     --print-soname) basename "$2" ;;
-    --print-needed) echo libsvn_client-1.so.1 ;;
+    --print-needed) echo libsvn_client-1.so.0 ;;
     --force-rpath) printf x >> "$4" ;;
     --print-rpath) echo '$ORIGIN' ;;
     *) exit 2 ;;
@@ -71,11 +71,11 @@ esac
         self.assert_rejected()
 
     def test_incompatible_optional_module(self):
-        (self.root / "libsvn_extra-1.so.1").write_bytes(b"not an ELF")
+        (self.root / "libsvn_extra-1.so.0").write_bytes(b"not an ELF")
         self.assert_rejected()
 
     def test_missing_dependency(self):
-        self.client.rename(self.root / "libsvn_wc-1.so.1")
+        self.client.rename(self.root / "libsvn_wc-1.so.0")
         self.assert_rejected()
 
     def test_smoke_failure(self):

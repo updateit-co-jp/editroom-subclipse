@@ -56,16 +56,16 @@ public class SynchronizeWizard extends Wizard {
     if (importWizard != null) {
       return importWizard.performFinish();
     } else {
+      if (!selectionPage.validateSelection()) return false;
       IResource[] resources = selectionPage.getRootResources();
-      if (resources != null && resources.length > 0) {
-        SubscriberParticipant participant =
-            new SVNSynchronizeParticipant(selectionPage.getSynchronizeScope());
-        TeamUI.getSynchronizeManager()
-            .addSynchronizeParticipants(new ISynchronizeParticipant[] {participant});
-        // We don't know in which site to show progress because a participant could actually be
-        // shown in multiple sites.
-        participant.run(null /* no site */);
-      }
+      if (resources.length == 0) return false;
+      SubscriberParticipant participant =
+          new SVNSynchronizeParticipant(selectionPage.getSynchronizeScope());
+      TeamUI.getSynchronizeManager()
+          .addSynchronizeParticipants(new ISynchronizeParticipant[] {participant});
+      // We don't know in which site to show progress because a participant could actually be
+      // shown in multiple sites.
+      participant.run(null /* no site */);
       return true;
     }
   }

@@ -1,0 +1,2 @@
+# Retain the original bytes, including the trailing space in the 2009 note.
+about_files/cpl-v10.html -text whitespace=-blank-at-eol

@@ -24,6 +24,8 @@ import org.eclipse.core.resources.IResourceDeltaVisitor;
 import org.eclipse.core.resources.IResourceVisitor;
 import org.eclipse.core.resources.ResourcesPlugin;
 import org.eclipse.core.runtime.CoreException;
+import org.eclipse.core.runtime.IPath;
+import org.eclipse.core.runtime.IStatus;
 import org.eclipse.core.runtime.Preferences;
 import org.eclipse.core.runtime.Preferences.PropertyChangeEvent;
 import org.eclipse.core.runtime.QualifiedName;
@@ -231,7 +233,7 @@ public class StatusCacheManager
    */
   private LocalResourceStatus basicGetStatus(IResource resource, StatusUpdateStrategy strategy)
       throws SVNException {
-    if (!resource.exists()) return LocalResourceStatus.NONE;
+    if (!resource.exists() || !hasAccessibleProject(resource)) return LocalResourceStatus.NONE;
 
     LocalResourceStatus status = null;
 
@@ -245,14 +247,17 @@ public class StatusCacheManager
     //        } else {
     // we don't know if resource is managed or not, we must update its status
     strategy.setStatusCache(statusCache);
-    setStatuses(resource, strategy.statusesToUpdate(resource));
+    ISVNStatus[] statuses = queryStatuses(resource, strategy);
+    if (!hasAccessibleProject(resource)) return LocalResourceStatus.NONE;
+    setStatuses(resource, statuses);
     status = statusCache.getStatus(resource);
     //        }
 
-    if (status == null && resource != null && resource.getLocation() != null) {
+    IPath location = status == null ? resource.getLocation() : null;
+    if (location != null) {
       status =
           new LocalResourceStatus(
-              new SVNStatusUnversioned(resource.getLocation().toFile(), false),
+              new SVNStatusUnversioned(location.toFile(), false),
               null,
               checkForReadOnly);
     }
@@ -275,6 +280,26 @@ public class StatusCacheManager
     }
   }
 
+  static ISVNStatus[] queryStatuses(IResource resource, StatusUpdateStrategy strategy)
+      throws SVNException {
+    try {
+      return strategy.statusesToUpdate(resource);
+    } catch (SVNException failure) {
+      // A project can disappear while the adapter is querying it. Keep cancellation and
+      // failures for live projects, including requests for deleted children.
+      if (failure.operationInterrupted()
+          || failure.getStatus().matches(IStatus.CANCEL)
+          || hasAccessibleProject(resource)) throw failure;
+      return null;
+    }
+  }
+
+  // A deleted child can still have a status in a live working copy. Only test its project.
+  static boolean hasAccessibleProject(IResource resource) {
+    IProject project = resource.getProject();
+    return project == null || project.isAccessible();
+  }
+
   /**
    * Refresh the status of the given resource to the give depth. The depth can be deeper in case of
    * phantom resources. These have to be traversed to infinite always ...
@@ -286,7 +311,7 @@ public class StatusCacheManager
    */
   public IResource[] refreshStatus(final IResource resource, final boolean recursive)
       throws SVNException {
-    if (SVNWorkspaceRoot.isLinkedResource(resource)) {
+    if (!hasAccessibleProject(resource) || SVNWorkspaceRoot.isLinkedResource(resource)) {
       return new IResource[0];
     }
 
@@ -296,9 +321,11 @@ public class StatusCacheManager
         (depth == IResource.DEPTH_INFINITE)
             ? (StatusUpdateStrategy) new RecursiveStatusUpdateStrategy(statusCache)
             : (StatusUpdateStrategy) new NonRecursiveStatusUpdateStrategy(statusCache);
+    ISVNStatus[] statuses = queryStatuses(resource, strategy);
     try {
-      List<IResource> refreshedResources =
-          updateCache(resource, strategy.statusesToUpdate(resource));
+      // Do not invalidate cached entries unless we could actually query this working copy.
+      if (statuses == null || !hasAccessibleProject(resource)) return new IResource[0];
+      List<IResource> refreshedResources = updateCache(resource, statuses);
       Set<IResource> resourcesToRefresh =
           resourcesToRefresh(
               resource, depth, IContainer.INCLUDE_PHANTOMS, refreshedResources.size());
