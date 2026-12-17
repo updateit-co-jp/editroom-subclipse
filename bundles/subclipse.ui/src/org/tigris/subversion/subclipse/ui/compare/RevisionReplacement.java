@@ -24,10 +24,12 @@ import org.tigris.subversion.subclipse.core.SVNException;
 import org.tigris.subversion.subclipse.ui.Policy;
 
 /** Fetch a revision without holding a workspace rule or exposing a partial read to the file. */
-final class RevisionReplacement {
+public final class RevisionReplacement {
   private RevisionReplacement() {}
 
-  static void apply(IFile file, long stamp, ISVNRemoteResource revision, IProgressMonitor monitor)
+  /** Load the chosen contents off the UI thread and write only to the original file version. */
+  public static void apply(
+      IFile file, long stamp, ISVNRemoteResource revision, IProgressMonitor monitor)
       throws CoreException {
     SubMonitor progress = SubMonitor.convert(monitor, 100);
     if (revision == null) throw missingContents();
