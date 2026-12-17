@@ -9,6 +9,7 @@
  */
 package org.tigris.subversion.subclipse.ui.operations;
 
+import java.io.IOException;
 import org.eclipse.core.resources.IFile;
 import org.eclipse.core.resources.IResource;
 import org.eclipse.core.runtime.CoreException;
@@ -97,32 +98,40 @@ public class ReplaceOperation extends UpdateOperation {
 
         // Revert to BASE first to avoid merging incoming changes into the local edit.
         checkCanceled(monitor);
-        if ((delete || revert)
-            && resource instanceof IFile
-            && (resource.getModificationStamp() != stamp
-                || !resource.isSynchronized(IResource.DEPTH_ZERO))) {
-          throw new SVNException(Policy.bind("ReplaceOperation.changed"));
-        }
-        if (delete) {
-          try {
-            resource.delete(true, monitor);
-          } catch (CoreException ex) {
-            throw SVNException.wrapException(ex);
-          }
-        } else if (revert) {
-          local.revert();
-        }
-        if (update) {
+        try (ReplaceRecovery backup =
+            update && revert && resource instanceof IFile
+                ? ReplaceRecovery.capture(resource, local.getRepository(), monitor)
+                : null) {
           checkCanceled(monitor);
-          runUpdate(provider, new IResource[] {resource}, Policy.subMonitorFor(monitor, 1));
-        } else {
-          monitor.worked(1);
+          if ((delete || revert)
+              && resource instanceof IFile
+              && (resource.getModificationStamp() != stamp
+                  || !resource.isSynchronized(IResource.DEPTH_ZERO))) {
+            throw new SVNException(Policy.bind("ReplaceOperation.changed"));
+          }
+          if (delete) {
+            resource.delete(true, monitor);
+          } else if (revert) {
+            local.revert();
+          }
+          if (update) {
+            long revertedAt = resource.getModificationStamp();
+            try {
+              checkCanceled(monitor);
+              runUpdate(provider, new IResource[] {resource}, Policy.subMonitorFor(monitor, 1));
+            } catch (TeamException | InterruptedException | RuntimeException e) {
+              if (backup != null) backup.restoreIfSafe(revertedAt, e);
+              throw e;
+            }
+          } else {
+            monitor.worked(1);
+          }
         }
       }
     } catch (SVNException e) {
       if (e.operationInterrupted()) throw new InterruptedException();
       throw e;
-    } catch (TeamException e) {
+    } catch (CoreException | IOException e) {
       throw SVNException.wrapException(e);
     } finally {
       monitor.done();
