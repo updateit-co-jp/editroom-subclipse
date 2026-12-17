@@ -12,8 +12,15 @@ package org.tigris.subversion.subclipse.ui.actions;
 import java.io.ByteArrayInputStream;
 import java.lang.reflect.InvocationTargetException;
 import org.eclipse.core.resources.IFile;
+import org.eclipse.core.resources.IResource;
+import org.eclipse.core.resources.IResourceChangeEvent;
+import org.eclipse.core.resources.IResourceRuleFactory;
+import org.eclipse.core.resources.IWorkspace;
+import org.eclipse.core.resources.IWorkspaceRunnable;
 import org.eclipse.core.resources.ResourcesPlugin;
 import org.eclipse.core.runtime.CoreException;
+import org.eclipse.core.runtime.Status;
+import org.eclipse.core.runtime.jobs.MultiRule;
 import org.eclipse.jface.action.IAction;
 import org.eclipse.team.core.TeamException;
 import org.eclipse.ui.dialogs.SaveAsDialog;
@@ -31,14 +38,39 @@ public class SVNPropertySaveAction extends SVNPropertyAction {
 
     SaveAsDialog dialog = new SaveAsDialog(getShell());
 
-    if (dialog.open() != SaveAsDialog.OK) return;
-
-    IFile file = ResourcesPlugin.getWorkspace().getRoot().getFile(dialog.getResult());
+    IWorkspace workspace = ResourcesPlugin.getWorkspace();
+    PropertySaveChanges changes = new PropertySaveChanges();
+    workspace.addResourceChangeListener(changes, IResourceChangeEvent.POST_CHANGE);
     try {
-      ByteArrayInputStream is = new ByteArrayInputStream(svnProperty.getData());
-      file.create(is, true, null);
+      if (dialog.open() != SaveAsDialog.OK) return;
+
+      IFile file = workspace.getRoot().getFile(dialog.getResult());
+      byte[] value = svnProperty.getData();
+      // SaveAsDialog does not say whether it confirmed an overwrite. A concurrent Eclipse
+      // write can make a new file look like an approved, already synchronized destination.
+      IWorkspaceRunnable save =
+          monitor -> {
+            if (changes.mayHaveChanged(file.getFullPath())) {
+              throw new CoreException(
+                  Status.error(Policy.bind("SVNPropertySaveAction.targetChanged"))); // $NON-NLS-1$
+            }
+            ByteArrayInputStream input = new ByteArrayInputStream(value);
+            if (file.exists()) {
+              file.setContents(input, IResource.KEEP_HISTORY, monitor);
+            } else {
+              file.create(input, IResource.NONE, monitor);
+            }
+          };
+      IResourceRuleFactory rules = workspace.getRuleFactory();
+      workspace.run(
+          save,
+          MultiRule.combine(rules.createRule(file), rules.modifyRule(file)),
+          IWorkspace.AVOID_UPDATE,
+          null);
     } catch (CoreException e) {
       throw new InvocationTargetException(e);
+    } finally {
+      workspace.removeResourceChangeListener(changes);
     }
   }
 
