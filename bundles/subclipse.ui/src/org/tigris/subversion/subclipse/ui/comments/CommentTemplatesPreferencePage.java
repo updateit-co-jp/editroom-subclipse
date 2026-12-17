@@ -25,10 +25,6 @@ import org.eclipse.jface.window.Window;
 import org.eclipse.swt.SWT;
 import org.eclipse.swt.events.FocusAdapter;
 import org.eclipse.swt.events.FocusEvent;
-import org.eclipse.swt.events.ModifyEvent;
-import org.eclipse.swt.events.ModifyListener;
-import org.eclipse.swt.events.VerifyEvent;
-import org.eclipse.swt.events.VerifyListener;
 import org.eclipse.swt.layout.GridData;
 import org.eclipse.swt.layout.GridLayout;
 import org.eclipse.swt.widgets.Button;
@@ -113,33 +109,17 @@ public class CommentTemplatesPreferencePage extends PreferencePage
           }
         });
     commentsText.addVerifyListener(
-        new VerifyListener() {
-          public void verifyText(VerifyEvent e) {
-            String text = e.text;
-            for (int i = 0; i < text.length(); i++) {
-              if ("0123456789".indexOf(text.substring(i, i + 1)) == -1) { // $NON-NLS-1$
-                e.doit = false;
-                break;
-              }
+        event -> {
+          for (int i = 0; i < event.text.length(); i++) {
+            char c = event.text.charAt(i);
+            if (c < '0' || c > '9') {
+              event.doit = false;
+              return;
             }
           }
         });
-    commentsText.addModifyListener(
-        new ModifyListener() {
-          public void modifyText(ModifyEvent e) {
-            if (getCommentsToSave() > MAX_COMMENTS_TO_SAVE) {
-              setValid(false);
-              setErrorMessage(
-                  Policy.bind("CommentTemplatesPreferencePage.1")
-                      + " "
-                      + MAX_COMMENTS_TO_SAVE
-                      + "."); //$NON-NLS-1$
-            } else {
-              setValid(true);
-              setErrorMessage(null);
-            }
-          }
-        });
+    commentsText.addModifyListener(event -> validateCommentCount());
+    validateCommentCount();
 
     Label rangeLabel = new Label(commentsGroup, SWT.NONE);
     rangeLabel.setText("(0-" + MAX_COMMENTS_TO_SAVE + ")");
@@ -327,7 +307,21 @@ public class CommentTemplatesPreferencePage extends PreferencePage
     viewer.remove(selection.toArray());
   }
 
+  @Override
+  protected void performDefaults() {
+    commentsText.setText(
+        Integer.toString(
+            SVNUIPlugin.getPlugin()
+                .getPreferenceStore()
+                .getDefaultInt(ISVNUIConstants.PREF_COMMENTS_TO_SAVE)));
+    super.performDefaults();
+  }
+
+  @Override
   public boolean performOk() {
+    int count = validateCommentCount();
+    if (count < 0) return false;
+
     int numTemplates = viewer.getList().getItemCount();
     String[] templates = new String[numTemplates];
     for (int i = 0; i < numTemplates; i++) {
@@ -344,18 +338,27 @@ public class CommentTemplatesPreferencePage extends PreferencePage
 
     SVNUIPlugin.getPlugin()
         .getPreferenceStore()
-        .setValue(ISVNUIConstants.PREF_COMMENTS_TO_SAVE, getCommentsToSave());
+        .setValue(ISVNUIConstants.PREF_COMMENTS_TO_SAVE, count);
 
     return super.performOk();
   }
 
-  private int getCommentsToSave() {
-    int commentsToRemember;
-    if (commentsText.getText().trim().length() == 0) {
-      commentsToRemember = 0;
-    } else {
-      commentsToRemember = Integer.parseInt(commentsText.getText());
+  private int validateCommentCount() {
+    String text = commentsText.getText().trim();
+    int count;
+    try {
+      // As before, clearing the field means no history.
+      count = text.isEmpty() ? 0 : Integer.parseInt(text);
+    } catch (NumberFormatException e) {
+      count = -1;
     }
-    return commentsToRemember;
+    boolean valid = count >= 0 && count <= MAX_COMMENTS_TO_SAVE;
+    setErrorMessage(
+        valid
+            ? null
+            : Policy.bind(
+                "CommentTemplatesPreferencePage.1", Integer.toString(MAX_COMMENTS_TO_SAVE))); //$NON-NLS-1$
+    setValid(valid);
+    return valid ? count : -1;
   }
 }
