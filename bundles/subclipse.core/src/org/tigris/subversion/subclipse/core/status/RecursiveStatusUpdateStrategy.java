@@ -12,6 +12,7 @@ package org.tigris.subversion.subclipse.core.status;
 import org.eclipse.core.resources.IContainer;
 import org.eclipse.core.resources.IProject;
 import org.eclipse.core.resources.IResource;
+import org.eclipse.core.runtime.IPath;
 import org.tigris.subversion.subclipse.core.Policy;
 import org.tigris.subversion.subclipse.core.SVNException;
 import org.tigris.subversion.subclipse.core.SVNProviderPlugin;
@@ -35,6 +36,9 @@ public class RecursiveStatusUpdateStrategy extends StatusUpdateStrategy {
    * @see org.tigris.subversion.subclipse.core.status.StatusUpdateStrategy#statusesToUpdate(org.eclipse.core.resources.IResource)
    */
   protected ISVNStatus[] statusesToUpdate(IResource resource) throws SVNException {
+    IPath location = resource.getLocation();
+    if (location == null) return null;
+
     if (!(resource instanceof IProject)) {
       // if the status of the resource parent is not known, we
       // recursively update it instead
@@ -58,9 +62,10 @@ public class RecursiveStatusUpdateStrategy extends StatusUpdateStrategy {
     try {
       SVNProviderPlugin.disableConsoleLogging();
       svnClientAdapterStatus = SVNProviderPlugin.getPlugin().getSVNClient();
-      statuses = svnClientAdapterStatus.getStatus(resource.getLocation().toFile(), true, true);
+      statuses = svnClientAdapterStatus.getStatus(location.toFile(), true, true);
     } catch (SVNClientException e1) {
-      if (!e1.getMessage().contains(SVNProviderPlugin.UPGRADE_NEEDED)) {
+      String message = e1.getMessage();
+      if (message == null || !message.contains(SVNProviderPlugin.UPGRADE_NEEDED)) {
         throw SVNException.wrapException(e1);
       }
     } finally {

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Stage private binaries for the optional Linux x86_64 candidate, never for the normal release job.
+# Stage binaries for the optional Linux x86_64 update site.
 set -euo pipefail
 # Do not run native code for an old copy-only invocation.
 if [[ $# != 7 || $1 != --run-smoke || $(uname -s) != Linux || $(uname -m) != x86_64 ]]; then
@@ -41,18 +41,21 @@ cp -- "$api" "$scratch/lib/svn-javahl.jar"
 # Reuse the adapter already distributed by this repository; do not take this from the JNI packages.
 cp -- bundles/svnapi.javahl/vendor/adapter-javahl-1.9.4.jar "$scratch/lib/adapter-javahl.jar"
 cp -- "$jni" "$scratch/native/libsvnjavahl-1.so"
-for path in "$libs"/libsvn_*-1.so.1; do
-    [[ -f "$path" ]] || { echo "No libsvn shared libraries in $libs" >&2; exit 2; }
+shopt -s nullglob
+svn_libraries=("$libs"/libsvn_*-1.so.[0-9])
+(( ${#svn_libraries[@]} )) || fail "No libsvn shared libraries in $libs"
+for path in "${svn_libraries[@]}"; do
     name=${path##*/}
-    [[ $name =~ ^libsvn_[a-zA-Z0-9_]+-1[.]so[.]1$ ]] || fail "Unexpected libsvn name: $name"
+    [[ -f "$path" && $name =~ ^libsvn_[a-zA-Z0-9_]+-1[.]so[.][0-9]$ ]] ||
+        fail "Unexpected libsvn input: $path"
     cp -- "$path" "$scratch/native/$name"
 done
 cp -- "$license" "$scratch/native/LICENSE"
 cp -- "$notice" "$scratch/native/NOTICE"
 cp -- "$provenance" "$scratch/native/PROVENANCE.md"
 if ! grep -Eq "(^|[^0-9.])${version//./[.]}([^0-9.]|[.]([^0-9]|$)|$)" "$scratch/native/PROVENANCE.md" ||
-    ! grep -Eq '(^|[^[:xdigit:]])[[:xdigit:]]{64}([^[:xdigit:]]|$)' "$scratch/native/PROVENANCE.md"; then
-    fail "PROVENANCE.md must identify the $version inputs and upstream SHA-256."
+    ! grep -Eq '(^|[^[:xdigit:]])([[:xdigit:]]{64}|[[:xdigit:]]{128})([^[:xdigit:]]|$)' "$scratch/native/PROVENANCE.md"; then
+    fail "PROVENANCE.md must identify the $version inputs and upstream SHA-256 or SHA-512."
 fi
 
 # Inspect every copy, including optional modules not exercised by a local checkout.
@@ -78,7 +81,7 @@ done
 # OS prerequisites (APR, Serf, ...); keep those out of the fragment.
 bash releng/javahl/smoke-linux.sh "$version" "$scratch/lib/svn-javahl.jar" "$jni" "$libs"
 cmp -- "$jni" "$scratch/native/libsvnjavahl-1.so"
-for path in "$scratch/native/"libsvn_*-1.so.1; do
+for path in "$scratch/native/"libsvn_*-1.so.[0-9]; do
     cmp -- "$libs/${path##*/}" "$path"
 done
 

@@ -195,6 +195,13 @@ public class SynchronizerSyncInfoCache implements IStatusCache {
     }
   }
 
+  // A deleted file can still be a phantom with sync information. A transient resource
+  // that has vanished altogether cannot receive pending sync bytes.
+  static boolean canFlush(IResource resource) {
+    return StatusCacheManager.hasAccessibleProject(resource)
+        && (resource.exists() || resource.isPhantom());
+  }
+
   protected static final class SyncInfoSynchronizedAccessor {
     // Map of sync bytes that were set without a scheduling rule
     private Map<IResource, byte[]> pendingCacheWrites = new HashMap<IResource, byte[]>();
@@ -229,37 +236,35 @@ public class SynchronizerSyncInfoCache implements IStatusCache {
 
     /** Flushes statuses from pending cache. The method is not synchronized intentionally. */
     protected void flushPendingCacheWrites() {
-      if ((pendingCacheWrites.size() > 0) && (!ResourcesPlugin.getWorkspace().isTreeLocked())) {
-        int count = pendingCacheWrites.size();
-        for (int i = 0; i < count; i++) {
-          Map.Entry cachedEntry = nextFromPendingCache();
-          if (cachedEntry != null) {
-            IResource resource = (IResource) cachedEntry.getKey();
-            byte[] value = (byte[]) cachedEntry.getValue();
-            if (value == BYTES_REMOVED) value = null;
-            try {
-              ResourcesPlugin.getWorkspace()
-                  .getSynchronizer()
-                  .setSyncInfo(StatusCacheManager.SVN_BC_SYNC_KEY, resource, value);
-            } catch (CoreException e) {
-              SVNProviderPlugin.log(SVNException.wrapException(e));
-            }
-            removeFromPendingCacheIfEqual(
-                (IResource) cachedEntry.getKey(), (byte[]) cachedEntry.getValue());
+      if (!isFlushFeasible()) return;
+      // Take a stable snapshot without holding the cache monitor across workspace calls.
+      Map<IResource, byte[]> pending;
+      synchronized (this) {
+        pending = new HashMap<>(pendingCacheWrites);
+      }
+      for (Map.Entry<IResource, byte[]> entry : pending.entrySet()) {
+        IResource resource = entry.getKey();
+        byte[] value = entry.getValue();
+        if (readFromPendingCache(resource) != value) continue;
+        if (canFlush(resource)) {
+          try {
+            ResourcesPlugin.getWorkspace()
+                .getSynchronizer()
+                .setSyncInfo(
+                    StatusCacheManager.SVN_BC_SYNC_KEY, resource, value == BYTES_REMOVED ? null : value);
+          } catch (CoreException e) {
+            SVNProviderPlugin.log(SVNException.wrapException(e));
           }
         }
+        removeFromPendingCacheIfEqual(resource, value);
       }
     }
 
     protected boolean isFlushFeasible() {
-      return (pendingCacheWrites.size() > 0) && (!ResourcesPlugin.getWorkspace().isTreeLocked());
-    }
-
-    private synchronized Map.Entry nextFromPendingCache() {
-      if (pendingCacheWrites.size() > 0) {
-        return (Map.Entry) pendingCacheWrites.entrySet().iterator().next();
+      synchronized (this) {
+        if (pendingCacheWrites.isEmpty()) return false;
       }
-      return null;
+      return !ResourcesPlugin.getWorkspace().isTreeLocked();
     }
 
     protected synchronized boolean pendingCacheContains(IResource resource) {

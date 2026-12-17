@@ -1,4 +1,6 @@
 """Check what p2 will actually ship, not just the build's JDK version."""
+import argparse
+import re
 from io import BytesIO
 from pathlib import Path
 from xml.etree import ElementTree
@@ -21,10 +23,13 @@ FEATURES = {
 
 
 def check_bundle(jar, name):
+    check_lucide_notices(jar, name)
     # Tycho 5 translates the PDE execution environment to an OSGi capability.
     manifest = jar.read("META-INF/MANIFEST.MF").decode().replace("\r\n ", "")
     if 'osgi.ee;filter:="(&(osgi.ee=JavaSE)(version=21))"' not in manifest:
         raise SystemExit(f"{name}: missing JavaSE-21")
+    if name.startswith("plugins/org.tigris.subversion.subclipse.ui_"):
+        check_context_help(jar)
     # Nested third-party JARs are not compiled by this build.
     classes = [path for path in jar.namelist() if path.endswith(".class")]
     if not classes:
@@ -38,6 +43,35 @@ def check_bundle(jar, name):
         if line.startswith("Bundle-SymbolicName:"):
             return line.split(":", 1)[1].partition(";")[0].strip()
     raise SystemExit(f"{name}: missing Bundle-SymbolicName")
+
+
+def check_context_help(jar):
+    # The shipped interface contains the fully qualified Help IDs as String constants.
+    ids = jar.read("org/tigris/subversion/subclipse/ui/IHelpContextIds.class")
+    expected = {s.decode("ascii") for s in re.findall(
+        rb"org\.tigris\.subversion\.subclipse\.ui\.([a-z0-9_]+_context)", ids)}
+    if not expected:
+        raise SystemExit("No context IDs in IHelpContextIds")
+    for prefix in ("", "nl/ja/"):
+        path = prefix + "help_contexts.xml"
+        contexts = ElementTree.fromstring(jar.read(path))
+        guide = ElementTree.fromstring(jar.read(prefix + "help/svn.html"))
+        headings = {"help/svn.html#" + h.attrib["id"]: h.text for h in guide.iter("h2")}
+        found = set()
+        for context in contexts.findall("context"):
+            key = context.attrib["id"]
+            if key in found or not context.findtext("description", "").strip():
+                raise SystemExit(f"{path}: duplicate or empty context {key}")
+            found.add(key)
+            topics = context.findall("topic")
+            if not topics:
+                raise SystemExit(f"{path}: missing topic for {key}")
+            for topic in topics:
+                href = topic.attrib["href"]
+                if href not in headings or headings[href] != topic.attrib["label"]:
+                    raise SystemExit(f"{path}: unresolved or mislabeled topic {href}")
+        if expected - found:
+            raise SystemExit(f"{path}: missing context IDs: {sorted(expected - found)}")
 
 
 def check_feature(jar, name):
@@ -68,5 +102,53 @@ def verify():
                 raise SystemExit(f"{site}: missing {folder}: {sorted(expected - found)}")
 
 
+def check_javahl_site():
+    site, = (Path(__file__).resolve().parent / "javahl-site/target").glob("*.zip")
+    bundles = {
+        "jp.updateit.subclipse.javahl": ("lib/svn-javahl.jar", "lib/adapter-javahl.jar"),
+        "jp.updateit.subclipse.javahl.linux.x86_64": (
+            "native/libsvnjavahl-1.so", "native/LICENSE", "native/NOTICE",
+            "native/PROVENANCE.md", "native/SHA256SUMS",
+        ),
+    }
+    with ZipFile(site) as archive:
+        for bundle, required in bundles.items():
+            name, = (name for name in archive.namelist()
+                     if name.startswith(f"plugins/{bundle}_") and name.endswith(".jar"))
+            with ZipFile(BytesIO(archive.read(name))) as jar:
+                for path in required:
+                    if not jar.getinfo(path).file_size:
+                        raise SystemExit(f"{name}: empty {path}")
+                if bundle.endswith(".linux.x86_64") and not any(
+                    re.fullmatch(r"native/libsvn_client-1\.so\.[0-9]", entry.filename)
+                    and entry.file_size for entry in jar.infolist()
+                ):
+                    raise SystemExit(f"{name}: missing libsvn_client")
+            print(f"{name}: JavaHL content verified")
+
+
+def check_lucide_notices(jar, name):
+    if name.startswith("plugins/org.tigris.subversion.subclipse.ui_"):
+        icons = "icons/full/lucide/"
+    elif name.startswith(("plugins/org.tigris.subversion.subclipse.graph_",
+                          "plugins/com.collabnet.subversion.merge_")):
+        icons = "icons/lucide/"
+    else:
+        return
+    about = jar.read("about.html")
+    for notice in ("ATTRIBUTION.txt", "LICENSE.lucide", "LICENSE.feather"):
+        source = icons + notice
+        local = "about_files/lucide/" + notice
+        if (jar.namelist().count(source) != 1 or jar.namelist().count(local) != 1
+                or f'href="{local}"'.encode() not in about
+                or not jar.read(source).strip() or jar.read(local) != jar.read(source)):
+            raise SystemExit(f"{name}: missing or inconsistent Lucide notice: {notice}")
+
+
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--javahl", action="store_true", help="also verify the Linux JavaHL site")
+    args = parser.parse_args()
     verify()
+    if args.javahl:
+        check_javahl_site()
