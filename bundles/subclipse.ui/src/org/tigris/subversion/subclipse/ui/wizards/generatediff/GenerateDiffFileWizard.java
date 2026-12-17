@@ -108,6 +108,8 @@ public class GenerateDiffFileWizard extends Wizard {
    * true</code>, the wizard will close; otherwise, it will stay active.
    */
   public boolean performFinish() {
+    IResource[] resources = getResources();
+    if (resources.length == 0) return false;
     String fs = mainPage.getFilesystemFile();
     IFile ws = mainPage.getWorkspaceFile();
     int type = mainPage.getSaveType();
@@ -140,8 +142,8 @@ public class GenerateDiffFileWizard extends Wizard {
         }
         GenerateDiffFileOperation generateDiffFileOperation =
             new GenerateDiffFileOperation(
-                getResources(),
-                getUnaddedResources(),
+                resources,
+                getUnaddedResources(resources),
                 file,
                 false,
                 false,
@@ -156,8 +158,8 @@ public class GenerateDiffFileWizard extends Wizard {
       } else {
         GenerateDiffFileOperation generateDiffFileOperation =
             new GenerateDiffFileOperation(
-                getResources(),
-                getUnaddedResources(),
+                resources,
+                getUnaddedResources(resources),
                 null,
                 true,
                 false,
@@ -185,11 +187,10 @@ public class GenerateDiffFileWizard extends Wizard {
     return mainPage.getSelectedResources();
   }
 
-  private IResource[] getUnaddedResources() {
+  private IResource[] getUnaddedResources(IResource[] selectedResources) {
     ArrayList unaddedResourceList = new ArrayList();
     for (int i = 0; i < unaddedResources.length; i++) unaddedResourceList.add(unaddedResources[i]);
     ArrayList selectedUnaddedResourceList = new ArrayList();
-    IResource[] selectedResources = getResources();
     for (int i = 0; i < selectedResources.length; i++) {
       if (unaddedResourceList.contains(selectedResources[i])) {
         selectedUnaddedResourceList.add(selectedResources[i]);

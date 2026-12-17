@@ -115,6 +115,9 @@ public class GenerateDiffFileOperation implements IRunnableWithProgress {
       monitor.beginTask("", 500); // $NON-NLS-1$
       monitor.setTaskName(Policy.bind("GenerateSVNDiff.working")); // $NON-NLS-1$
 
+      // No selection must not truncate an existing patch or touch the clipboard.
+      if (resources.length == 0) return;
+
       OutputStream os;
       if (toClipboard) {
         os = new ByteArrayOutputStream();
