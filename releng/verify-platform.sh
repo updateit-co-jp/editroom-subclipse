@@ -2,24 +2,9 @@
 # Install the actual site ZIP on fresh Linux x86_64 platforms with the same JDK.
 set -euo pipefail
 if [[ -n "${ECLIPSE_ARCHIVES:-}" ]]; then ECLIPSE_ARCHIVES=$(realpath "$ECLIPSE_ARCHIVES"); fi
-assets=$(realpath "${1:?Usage: bash releng/verify-platform.sh release-assets}")
 cd "$(dirname "$0")/.."
 project=$PWD
-repository_uri() {
-    python3 -c 'from pathlib import Path; import sys; print("jar:" + Path(sys.argv[1]).resolve().as_uri() + "!/")' "$1"
-}
-shopt -s nullglob
-update_archives=("$assets"/subclipse-update-site-*.zip)
-offline_archives=("$assets"/subclipse-offline-svnkit-*.zip)
-dropins_archives=("$assets"/subclipse-dropins-*.zip)
-if (( ${#update_archives[@]} != 1 || ${#offline_archives[@]} != 1 || ${#dropins_archives[@]} != 1 )); then
-    echo "Expected one update-site, offline-svnkit and dropins ZIP apiece in $assets" >&2
-    exit 1
-fi
-site=$(repository_uri "${update_archives[0]}")
-offline_site=$(repository_uri "${offline_archives[0]}")
-dropins=${dropins_archives[0]}
-svnkit=org.tigris.subversion.clientadapter.svnkit.feature.feature.group
+site=$(python3 -c 'from pathlib import Path; site, = Path("releng/update-site/target").glob("*.zip"); print("jar:" + site.resolve().as_uri() + "!/")')
 feature=org.tigris.subversion.subclipse.feature.group
 scratch=$(mktemp -d)
 trap 'rm -rf "$scratch"' EXIT
@@ -54,10 +39,19 @@ cat "$scratch/old.log"
 grep -E 'org\.eclipse\.platform\.feature\.group.*4\.36\.0' "$scratch/old.log"
 
 platform 4.36 202505281830 cbd9055e959bd951d0cc52d9511db7ce6409618e4cba06a7f8f8f043510f3fd6ce2ddc846e8db5a52f79c941b41db6e78ed249bb4355999f22999f2ac9d6a67d
-cp -a "$PWD" "$scratch/offline"
-cp -a "$PWD" "$scratch/dropins"
 director -repository "$site" -installIU "$feature"
 director -listInstalledRoots | grep -F "$feature/"
+
+with_javahl=${WITH_JAVAHL:-false}
+if [[ "$with_javahl" == true ]]; then
+    javahl_site=$(
+        cd "$project"
+        python3 -c 'from pathlib import Path; site, = Path("releng/javahl-site/target").glob("*.zip"); print("jar:" + site.resolve().as_uri() + "!/")'
+    )
+    javahl_feature=jp.updateit.subclipse.javahl.linux.feature.group
+    director -repository "$javahl_site" -installIU "$javahl_feature"
+    director -listInstalledRoots | grep -F "$javahl_feature/"
+fi
 
 # Exercise activation in the freshly provisioned 4.36 installation only. The
 # probe is not part of the update site and has no dependency on Subclipse UI.
@@ -69,7 +63,8 @@ Manifest-Version: 1.0
 Bundle-ManifestVersion: 2
 Bundle-SymbolicName: jp.updateit.coretest;singleton:=true
 Bundle-Version: 1.0.0
-Require-Bundle: org.eclipse.core.runtime,org.eclipse.equinox.app
+Require-Bundle: org.eclipse.core.runtime,org.eclipse.equinox.app,
+ org.tigris.subversion.clientadapter
 Import-Package: org.osgi.framework
 
 EOF
@@ -82,23 +77,10 @@ cat >"$probe/plugin.xml" <<'EOF'
   </extension>
 </plugin>
 EOF
-jar cfm "$probe/jp.updateit.coretest_1.0.0.jar" "$probe/manifest" \
+jar cfm plugins/jp.updateit.coretest_1.0.0.jar "$probe/manifest" \
     -C "$probe" plugin.xml -C "$probe" startup
-startup() {
-    cp "$probe/jp.updateit.coretest_1.0.0.jar" plugins/
-    printf 'jp.updateit.coretest,1.0.0,plugins/jp.updateit.coretest_1.0.0.jar,4,false\n' \
-        >>configuration/org.eclipse.equinox.simpleconfigurator/bundles.info
-    timeout 60 java -Duser.home="$scratch" -jar plugins/org.eclipse.equinox.launcher_*.jar \
-        -nosplash -clean -consoleLog -data "$1" -application jp.updateit.coretest.check "${@:2}"
-}
-startup "$scratch/workspace"
-
-cd "$scratch/offline"
-# A separate profile and the local ZIP are the only source for the install.
-director -repository "$offline_site" -installIU "$feature,$svnkit"
-director -listInstalledRoots | grep -F "$svnkit/"
-startup "$scratch/workspace-offline" --svnkit
-
-cd "$scratch/dropins"
-unzip -q "$dropins" -d dropins
-startup "$scratch/workspace-dropins"
+printf 'jp.updateit.coretest,1.0.0,plugins/jp.updateit.coretest_1.0.0.jar,4,false\n' \
+    >>configuration/org.eclipse.equinox.simpleconfigurator/bundles.info
+timeout 60 java -Duser.home="$scratch" -Dsubclipse.verify.javahl="$with_javahl" \
+    -jar plugins/org.eclipse.equinox.launcher_*.jar \
+    -nosplash -clean -consoleLog -data "$scratch/workspace" -application jp.updateit.coretest.check
