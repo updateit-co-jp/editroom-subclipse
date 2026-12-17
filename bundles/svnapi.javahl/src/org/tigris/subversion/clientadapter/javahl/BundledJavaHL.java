@@ -68,16 +68,24 @@ public final class BundledJavaHL implements ISVNClientWrapper {
     return error == null ? "" : error;
   }
 
-  private static synchronized String loadError() {
-    if (!checked) {
+  private static String loadError() {
+    Throwable failure = null;
+    synchronized (BundledJavaHL.class) {
+      if (checked) return loadError;
       try {
         load();
       } catch (IOException | URISyntaxException | RuntimeException | LinkageError e) {
+        failure = e;
         loadError = "Bundled JavaHL is unavailable: " + e.getMessage()
             + "\nCheck the JavaHL feature for " + Platform.getOS() + " " + Platform.getOSArch()
             + " and its native dependencies, then restart Eclipse.";
       }
       checked = true;
+    }
+    // An unavailable wrapper may be omitted from the UI. Report its cause once,
+    // outside the initialization lock: log listeners can query adapter state too.
+    if (failure != null) {
+      Platform.getLog(BundledJavaHL.class).error(loadError, failure);
     }
     return loadError;
   }

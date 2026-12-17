@@ -10,6 +10,7 @@
 package org.tigris.subversion.subclipse.core.status;
 
 import org.eclipse.core.resources.IResource;
+import org.eclipse.core.runtime.IPath;
 import org.tigris.subversion.subclipse.core.Policy;
 import org.tigris.subversion.subclipse.core.SVNException;
 import org.tigris.subversion.subclipse.core.SVNProviderPlugin;
@@ -39,6 +40,9 @@ public class NonRecursiveStatusUpdateStrategy extends StatusUpdateStrategy {
       resourceToUpdate = resource.getParent();
     }
 
+    IPath location = resourceToUpdate.getLocation();
+    if (location == null) return null;
+
     if (Policy.DEBUG_STATUS) {
       System.out.println(
           "[svn] getting status for : " + resourceToUpdate.getFullPath()); // $NON-NLS-1$
@@ -54,7 +58,7 @@ public class NonRecursiveStatusUpdateStrategy extends StatusUpdateStrategy {
       SVNProviderPlugin.disableConsoleLogging();
       statuses =
           svnClientAdapterStatus.getStatus(
-              resourceToUpdate.getLocation().toFile(),
+              location.toFile(),
               false, // do only immediate children.
               true); // retrieve all entries
     } catch (SVNClientException e1) {

@@ -20,6 +20,8 @@
 
 # ----------------------------------------------------------------------------
 # Apache Maven Wrapper startup batch script, version 3.3.4
+# Modified in updateit-co-jp/udi-subclipse to verify the tar.gz fallback with its own SHA-256.
+# See .mvn/wrapper/README.md for the changes and upstream notices.
 #
 # Optional ENV vars
 # -----------------

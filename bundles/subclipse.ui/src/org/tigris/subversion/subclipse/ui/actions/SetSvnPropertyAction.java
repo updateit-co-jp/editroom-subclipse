@@ -33,19 +33,18 @@ public class SetSvnPropertyAction extends WorkbenchWindowAction {
       action.setEnabled(true);
     } else {
       if (getSelectedResources().length > 0) {
+        IResource resource = getSelectedResources()[0];
+        ISVNLocalResource svnResource = SVNWorkspaceRoot.getSVNResourceFor(resource);
+        SvnWizardSetPropertyPage setPropertyPage = new SvnWizardSetPropertyPage(svnResource);
+        SvnWizard wizard = new SvnWizard(setPropertyPage);
+        SvnWizardDialog dialog = new SvnWizardDialog(getShell(), wizard);
+        wizard.setParentDialog(dialog);
+        if (dialog.open() != SvnWizardDialog.OK) return;
+
         run(
             new WorkspaceModifyOperation() {
               public void execute(IProgressMonitor monitor)
                   throws InterruptedException, InvocationTargetException {
-                IResource resource = getSelectedResources()[0];
-                ISVNLocalResource svnResource = SVNWorkspaceRoot.getSVNResourceFor(resource);
-                SvnWizardSetPropertyPage setPropertyPage =
-                    new SvnWizardSetPropertyPage(svnResource);
-                SvnWizard wizard = new SvnWizard(setPropertyPage);
-                SvnWizardDialog dialog = new SvnWizardDialog(getShell(), wizard);
-                wizard.setParentDialog(dialog);
-                if (dialog.open() != SvnWizardDialog.OK) return;
-
                 try {
                   if (setPropertyPage.getPropertyValue() != null) {
                     svnResource.setSvnProperty(

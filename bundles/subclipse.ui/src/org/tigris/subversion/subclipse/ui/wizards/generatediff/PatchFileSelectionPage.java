@@ -10,7 +10,6 @@
 package org.tigris.subversion.subclipse.ui.wizards.generatediff;
 
 import java.io.File;
-import java.io.IOException;
 import java.util.HashMap;
 import org.eclipse.core.resources.IFile;
 import org.eclipse.core.resources.IResource;
@@ -20,9 +19,7 @@ import org.eclipse.core.runtime.Path;
 import org.eclipse.jface.dialogs.IDialogConstants;
 import org.eclipse.jface.resource.ImageDescriptor;
 import org.eclipse.jface.viewers.CheckboxTreeViewer;
-import org.eclipse.jface.viewers.ISelectionChangedListener;
 import org.eclipse.jface.viewers.IStructuredSelection;
-import org.eclipse.jface.viewers.SelectionChangedEvent;
 import org.eclipse.jface.wizard.WizardPage;
 import org.eclipse.swt.SWT;
 import org.eclipse.swt.events.FocusAdapter;
@@ -59,6 +56,7 @@ class PatchFileSelectionPage extends WizardPage {
   private Button saveInWorkspace;
   private Button saveToClipboard;
   private ResourceSelectionTree resourceSelectionTree;
+  private boolean validDestination;
   private IResource[] resources;
   protected Text wsPathText;
   private Button wsBrowseButton;
@@ -109,8 +107,13 @@ class PatchFileSelectionPage extends WizardPage {
     } else {
       setErrorMessage(Policy.bind("GenerateSVNDiff.EnterFilename")); // $NON-NLS-1$
     }
-    setPageComplete(valid && getSelectedResources().length > 0);
-    return valid;
+    validDestination = valid;
+    updateSelection();
+    return isPageComplete();
+  }
+
+  private void updateSelection() {
+    setPageComplete(validDestination && getSelectedResources().length > 0);
   }
 
   private boolean isValidFile(File file) {
@@ -120,17 +123,8 @@ class PatchFileSelectionPage extends WizardPage {
     if (parent == null) return false;
     if (!parent.exists()) return false;
     if (!parent.isDirectory()) return false;
-    if (!file.exists()) {
-      try {
-        if (!file.createNewFile()) {
-          return false;
-        }
-        file.delete();
-      } catch (IOException e) {
-        return false;
-      }
-    }
-    return true;
+    // Checking a path while the user types must not create or remove files.
+    return file.exists() ? file.isFile() && file.canWrite() : parent.canWrite();
   }
   /**
    * Answers a full path to a file system file or <code>null</code> if the user selected to save the
@@ -207,7 +201,7 @@ class PatchFileSelectionPage extends WizardPage {
     filenameCombo.addModifyListener(
         new ModifyListener() {
           public void modifyText(ModifyEvent e) {
-            setPageComplete(validatePage());
+            validatePage();
           }
         });
 
@@ -306,16 +300,10 @@ class PatchFileSelectionPage extends WizardPage {
             true,
             null,
             null); //$NON-NLS-1$
-    ((CheckboxTreeViewer) resourceSelectionTree.getTreeViewer()).setAllChecked(true);
-
-    resourceSelectionTree
-        .getTreeViewer()
-        .addSelectionChangedListener(
-            new ISelectionChangedListener() {
-              public void selectionChanged(SelectionChangedEvent event) {
-                validatePage();
-              }
-            });
+    CheckboxTreeViewer viewer = (CheckboxTreeViewer) resourceSelectionTree.getTreeViewer();
+    viewer.setAllChecked(true);
+    viewer.addCheckStateListener(event -> updateSelection());
+    resourceSelectionTree.setBulkCheckListener(this::updateSelection);
 
     saveToClipboard.setSelection(true);
     validatePage();

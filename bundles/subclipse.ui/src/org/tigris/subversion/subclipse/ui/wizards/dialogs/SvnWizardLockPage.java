@@ -39,7 +39,6 @@ public class SvnWizardLockPage extends SvnWizardDialogPage {
     if (files.length > 0) {
       try {
         commentProperties = CommentProperties.getCommentProperties(files[0]);
-        commentProperties.setMinimumLogMessageSize(commentProperties.getMinimumLockMessageSize());
       } catch (SVNException e) {
       }
       if (commentProperties != null) {
@@ -129,7 +128,7 @@ public class SvnWizardLockPage extends SvnWizardDialogPage {
         new ResourceSelectionTree(
             composite,
             SWT.NONE,
-            "These files will be locked:",
+            Policy.bind("LockDialog.resources"), // $NON-NLS-1$
             files,
             new HashMap(),
             null,
@@ -170,7 +169,7 @@ public class SvnWizardLockPage extends SvnWizardDialogPage {
   private boolean canFinish() {
     if (commentProperties == null) return true;
     else
-      return commitCommentArea.getCommentLength() >= commentProperties.getMinimumLogMessageSize();
+      return commitCommentArea.getCommentLength() >= commentProperties.getMinimumLockMessageSize();
   }
 
   public void createButtonsForButtonBar(Composite parent, SvnWizardDialog wizardDialog) {}

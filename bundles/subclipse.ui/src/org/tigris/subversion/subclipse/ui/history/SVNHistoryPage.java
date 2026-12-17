@@ -10,32 +10,30 @@
 package org.tigris.subversion.subclipse.ui.history;
 
 import java.io.File;
-import java.io.InputStream;
 import java.lang.reflect.InvocationTargetException;
 import java.net.URL;
 import java.text.ParseException;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Date;
-import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import org.eclipse.core.resources.IContainer;
 import org.eclipse.core.resources.IFile;
 import org.eclipse.core.resources.IProject;
 import org.eclipse.core.resources.IResource;
-import org.eclipse.core.resources.IWorkspaceRunnable;
 import org.eclipse.core.resources.ResourcesPlugin;
 import org.eclipse.core.runtime.CoreException;
 import org.eclipse.core.runtime.IAdaptable;
 import org.eclipse.core.runtime.IProgressMonitor;
 import org.eclipse.core.runtime.IStatus;
 import org.eclipse.core.runtime.NullProgressMonitor;
+import org.eclipse.core.runtime.OperationCanceledException;
 import org.eclipse.core.runtime.Path;
 import org.eclipse.core.runtime.Platform;
 import org.eclipse.core.runtime.Status;
-import org.eclipse.core.runtime.SubProgressMonitor;
 import org.eclipse.core.runtime.jobs.Job;
+import org.eclipse.core.runtime.jobs.ISchedulingRule;
 import org.eclipse.jface.action.Action;
 import org.eclipse.jface.action.IAction;
 import org.eclipse.jface.action.IMenuListener;
@@ -74,6 +72,7 @@ import org.eclipse.jface.viewers.ViewerFilter;
 import org.eclipse.jface.window.Window;
 import org.eclipse.jface.wizard.WizardDialog;
 import org.eclipse.swt.SWT;
+import org.eclipse.swt.SWTException;
 import org.eclipse.swt.custom.BusyIndicator;
 import org.eclipse.swt.custom.SashForm;
 import org.eclipse.swt.custom.StyleRange;
@@ -91,14 +90,13 @@ import org.eclipse.swt.widgets.Display;
 import org.eclipse.swt.widgets.Event;
 import org.eclipse.swt.widgets.Listener;
 import org.eclipse.swt.widgets.Menu;
-import org.eclipse.swt.widgets.TableItem;
 import org.eclipse.team.core.RepositoryProvider;
 import org.eclipse.team.core.TeamException;
-import org.eclipse.team.core.variants.IResourceVariant;
 import org.eclipse.team.ui.history.HistoryPage;
 import org.eclipse.team.ui.history.IHistoryPageSite;
 import org.eclipse.ui.IActionBars;
 import org.eclipse.ui.IWorkbenchActionConstants;
+import org.eclipse.ui.IWorkbenchPart;
 import org.eclipse.ui.IWorkbenchWindow;
 import org.eclipse.ui.PartInitException;
 import org.eclipse.ui.PlatformUI;
@@ -108,14 +106,12 @@ import org.eclipse.ui.editors.text.TextSourceViewerConfiguration;
 import org.eclipse.ui.part.IPageSite;
 import org.eclipse.ui.texteditor.ITextEditorActionConstants;
 import org.tigris.subversion.subclipse.core.IResourceStateChangeListener;
-import org.tigris.subversion.subclipse.core.ISVNLocalFile;
 import org.tigris.subversion.subclipse.core.ISVNLocalResource;
 import org.tigris.subversion.subclipse.core.ISVNRemoteFile;
 import org.tigris.subversion.subclipse.core.ISVNRemoteResource;
 import org.tigris.subversion.subclipse.core.ISVNResource;
 import org.tigris.subversion.subclipse.core.SVNException;
 import org.tigris.subversion.subclipse.core.SVNProviderPlugin;
-import org.tigris.subversion.subclipse.core.SVNStatus;
 import org.tigris.subversion.subclipse.core.SVNTeamProvider;
 import org.tigris.subversion.subclipse.core.commands.ChangeCommitPropertiesCommand;
 import org.tigris.subversion.subclipse.core.commands.GetLogsCommand;
@@ -133,6 +129,7 @@ import org.tigris.subversion.subclipse.ui.IHelpContextIds;
 import org.tigris.subversion.subclipse.ui.ISVNUIConstants;
 import org.tigris.subversion.subclipse.ui.Policy;
 import org.tigris.subversion.subclipse.ui.SVNUIPlugin;
+import org.tigris.subversion.subclipse.ui.compare.RevisionReplacement;
 import org.tigris.subversion.subclipse.ui.actions.CompareRemoteResourcesAction;
 import org.tigris.subversion.subclipse.ui.actions.ExportRemoteFolderAction;
 import org.tigris.subversion.subclipse.ui.actions.GenerateChangeLogAction;
@@ -185,7 +182,7 @@ public class SVNHistoryPage extends HistoryPage
   private boolean showComments;
   private boolean showAffectedPaths;
   private boolean wrapCommentsText;
-  boolean shutdown = false;
+  volatile boolean shutdown = false;
 
   private ProjectProperties projectProperties;
 
@@ -202,15 +199,23 @@ public class SVNHistoryPage extends HistoryPage
   AbstractFetchJob fetchLogEntriesJob = null;
   AbstractFetchJob fetchAllLogEntriesJob = null;
   AbstractFetchJob fetchNextLogEntriesJob = null;
-  FetchChangePathJob fetchChangePathJob = null;
+  private FetchChangePathJob fetchChangePathJob;
+  // Serialize requests for this page only. JavaHL may finish a call after cancellation.
+  private final ISchedulingRule changePathRule =
+      new ISchedulingRule() {
+        public boolean contains(ISchedulingRule rule) {
+          return rule == this;
+        }
+
+        public boolean isConflicting(ISchedulingRule rule) {
+          return rule == this;
+        }
+      };
   AliasManager tagManager;
 
   IResource resource;
   ISVNRemoteResource remoteResource;
   ISelection selection;
-
-  private SVNRevisionRange[] revisionRanges;
-  private boolean revertEnabled;
 
   private IAction searchAction;
   private IAction clearSearchAction;
@@ -243,7 +248,6 @@ public class SVNHistoryPage extends HistoryPage
   private IAction createTagFromRevisionAction;
   private IAction setCommitPropertiesAction;
   private IAction showRevisionsAction;
-  private IAction revertChangesAction;
   private IAction refreshAction;
   private IAction switchAction;
   private GenerateChangeLogAction generateChangeLogAction;
@@ -268,6 +272,8 @@ public class SVNHistoryPage extends HistoryPage
   }
 
   public void dispose() {
+    shutdown = true;
+    resetChangePaths();
     super.dispose();
 
     SVNProviderPlugin.removeResourceStateChangeListener(this);
@@ -1229,30 +1235,12 @@ public class SVNHistoryPage extends HistoryPage
     textViewer.getTextWidget().setWordWrap(wrapCommentsText);
   }
 
-  void setCurrentLogEntryChangePath(final LogEntryChangePath[] currentLogEntryChangePath) {
-    this.currentLogEntryChangePath = currentLogEntryChangePath;
-    if (!shutdown) {
-      // Getting the changePaths
-      /*
-       * final SVNRevision.Number revisionId =
-       * remoteResource.getLastChangedRevision();
-       */
-      getSite()
-          .getShell()
-          .getDisplay()
-          .asyncExec(
-              new Runnable() {
-                public void run() {
-                  if (currentLogEntryChangePath != null
-                      && changePathsViewer != null
-                      && !changePathsViewer.getControl().isDisposed()) {
-                    // once we got the changePath, we refresh the table
-                    changePathsViewer.refresh();
-                    // selectRevision(revisionId);
-                  }
-                }
-              });
-    }
+  // Called on the UI thread when a viewer changes input, including an empty selection.
+  void resetChangePaths() {
+    currentLogEntryChangePath = null;
+    FetchChangePathJob previous = fetchChangePathJob;
+    fetchChangePathJob = null;
+    if (previous != null) previous.cancel();
   }
 
   /** Select the revision in the receiver. */
@@ -1276,21 +1264,16 @@ public class SVNHistoryPage extends HistoryPage
   }
 
   public void scheduleFetchChangePathJob(ILogEntry logEntry) {
-    if (fetchChangePathJob == null) {
-      fetchChangePathJob = new FetchChangePathJob();
-    }
-    if (fetchChangePathJob.getState() != Job.NONE) {
-      fetchChangePathJob.cancel();
-      try {
-        fetchChangePathJob.join();
-      } catch (InterruptedException e) {
-        SVNUIPlugin.log(IStatus.ERROR, e.getMessage(), e);
-        // SVNUIPlugin.log(new
-        // SVNException(Policy.bind("HistoryView.errorFetchingEntries",
-        // remoteResource.getName()), e)); //$NON-NLS-1$
-      }
-    }
-    fetchChangePathJob.setLogEntry(logEntry);
+    if (shutdown
+        || logEntry == null
+        || changePathsViewer == null
+        || changePathsViewer.getControl().isDisposed()) return;
+    if (fetchChangePathJob != null
+        && fetchChangePathJob.logEntry == logEntry
+        && fetchChangePathJob.getState() != Job.NONE) return;
+    resetChangePaths();
+    fetchChangePathJob =
+        new FetchChangePathJob(logEntry, changePathsViewer.getControl().getDisplay());
     Utils.schedule(fetchChangePathJob, getSite());
   }
 
@@ -1831,13 +1814,13 @@ public class SVNHistoryPage extends HistoryPage
         if (selectedRevision == null) {
           createTagFromRevisionChangedPathAction.setText(
               Policy.bind(
-                  "HistoryView.createTagFromRevision",
+                  "HistoryView.createTagFromRevisionNumber",
                   "" //$NON-NLS-1$ //$NON-NLS-2$
                       + ((LogEntryChangePath) sel.getFirstElement()).getRevision()));
         } else {
           createTagFromRevisionChangedPathAction.setText(
               Policy.bind(
-                  "HistoryView.createTagFromRevision",
+                  "HistoryView.createTagFromRevisionNumber",
                   "" //$NON-NLS-1$ //$NON-NLS-2$
                       + selectedRevision));
         }
@@ -2025,43 +2008,7 @@ public class SVNHistoryPage extends HistoryPage
   private IAction getGetContentsAction() {
     if (getContentsAction == null) {
       getContentsAction =
-          getContextMenuAction(
-              Policy.bind("HistoryView.getContentsAction"),
-              new IWorkspaceRunnable() { //$NON-NLS-1$
-                public void run(IProgressMonitor monitor) throws CoreException {
-                  ISelection selection = getSelection();
-                  if (!(selection instanceof IStructuredSelection)) return;
-                  IStructuredSelection ss = (IStructuredSelection) selection;
-                  ISVNRemoteFile remoteFile = (ISVNRemoteFile) getLogEntry(ss).getRemoteResource();
-                  monitor.beginTask(null, 100);
-                  try {
-                    if (remoteFile != null) {
-                      if (confirmOverwrite()) {
-                        if (remoteFile instanceof RemoteResource) {
-                          if (resource != null) {
-                            ISVNLocalResource localResource =
-                                SVNWorkspaceRoot.getSVNResourceFor(resource);
-                            ((RemoteResource) remoteFile)
-                                .setPegRevision(localResource.getRevision());
-                          } else {
-                            ((RemoteResource) remoteFile).setPegRevision(SVNRevision.HEAD);
-                          }
-                        }
-                        InputStream in =
-                            ((IResourceVariant) remoteFile)
-                                .getStorage(new SubProgressMonitor(monitor, 50))
-                                .getContents();
-                        IFile file = (IFile) resource;
-                        file.setContents(in, false, true, new SubProgressMonitor(monitor, 50));
-                      }
-                    }
-                  } catch (TeamException e) {
-                    throw new CoreException(e.getStatus());
-                  } finally {
-                    monitor.done();
-                  }
-                }
-              });
+          getContextMenuAction(Policy.bind("HistoryView.getContentsAction"), FileAction.GET_CONTENTS);
       PlatformUI.getWorkbench()
           .getHelpSystem()
           .setHelp(getContentsAction, IHelpContextIds.GET_FILE_CONTENTS_ACTION);
@@ -2073,42 +2020,7 @@ public class SVNHistoryPage extends HistoryPage
   private IAction getUpdateToRevisionAction() {
     if (updateToRevisionAction == null) {
       updateToRevisionAction =
-          getContextMenuAction(
-              Policy.bind("HistoryView.getRevisionAction"),
-              new IWorkspaceRunnable() { //$NON-NLS-1$
-                public void run(IProgressMonitor monitor) throws CoreException {
-                  ISelection selection = getSelection();
-                  if (!(selection instanceof IStructuredSelection)) return;
-                  IStructuredSelection ss = (IStructuredSelection) selection;
-                  ISVNRemoteFile remoteFile = (ISVNRemoteFile) getLogEntry(ss).getRemoteResource();
-                  try {
-                    if (remoteFile != null) {
-                      if (confirmOverwrite()) {
-                        IFile file = (IFile) resource;
-                        new ReplaceOperation(
-                                getSite().getPage().getActivePart(),
-                                file,
-                                remoteFile.getLastChangedRevision())
-                            .run(monitor);
-                        historyTableProvider.setRemoteResource(remoteFile);
-                        historyTableProvider.setProjectProperties(
-                            ProjectProperties.getProjectProperties(resource));
-                        Display.getDefault()
-                            .asyncExec(
-                                new Runnable() {
-                                  public void run() {
-                                    tableHistoryViewer.refresh();
-                                  }
-                                });
-                      }
-                    }
-                  } catch (InvocationTargetException e) {
-                    throw new CoreException(new SVNStatus(IStatus.ERROR, 0, e.getMessage()));
-                  } catch (InterruptedException e) {
-                    // Cancelled by user
-                  }
-                }
-              });
+          getContextMenuAction(Policy.bind("HistoryView.getRevisionAction"), FileAction.UPDATE);
       PlatformUI.getWorkbench()
           .getHelpSystem()
           .setHelp(updateToRevisionAction, IHelpContextIds.GET_FILE_REVISION_ACTION);
@@ -2263,7 +2175,7 @@ public class SVNHistoryPage extends HistoryPage
         ILogEntry currentSelection = getLogEntry(ss);
         createTagFromRevisionAction.setText(
             Policy.bind(
-                "HistoryView.createTagFromRevision",
+                "HistoryView.createTagFromRevisionNumber",
                 "" //$NON-NLS-1$ //$NON-NLS-2$
                     + currentSelection.getRevision().getNumber()));
       }
@@ -2392,28 +2304,21 @@ public class SVNHistoryPage extends HistoryPage
       showRevisionPropertiesAction =
           new Action(Policy.bind("HistoryView.showRevisionProperties")) { // $NON-NLS-1$
             public void run() {
+              ISelection selection = getSelection();
+              if (!(selection instanceof IStructuredSelection rows) || rows.size() != 1) return;
+              ILogEntry entry = getLogEntry(rows);
+              if (entry == null) return;
+              // Folder history has no per-row remote file. Use its repository and the row's revision.
+              ISVNResource target = entry.getRemoteResource();
+              if (target == null) target = entry.getResource();
               try {
-                final ISelection selection = getSelection();
-                if (!(selection instanceof IStructuredSelection)) return;
-                final ILogEntry ourSelection = getLogEntry((IStructuredSelection) selection);
-
-                ISVNRemoteResource selectionRemoteResource = ourSelection.getRemoteResource();
-                SvnRevPropertiesView revPropsView = null;
-
-                try {
-                  revPropsView =
-                      (SvnRevPropertiesView)
-                          getSite().getPage().showView(SvnRevPropertiesView.VIEW_ID);
-                } catch (PartInitException e) {
-                  SVNUIPlugin.openError(
-                      getSite().getShell(), null, null, e, SVNUIPlugin.LOG_TEAM_EXCEPTIONS);
+                SvnRevPropertiesView view =
+                    (SvnRevPropertiesView) getSite().getPage().showView(SvnRevPropertiesView.VIEW_ID);
+                if (view != null) {
+                  view.showSvnProperties(target, entry.getRevision());
+                  view.refresh();
                 }
-
-                if (revPropsView != null) {
-                  revPropsView.showSvnProperties(selectionRemoteResource);
-                  revPropsView.refresh();
-                }
-              } catch (SVNException e) {
+              } catch (PartInitException e) {
                 SVNUIPlugin.openError(
                     getSite().getShell(), null, null, e, SVNUIPlugin.LOG_TEAM_EXCEPTIONS);
               }
@@ -2459,146 +2364,92 @@ public class SVNHistoryPage extends HistoryPage
     return showRevisionsAction;
   }
 
-  private SVNRevisionRange[] getRevisionRanges() {
-    List revisionRanges = new ArrayList();
-    ISelection selection = getSelection();
-    if (selection instanceof IStructuredSelection) {
-      IStructuredSelection ss = (IStructuredSelection) selection;
-      List selectionList = ss.toList();
-      TableItem[] items = tableHistoryViewer.getTable().getItems();
-      SVNRevision revision1 = null;
-      SVNRevision revision2 = null;
-      for (int i = 0; i < items.length; i++) {
-        if (items[i].getData() instanceof ILogEntry) {
-          ILogEntry logEntry = (ILogEntry) items[i].getData();
-          if (selectionList.contains(logEntry)) {
-            if (revision1 == null) {
-              revision1 = logEntry.getRevision();
-            }
-            revision2 = logEntry.getRevision();
-            revertEnabled = true;
-            LogEntryChangePath[] changePaths = logEntry.getLogEntryChangePaths();
-            if (changePaths != null) {
-              for (LogEntryChangePath changePath : changePaths) {
-                if (changePath.getPath().equals(remoteResource.getRepositoryRelativePath())) {
-                  if (changePath.getAction() == 'A') {
-                    revertEnabled = false;
-                  }
-                  break;
-                }
-              }
-            }
-          } else {
-            if (revision1 != null) {
-              SVNRevisionRange revisionRange = new SVNRevisionRange(revision1, revision2);
-              revisionRanges.add(revisionRange);
-              revision1 = null;
-              revision2 = null;
-            }
-          }
-        }
+  private SVNRevisionRange[] getRevisionRanges(
+      IStructuredSelection selected, ISVNRemoteResource source) {
+    if (source == null || source.getUrl() == null) return new SVNRevisionRange[0];
+    String path = source.getRepositoryRelativePath();
+    if (path == null) return new SVNRevisionRange[0];
+    long[] revisions = new long[selected.size()];
+    int index = 0;
+    for (Object row : selected) {
+      if (!(row instanceof ILogEntry entry) || entry.getRevision() == null)
+        return new SVNRevisionRange[0];
+      LogEntryChangePath[] paths = entry.getLogEntryChangePaths();
+      if (paths == null || paths.length == 0) return new SVNRevisionRange[0];
+      for (LogEntryChangePath change : paths) {
+        // A subsequent row must not re-enable a selection containing the original add.
+        if (change.getAction() == 'A' && path.equals(change.getPath()))
+          return new SVNRevisionRange[0];
       }
-      if (revision1 != null) {
-        SVNRevisionRange revisionRange = new SVNRevisionRange(revision1, revision2);
-        revisionRanges.add(revisionRange);
-      }
+      revisions[index++] = entry.getRevision().getNumber();
     }
-    SVNRevisionRange[] revisionRangeArray = new SVNRevisionRange[revisionRanges.size()];
-    revisionRanges.toArray(revisionRangeArray);
-    return revisionRangeArray;
+    return HistoryRevertRanges.from(revisions);
   }
 
-  // get revert changes action (context menu)
+  // Snapshot this menu's table selection, not the last selection in another history pane.
   private IAction getRevertChangesAction() {
-    revisionRanges = getRevisionRanges();
-    if (revertChangesAction == null) {
-      revertChangesAction =
-          new Action() {
-            public void run() {
-              ISelection selection = getSelection();
-              if (!(selection instanceof IStructuredSelection)) return;
-              final IStructuredSelection ss = (IStructuredSelection) selection;
-              if (ss.size() == 1) {
-                if (!MessageDialog.openConfirm(
+    IResource target = resource;
+    ISVNRemoteResource source = remoteResource;
+    IStructuredSelection selected = tableHistoryViewer.getStructuredSelection();
+    SVNRevisionRange[] ranges = getRevisionRanges(selected, source);
+    boolean single = selected.size() == 1;
+    IAction action =
+        new Action() {
+          private boolean isCurrent() {
+            return target != null
+                && target == resource
+                && target.isAccessible()
+                && source == remoteResource
+                && !tableHistoryViewer.getTable().isDisposed()
+                && selected.equals(tableHistoryViewer.getStructuredSelection());
+          }
+
+          @Override
+          public void run() {
+            if (ranges.length == 0 || !isCurrent()) return;
+            if (!MessageDialog.openConfirm(
                     getSite().getShell(),
-                    Policy.bind("HistoryView.revertRevision"),
                     Policy.bind(
-                        "HistoryView.confirmRevertRevision",
-                        resource.getFullPath().toString()))) // $NON-NLS-1$
-                return;
-              } else {
-                if (!MessageDialog.openConfirm(
-                    getSite().getShell(),
-                    Policy.bind("HistoryView.revertRevisions"),
+                        single ? "HistoryView.revertRevision" : "HistoryView.revertRevisions"),
                     Policy.bind(
-                        "HistoryView.confirmRevertRevisions",
-                        resource.getFullPath().toString()))) // $NON-NLS-1$
-                return;
-              }
-              BusyIndicator.showWhile(
-                  Display.getCurrent(),
-                  new Runnable() {
-                    public void run() {
-                      ILogEntry firstElement = getFirstElement();
-                      ILogEntry lastElement = getLastElement();
-                      final IResource[] resources = {resource};
-                      try {
-                        final SVNUrl path1 =
-                            new SVNUrl(firstElement.getResource().getUrl() + "@HEAD");
-                        final SVNUrl path2 =
-                            new SVNUrl(lastElement.getResource().getUrl() + "@HEAD");
-                        for (int i = 0; i < revisionRanges.length; i++) {
-                          final SVNRevision revision1 = revisionRanges[i].getFromRevision();
-                          final SVNRevision revision2 =
-                              new SVNRevision.Number(
-                                  ((SVNRevision.Number) revisionRanges[i].getToRevision())
-                                          .getNumber()
-                                      - 1);
-                          WorkspaceAction mergeAction =
-                              new WorkspaceAction() {
-                                protected void execute(IAction action)
-                                    throws InvocationTargetException, InterruptedException {
-                                  new MergeOperation(
-                                          getSite().getPage().getActivePart(),
-                                          resources,
-                                          path1,
-                                          revision1,
-                                          path2,
-                                          revision2)
-                                      .run();
-                                }
-                              };
-                          mergeAction.run(null);
-                        }
-                      } catch (Exception e) {
-                        MessageDialog.openError(
-                            getSite().getShell(), revertChangesAction.getText(), e.getMessage());
-                      }
+                        single
+                            ? "HistoryView.confirmRevertRevision"
+                            : "HistoryView.confirmRevertRevisions",
+                        target.getFullPath().toString()))
+                || !isCurrent()) return;
+            try {
+              SVNUrl url = new SVNUrl(source.getUrl() + "@HEAD");
+              WorkspaceAction mergeAction =
+                  new WorkspaceAction() {
+                    @Override
+                    protected void execute(IAction action)
+                        throws InvocationTargetException, InterruptedException {
+                      new MergeOperation(
+                              getSite().getPage().getActivePart(),
+                              new IResource[] {target},
+                              url,
+                              ranges)
+                          .run();
                     }
-                  });
+                  };
+              mergeAction.run(null);
+            } catch (Exception e) {
+              MessageDialog.openError(getSite().getShell(), getText(), e.getMessage());
             }
-          };
+          }
+        };
+    if (single
+        && selected.getFirstElement() instanceof ILogEntry entry
+        && entry.getRevision() != null) {
+      action.setText(
+          Policy.bind("HistoryView.revertChangesFromRevision", entry.getRevision().toString()));
+    } else {
+      action.setText(Policy.bind("HistoryView.revertChangesFromRevisions"));
     }
-    ISelection selection = getSelection();
-    if (selection instanceof IStructuredSelection) {
-      IStructuredSelection ss = (IStructuredSelection) selection;
-      if (ss.size() == 1) {
-        ILogEntry currentSelection = getLogEntry(ss);
-        revertChangesAction.setText(
-            Policy.bind(
-                "HistoryView.revertChangesFromRevision",
-                "" //$NON-NLS-1$ //$NON-NLS-2$
-                    + currentSelection.getRevision().getNumber()));
-      }
-      if (ss.size() > 1) {
-        revertChangesAction.setText(
-            Policy.bind("HistoryView.revertChangesFromRevisions")); // $NON-NLS-1$
-      }
-    }
-    revertChangesAction.setImageDescriptor(
+    action.setImageDescriptor(
         SVNUIPlugin.getPlugin().getImageDescriptor(ISVNUIConstants.IMG_MENU_MARKMERGED));
-    revertChangesAction.setEnabled(revertEnabled);
-    return revertChangesAction;
+    action.setEnabled(ranges.length != 0);
+    return action;
   }
 
   private GenerateChangeLogAction getGenerateChangeLogAction() {
@@ -2750,122 +2601,116 @@ public class SVNHistoryPage extends HistoryPage
     return getNextAction;
   }
 
-  /**
-   * All context menu actions use this class This action : - updates currentSelection - action.run
-   */
-  private Action getContextMenuAction(String title, final IWorkspaceRunnable action) {
+  private enum FileAction {
+    GET_CONTENTS,
+    UPDATE
+  }
+
+  private Action getContextMenuAction(String title, FileAction operation) {
     return new Action(title) {
       public void run() {
+        // The history page can follow a different editor while the worker is running.
+        if (!(resource instanceof IFile file)
+            || !(getSelection() instanceof IStructuredSelection selected)
+            || selected.size() != 1) return;
+        ILogEntry entry = getLogEntry(selected);
+        if (entry == null || !(entry.getRemoteResource() instanceof ISVNRemoteFile revision)) return;
+        long stamp = file.getModificationStamp();
+        IWorkbenchPart part =
+            operation == FileAction.UPDATE ? getSite().getPage().getActivePart() : null;
         try {
-          if (resource == null) return;
           PlatformUI.getWorkbench()
               .getProgressService()
               .run(
                   true,
                   true,
-                  new IRunnableWithProgress() {
-                    public void run(IProgressMonitor monitor) throws InvocationTargetException {
-                      try {
-                        action.run(monitor);
-                      } catch (CoreException e) {
-                        throw new InvocationTargetException(e);
+                  monitor -> {
+                    try {
+                      if (monitor.isCanceled() || !confirmOverwrite(file) || monitor.isCanceled())
+                        return;
+                      if (operation == FileAction.UPDATE) {
+                        updateFile(file, stamp, revision, part, monitor);
+                      } else {
+                        if (revision instanceof RemoteResource remote) {
+                          remote.setPegRevision(
+                              SVNWorkspaceRoot.getSVNResourceFor(file).getRevision());
+                        }
+                        RevisionReplacement.apply(file, stamp, revision, monitor);
                       }
+                    } catch (OperationCanceledException canceled) {
+                      throw new InterruptedException();
+                    } catch (CoreException e) {
+                      throw new InvocationTargetException(e);
                     }
                   });
         } catch (InvocationTargetException e) {
           SVNUIPlugin.openError(
               getSite().getShell(), null, null, e, SVNUIPlugin.LOG_NONTEAM_EXCEPTIONS);
         } catch (InterruptedException e) {
-          // Do nothing
+          // Canceled by the user.
         }
       }
 
-      // we don't allow multiple selection
       public boolean isEnabled() {
-        ISelection selection = getSelection();
-        return selection instanceof IStructuredSelection
-            && ((IStructuredSelection) selection).size() == 1;
+        return resource instanceof IFile
+            && getSelection() instanceof IStructuredSelection selected
+            && selected.size() == 1;
       }
     };
   }
 
-  /**
-   * Ask the user to confirm the overwrite of the file if the file has been modified since last
-   * commit
-   */
-  private boolean confirmOverwrite() {
-    IFile file = (IFile) resource;
-    if (file != null && file.exists()) {
-      ISVNLocalFile svnFile = SVNWorkspaceRoot.getSVNFileFor(file);
-      try {
-        if (svnFile.isDirty()) {
-          String title = Policy.bind("HistoryView.overwriteTitle"); // $NON-NLS-1$
-          String msg = Policy.bind("HistoryView.overwriteMsg"); // $NON-NLS-1$
-          final MessageDialog dialog =
-              new MessageDialog(
-                  getSite().getShell(),
-                  title,
-                  null,
-                  msg,
-                  MessageDialog.QUESTION,
-                  new String[] {IDialogConstants.YES_LABEL, IDialogConstants.CANCEL_LABEL},
-                  0);
-          final int[] result = new int[1];
-          getSite()
-              .getShell()
-              .getDisplay()
-              .syncExec(
-                  new Runnable() {
-                    public void run() {
-                      result[0] = dialog.open();
-                    }
-                  });
-          if (result[0] != 0) {
-            // cancel
-            return false;
-          }
-        }
-      } catch (SVNException e) {
-        SVNUIPlugin.log(e.getStatus());
-      }
+  private void updateFile(
+      IFile file, long stamp, ISVNRemoteFile revision, IWorkbenchPart part, IProgressMonitor monitor)
+      throws CoreException, InvocationTargetException, InterruptedException {
+    if (file.getModificationStamp() != stamp || !file.isSynchronized(IResource.DEPTH_ZERO)) {
+      throw new SVNException(Policy.bind("SVNCompareRevisionsInput.targetChanged"));
     }
-    return true;
+    new ReplaceOperation(part, file, revision.getLastChangedRevision()).run(monitor);
+    if (monitor.isCanceled()) return;
+    ProjectProperties properties = ProjectProperties.getProjectProperties(file);
+    Display.getDefault()
+        .asyncExec(
+            () -> {
+              if (!file.equals(resource)
+                  || tableHistoryViewer == null
+                  || tableHistoryViewer.getControl().isDisposed()) return;
+              historyTableProvider.setRemoteResource(revision);
+              historyTableProvider.setProjectProperties(properties);
+              tableHistoryViewer.refresh();
+            });
+  }
+
+  /** A failed status lookup must not authorize an overwrite. */
+  private boolean confirmOverwrite(IFile file) throws SVNException {
+    // Do not rely on the decorator cache, which can still predate a local edit.
+    LocalResourceStatus status =
+        file.getLocation() == null ? null : SVNWorkspaceRoot.peekResourceStatusFor(file);
+    if (status == null || !status.isManaged()) {
+      throw new SVNException(Policy.bind("HistoryView.statusUnavailable"));
+    }
+    if (!status.isDirty()) return true;
+    boolean[] approved = {false};
+    Display.getDefault()
+        .syncExec(
+            () -> {
+              if (!file.equals(resource) || getSite() == null || getSite().getShell().isDisposed())
+                return;
+              MessageDialog dialog =
+                  new MessageDialog(
+                      getSite().getShell(),
+                      Policy.bind("HistoryView.overwriteTitle"),
+                      null,
+                      Policy.bind("HistoryView.overwriteMsg"),
+                      MessageDialog.QUESTION,
+                      new String[] {IDialogConstants.YES_LABEL, IDialogConstants.CANCEL_LABEL},
+                      0);
+              approved[0] = dialog.open() == 0;
+            });
+    return approved[0];
   }
 
   private ISelection getSelection() {
     return selection;
-  }
-
-  private ILogEntry getFirstElement() {
-    ILogEntry firstElement = null;
-    ISelection selection = getSelection();
-    if (selection instanceof IStructuredSelection) {
-      IStructuredSelection ss = (IStructuredSelection) selection;
-      Iterator iter = ss.iterator();
-      while (iter.hasNext()) {
-        ILogEntry element = (ILogEntry) iter.next();
-        if (firstElement == null
-            || element.getRevision().getNumber() > firstElement.getRevision().getNumber())
-          firstElement = element;
-      }
-    }
-    return firstElement;
-  }
-
-  private ILogEntry getLastElement() {
-    ILogEntry lastElement = null;
-    ISelection selection = getSelection();
-    if (selection instanceof IStructuredSelection) {
-      IStructuredSelection ss = (IStructuredSelection) selection;
-      Iterator iter = ss.iterator();
-      while (iter.hasNext()) {
-        ILogEntry element = (ILogEntry) iter.next();
-        if (lastElement == null
-            || element.getRevision().getNumber() < lastElement.getRevision().getNumber())
-          lastElement = element;
-      }
-    }
-    return lastElement;
   }
 
   private final class GetNextAction extends Action implements IPropertyChangeListener {
@@ -3374,22 +3219,41 @@ public class SVNHistoryPage extends HistoryPage
     }
   }
 
-  class FetchChangePathJob extends Job {
-    public ILogEntry logEntry;
+  private final class FetchChangePathJob extends Job {
+    private final ILogEntry logEntry;
+    private final Display display;
 
-    public FetchChangePathJob() {
-      super(Policy.bind("HistoryView.fetchChangePathJob")); // $NON-NLS-1$;
-    }
-
-    public void setLogEntry(ILogEntry logEntry) {
+    FetchChangePathJob(ILogEntry logEntry, Display display) {
+      super(Policy.bind("HistoryView.fetchChangePathJob")); // $NON-NLS-1$
       this.logEntry = logEntry;
+      this.display = display;
+      setRule(changePathRule);
     }
 
     public IStatus run(IProgressMonitor monitor) {
-      if (logEntry.getResource() != null) {
-        setCurrentLogEntryChangePath(logEntry.getLogEntryChangePaths());
+      if (monitor.isCanceled() || logEntry.getResource() == null) return Status.CANCEL_STATUS;
+      LogEntryChangePath[] paths = logEntry.getLogEntryChangePaths();
+      if (monitor.isCanceled() || display.isDisposed()) return Status.CANCEL_STATUS;
+      try {
+        display.asyncExec(() -> publish(paths));
+      } catch (SWTException e) {
+        if (e.code != SWT.ERROR_DEVICE_DISPOSED) throw e;
+        return Status.CANCEL_STATUS;
       }
       return Status.OK_STATUS;
+    }
+
+    private void publish(LogEntryChangePath[] paths) {
+      // Check the request as well as the row: the user may have returned to the same row.
+      if (fetchChangePathJob != this) return;
+      fetchChangePathJob = null;
+      if (shutdown
+          || paths == null
+          || !showAffectedPaths
+          || changePathsViewer.getControl().isDisposed()
+          || changePathsViewer.getInput() != logEntry) return;
+      currentLogEntryChangePath = paths;
+      changePathsViewer.refresh();
     }
   }
 
