@@ -14,11 +14,16 @@ import org.tigris.subversion.subclipse.core.SVNClientManager;
 import org.tigris.subversion.subclipse.core.SVNException;
 import org.tigris.subversion.subclipse.core.SVNProviderPlugin;
 import org.tigris.subversion.svnclientadapter.ISVNClientAdapter;
+import org.tigris.subversion.svnclientadapter.SVNClientException;
 
 /** Tests the production client entry points with test-only registration and no JNI. */
 public class ClientSelectionTest {
   private static File configDirectory;
   private static SVNClientManager activeManager;
+  private static boolean shared = true;
+  private static boolean failSetup;
+  private static boolean failCleanup;
+  private static int releases;
 
   private static void checkOutsideManagerMonitor() {
     check(!Thread.holdsLock(activeManager), "SVN client calls must not hold the manager monitor");
@@ -30,11 +35,18 @@ public class ClientSelectionTest {
               ClientSelectionTest.class.getClassLoader(),
               new Class<?>[] {ISVNClientAdapter.class},
               new InvocationHandler() {
-                public Object invoke(Object proxy, Method method, Object[] args) {
+                public Object invoke(Object proxy, Method method, Object[] args)
+                    throws SVNClientException {
                   checkOutsideManagerMonitor();
                   if ("getAdminDirectoryName".equals(method.getName())) return ".svn";
-                  if ("isThreadsafe".equals(method.getName())) return Boolean.TRUE;
+                  if ("isThreadsafe".equals(method.getName())) return Boolean.valueOf(shared);
+                  if ("dispose".equals(method.getName())) {
+                    releases++;
+                    if (failCleanup) throw new IllegalStateException("cleanup failed");
+                    return null;
+                  }
                   if ("setConfigDirectory".equals(method.getName())) {
+                    if (failSetup) throw new SVNClientException("invalid configuration");
                     configDirectory = (File) args[0];
                     return null;
                   }
@@ -43,7 +55,7 @@ public class ClientSelectionTest {
               });
 
   private enum Kind implements ISVNClientWrapper {
-    UNAVAILABLE, BAD_PROBE, BAD_CREATION, EMPTY, READY, SVN_KIT, FATAL, LEGACY;
+    UNAVAILABLE, BAD_PROBE, BAD_CREATION, EMPTY, OWNED, READY, SVN_KIT, FATAL, LEGACY;
 
     int calls;
 
@@ -131,6 +143,34 @@ public class ClientSelectionTest {
       if (!"propagate".equals(e.getMessage())) throw e;
     }
 
+    providers.put(Activator.JAVAHL_CLIENT, Kind.OWNED);
+    manager.setConfigDir(new File("test-config-invalid"));
+    shared = false;
+    failSetup = true;
+    for (int attempt = 1; attempt <= 2; attempt++) {
+      failCleanup = attempt == 2;
+      try {
+        manager.getSVNClient();
+        throw new AssertionError("did not reject an invalid configuration");
+      } catch (SVNException expected) {
+        check(expected.getStatus().getMessage().contains("invalid configuration"), "report setup");
+        Throwable[] suppressed = expected.getSuppressed();
+        check(suppressed.length == (failCleanup ? 1 : 0), "record cleanup failure if present");
+        if (failCleanup) {
+          check(suppressed[0] instanceof IllegalStateException
+              && "cleanup failed".equals(suppressed[0].getMessage()), "report cleanup failure");
+        }
+      }
+      check(releases == attempt, "dispose the unassigned client exactly once after setup failure");
+    }
+    failSetup = false;
+    failCleanup = false;
+    ISVNClientAdapter owned = manager.getSVNClient();
+    check(owned == CLIENT && releases == 2 && Kind.OWNED.calls == 3, "retry with a new client");
+    manager.returnSVNClient(owned);
+    check(releases == 3, "normal client disposal belongs to the caller");
+
+    shared = true;
     providers.put(Activator.JAVAHL_CLIENT, Kind.READY);
     File first = new File("test-config-one");
     manager.setConfigDir(first);
@@ -140,6 +180,9 @@ public class ClientSelectionTest {
     manager.setConfigDir(next);
     check(manager.getSVNClient() == CLIENT && next.equals(configDirectory), "refresh cached config");
     check(Kind.READY.calls == 1 && Kind.SVN_KIT.calls == 0, "no replacement client created");
+
+    manager.returnSVNClient(CLIENT);
+    check(releases == 3, "never dispose the shared client");
 
     check(!Preferences.requiresPasswordStoreWorkaround(null), "missing JavaHL");
     check(!Preferences.requiresPasswordStoreWorkaround(Kind.EMPTY), "unknown version");
