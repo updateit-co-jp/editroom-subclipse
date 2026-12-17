@@ -9,6 +9,7 @@
  */
 package org.tigris.subversion.subclipse.mylyn;
 
+import java.util.regex.PatternSyntaxException;
 import org.eclipse.core.resources.IResource;
 import org.eclipse.mylyn.internal.tasks.core.AbstractTask;
 import org.eclipse.mylyn.internal.tasks.ui.TasksUiPlugin;
@@ -30,6 +31,7 @@ import org.tigris.subversion.svnclientadapter.ISVNLogMessage;
 import org.tigris.subversion.svnclientadapter.ISVNProperty;
 import org.tigris.subversion.svnclientadapter.SVNClientException;
 import org.tigris.subversion.svnclientadapter.SVNRevision;
+import org.tigris.subversion.svnclientadapter.SVNUrl;
 
 /**
  * <code>ILinkedTaskInfo</code> implementation for lazy loading of the Subversion info.
@@ -115,40 +117,81 @@ class SubclipseLinkedTaskInfo extends AbstractTaskReference {
       if (local != null
           && (changeSet == null || changeSet.getSyncInfoSet().getSyncInfo(local) != null)) {
         props = ProjectProperties.getProjectProperties(local);
-        if (props != null) trackerUrl = props.getUrl();
       } else if (svnResource != null) {
-        trackerUrl = getRemoteTrackerUrl(svnResource);
+        props = getRemoteProperties(svnResource);
       }
+      if (props != null) trackerUrl = props.getUrl();
     } catch (SVNException | SVNClientException ex) {
       // Project properties are optional. Keep links from the log message available.
     }
 
     String text = getText();
     if (text != null && !text.isEmpty()) {
-      String[] urls =
-          props == null
-              ? ProjectProperties.getUrls(text).getUrls()
-              : props.getLinkList(text).getUrls();
+      String[] urls = links(props, text);
       if (urls != null && urls.length > 0) taskFullUrl = urls[0];
     }
     initialized = true;
   }
 
-  private static String getRemoteTrackerUrl(ISVNResource resource)
+  private static String[] links(ProjectProperties props, String text) {
+    if (props != null && (props.getLogregex() == null || !props.getLogregex().isBlank())) {
+      try {
+        return props.getLinkList(text).getUrls();
+      } catch (PatternSyntaxException ex) {
+        // An invalid tracker expression must not hide URLs in the original comment.
+      }
+    }
+    return ProjectProperties.getUrls(text).getUrls();
+  }
+
+  private static ProjectProperties getRemoteProperties(ISVNResource resource)
       throws SVNException, SVNClientException {
     if (resource.getUrl() == null) return null;
     SVNClientManager manager = SVNProviderPlugin.getPlugin().getSVNClientManager();
     ISVNClientAdapter client = manager.getSVNClient();
     try {
       ISVNProperty[] properties = client.getProperties(resource.getUrl());
-      if (properties != null) {
-        for (ISVNProperty property : properties) {
-          if ("bugtraq:url".equals(property.getName())) return property.getValue();
+      if (properties == null) return null;
+
+      // Mylyn is optional and can be updated separately from the installed UI bundle.
+      // Reuse its link parser, using only the existing ProjectProperties API.
+      ProjectProperties props = new ProjectProperties();
+      for (ISVNProperty property : properties) {
+        switch (property.getName()) {
+          case "bugtraq:url" -> props.setUrl(resolveTrackerUrl(resource, property.getValue()));
+          case "bugtraq:message" -> props.setMessage(property.getValue());
+          case "bugtraq:logregex" -> props.setLogregex(property.getValue());
+          case "bugtraq:number" -> props.setNumber(Boolean.parseBoolean(property.getValue()));
+          case "bugtraq:append" -> props.setAppend(Boolean.parseBoolean(property.getValue()));
         }
       }
-      return null;
+      return props;
     } finally {
       manager.returnSVNClient(client);
     }
+  }
+
+  // Resolve the two relative forms without parsing or escaping the literal %BUGID% token.
+  private static String resolveTrackerUrl(ISVNResource resource, String url) {
+    if (url == null) return null;
+    if (url.startsWith("^/")) {
+      var repository = resource.getRepository();
+      if (repository == null || repository.getUrl() == null) return null;
+      SVNUrl root = repository.getUrl();
+      String path = url.substring(1);
+      while (path.startsWith("/../") && root.getParent() != null) {
+        root = root.getParent();
+        path = path.substring(3);
+      }
+      return root + path;
+    }
+    if (url.startsWith("/")) {
+      String location = resource.getUrl().toString();
+      int scheme = location.indexOf("://");
+      if (scheme < 0) return null;
+      int slash = location.indexOf('/', scheme + 3);
+      return (slash < 0 ? location : location.substring(0, slash)) + url;
+    }
+    return url;
   }
 }
