@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Stage private binaries for the optional Linux x86_64 candidate, never for the normal release job.
+# Stage binaries for the optional Linux x86_64 update site.
 set -euo pipefail
 if [[ $# != 6 || $(uname -s) != Linux || $(uname -m) != x86_64 ]]; then
     echo "Usage (Linux x86_64): bash $0 API.jar LIBSVN_DIR JNI.so LICENSE NOTICE PROVENANCE.md" >&2
@@ -30,8 +30,10 @@ cp -- "$api" "$scratch/lib/svn-javahl.jar"
 # Reuse the adapter already distributed by this repository; do not take this from the JNI packages.
 cp -- bundles/svnapi.javahl/vendor/adapter-javahl-1.9.4.jar "$scratch/lib/adapter-javahl.jar"
 cp -- "$jni" "$scratch/native/libsvnjavahl-1.so"
-for path in "$libs"/libsvn_*-1.so.1; do
-    [[ -f "$path" ]] || { echo "No libsvn shared libraries in $libs" >&2; exit 2; }
+shopt -s nullglob
+svn_libraries=("$libs"/libsvn_*-1.so.[0-9])
+(( ${#svn_libraries[@]} )) || { echo "No libsvn shared libraries in $libs" >&2; exit 2; }
+for path in "${svn_libraries[@]}"; do
     cp -- "$path" "$scratch/native/$(basename -- "$path")"
 done
 for path in "$scratch/native/"*.so*; do

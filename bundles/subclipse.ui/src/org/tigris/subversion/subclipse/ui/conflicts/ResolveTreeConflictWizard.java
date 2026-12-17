@@ -1,17 +1,22 @@
 package org.tigris.subversion.subclipse.ui.conflicts;
 
+import static org.tigris.subversion.svnclientadapter.SVNConflictDescriptor.Action.delete;
+
 import java.io.File;
+import java.lang.reflect.InvocationTargetException;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
 import org.eclipse.compare.CompareUI;
 import org.eclipse.compare.internal.CompareAction;
 import org.eclipse.compare.internal.CompareEditor;
+import org.eclipse.core.resources.IFile;
 import org.eclipse.core.resources.IProject;
 import org.eclipse.core.resources.IResource;
 import org.eclipse.core.runtime.CoreException;
 import org.eclipse.core.runtime.IStatus;
 import org.eclipse.core.runtime.NullProgressMonitor;
+import org.eclipse.core.runtime.OperationCanceledException;
 import org.eclipse.jface.action.Action;
 import org.eclipse.jface.action.IAction;
 import org.eclipse.jface.dialogs.MessageDialog;
@@ -27,6 +32,7 @@ import org.eclipse.ui.IWorkbenchPart;
 import org.eclipse.ui.IWorkbenchPartReference;
 import org.tigris.subversion.subclipse.core.ISVNLocalResource;
 import org.tigris.subversion.subclipse.core.ISVNRemoteResource;
+import org.tigris.subversion.subclipse.core.ISVNRepositoryLocation;
 import org.tigris.subversion.subclipse.core.SVNException;
 import org.tigris.subversion.subclipse.core.commands.GetStatusCommand;
 import org.tigris.subversion.subclipse.core.commands.RevertResourcesCommand;
@@ -35,6 +41,7 @@ import org.tigris.subversion.subclipse.core.resources.SVNWorkspaceRoot;
 import org.tigris.subversion.subclipse.ui.Messages;
 import org.tigris.subversion.subclipse.ui.SVNUIPlugin;
 import org.tigris.subversion.subclipse.ui.compare.SVNLocalCompareInput;
+import org.tigris.subversion.subclipse.ui.operations.ReplaceWithRemoteOperation;
 import org.tigris.subversion.subclipse.ui.operations.ResolveOperation;
 import org.tigris.subversion.subclipse.ui.operations.ShowDifferencesAsUnifiedDiffOperationWC;
 import org.tigris.subversion.subclipse.ui.wizards.SizePersistedWizardDialog;
@@ -45,6 +52,7 @@ import org.tigris.subversion.svnclientadapter.ISVNLogMessage;
 import org.tigris.subversion.svnclientadapter.ISVNLogMessageChangePath;
 import org.tigris.subversion.svnclientadapter.ISVNStatus;
 import org.tigris.subversion.svnclientadapter.SVNClientException;
+import org.tigris.subversion.svnclientadapter.SVNConflictVersion;
 import org.tigris.subversion.svnclientadapter.SVNRevision;
 import org.tigris.subversion.svnclientadapter.SVNStatusKind;
 import org.tigris.subversion.svnclientadapter.SVNUrl;
@@ -58,6 +66,7 @@ public class ResolveTreeConflictWizard extends Wizard {
 
   //	private ISVNClientAdapter svnClient;
   private ISVNStatus[] statuses;
+  private boolean allStatuses;
   private boolean copiedToRetrieved;
   private boolean remoteCopiedToRetrieved;
   private ISVNStatus copiedTo;
@@ -98,63 +107,29 @@ public class ResolveTreeConflictWizard extends Wizard {
   }
 
   public boolean performFinish() {
+    if (!mainPage.validateMergeTarget()) return false;
     if (mainPage.getReplace()) {
-      mergeException = null;
       try {
-        BusyIndicator.showWhile(
-            Display.getDefault(),
-            new Runnable() {
-              public void run() {
-                try {
-                  svnClient = svnResource.getRepository().getSVNClient();
-                  File file = svnResource.getResource().getLocation().toFile();
-                  svnClient.remove(new File[] {file}, true);
-                  SVNUrl url =
-                      new SVNUrl(
-                          treeConflict.getConflictDescriptor().getSrcRightVersion().getReposURL()
-                              + "/"
-                              + treeConflict
-                                  .getConflictDescriptor()
-                                  .getSrcRightVersion()
-                                  .getPathInRepos()); //$NON-NLS-1$
-                  SVNRevision revision;
-                  int index =
-                      treeConflict
-                          .getConflictDescriptor()
-                          .getSrcRightVersion()
-                          .toString()
-                          .lastIndexOf("@"); // $NON-NLS-1$
-                  if (index == -1) {
-                    revision = SVNRevision.HEAD;
-                  } else {
-                    long number =
-                        Long.parseLong(
-                            treeConflict
-                                .getConflictDescriptor()
-                                .getSrcRightVersion()
-                                .toString()
-                                .substring(index + 1));
-                    revision = new SVNRevision.Number(number);
-                  }
-                  svnClient.copy(url, file, revision);
-                } catch (Exception e) {
-                  mergeException = e;
-                }
-              }
-            });
-        if (mergeException != null) {
-          SVNUIPlugin.log(IStatus.ERROR, mergeException.getMessage(), mergeException);
-          MessageDialog.openError(
-              getShell(), Messages.ResolveTreeConflictWizard_2, mergeException.getMessage());
-          return false;
-        }
-        svnResource.getResource().refreshLocal(IResource.DEPTH_INFINITE, new NullProgressMonitor());
+        SVNConflictVersion source = treeConflict.getConflictDescriptor().getSrcRightVersion();
+        SVNUrl url = new SVNUrl(source.getReposURL()).appendPath(source.getPathInRepos());
+        SVNRevision revision = new SVNRevision.Number(source.getPegRevision());
+        ReplaceWithRemoteOperation operation =
+            new ReplaceWithRemoteOperation(targetPart, svnResource.getResource(), url, revision);
+        // Use the same staged replacement as Replace with Branch/Tag. The wizard must
+        // stay open if fetching the incoming side fails or the user cancels.
+        getContainer().run(true, true, operation);
+        return operation.wasReplaced();
+      } catch (InterruptedException | OperationCanceledException e) {
+        return false;
       } catch (Exception e) {
-        SVNUIPlugin.log(IStatus.ERROR, e.getMessage(), e);
-        MessageDialog.openError(getShell(), Messages.ResolveTreeConflictWizard_2, e.getMessage());
+        Throwable cause =
+            e instanceof InvocationTargetException && e.getCause() != null ? e.getCause() : e;
+        if (cause instanceof OperationCanceledException) return false;
+        String message = cause.getMessage() == null ? cause.toString() : cause.getMessage();
+        SVNUIPlugin.log(IStatus.ERROR, message, cause);
+        MessageDialog.openError(getShell(), Messages.ResolveTreeConflictWizard_2, message);
         return false;
       }
-      return true;
     }
     compare = mainPage.getCompare();
     if (mainPage.getMergeFromRepository()) {
@@ -382,64 +357,146 @@ public class ResolveTreeConflictWizard extends Wizard {
   }
 
   public ISVNStatus getLocalCopiedTo(boolean getAll) throws SVNException, SVNClientException {
-    String endsWithCheck =
-        treeConflict.getConflictDescriptor().getSrcRightVersion().getPathInRepos();
-    IProject project = svnResource.getResource().getProject();
-    if (project != null) {
-      int index = endsWithCheck.indexOf("/" + project.getName() + "/"); // $NON-NLS-1$ //$NON-NLS-2$
-      if (index != -1) endsWithCheck = endsWithCheck.substring(index);
+    if (!copiedToRetrieved) {
+      copiedTo =
+          findLocalCopy(svnResource.getRepository(), treeConflict.getStatus(), getStatuses(getAll));
+      copiedToRetrieved = true;
     }
-    if (copiedTo == null && !copiedToRetrieved) {
-      statuses = getStatuses(getAll);
-      ISVNClientAdapter svnClient = svnResource.getRepository().getSVNClient();
-      for (int i = 0; i < statuses.length; i++) {
-        if (statuses[i].isCopied() && statuses[i].getTextStatus().equals(SVNStatusKind.ADDED)) {
-          ISVNInfo info = svnClient.getInfoFromWorkingCopy(statuses[i].getFile());
-          if (info.getCopyUrl() != null) {
-            if ((svnResource.getUrl() != null
-                    && info.getCopyUrl().toString().equals(svnResource.getUrl().toString()))
-                || (info.getCopyUrl().toString().endsWith(endsWithCheck))) {
-              copiedTo = statuses[i];
-              break;
-            }
-          }
-        }
-      }
-      svnResource.getRepository().returnSVNClient(svnClient);
-    }
-    copiedToRetrieved = true;
     return copiedTo;
   }
 
-  public ISVNStatus getRemoteCopiedTo(boolean getAll) throws Exception {
-    if (remoteCopiedTo == null && !remoteCopiedToRetrieved) {
-      remoteCopiedToRetrieved = true;
-      logMessages = getLogMessages();
-      if (logMessages != null) {
-        for (int i = 0; i < logMessages.length; i++) {
-          ISVNLogMessageChangePath[] changePaths = logMessages[i].getChangedPaths();
-          for (int j = 0; j < changePaths.length; j++) {
-            if (changePaths[j].getAction() == 'A' && changePaths[j].getCopySrcPath() != null) {
-              if ((svnResource.getUrl() != null
-                      && svnResource.getUrl().toString().endsWith(changePaths[j].getCopySrcPath()))
-                  || changePaths[j]
-                      .getCopySrcPath()
-                      .endsWith(svnResource.getIResource().getFullPath().toString())) {
-                statuses = getStatuses(getAll);
-                for (int k = 0; k < statuses.length; k++) {
-                  if (statuses[k].getUrl() != null
-                      && statuses[k].getUrl().toString().endsWith(changePaths[j].getPath())) {
-                    remoteCopiedTo = statuses[k];
-                    return remoteCopiedTo;
-                  }
-                }
-              }
-            }
-          }
+  static ISVNStatus findLocalCopy(
+      ISVNRepositoryLocation repository, ISVNStatus conflict, ISVNStatus[] candidates)
+      throws SVNException, SVNClientException {
+    // A suffix can name a different file or even a different repository. Leave
+    // the wizard unselected unless exactly one copy has the original URL.
+    // The workspace URL can be reconstructed from a decoded path. That can
+    // conflate a literal "%20" with a space, or normalize Unicode file names.
+    // Use the encoded working-copy URL from the actual conflict instead.
+    SVNUrl source = conflict == null ? null : conflict.getUrl();
+    if (source == null || repository == null || candidates == null) return null;
+    // SVNUrl.equals compares internal paths, not their encoded form.
+    String expected = source.toString();
+    ISVNClientAdapter client = null;
+    ISVNStatus match = null;
+    try {
+      for (ISVNStatus candidate : candidates) {
+        if (!candidate.isCopied() || !SVNStatusKind.ADDED.equals(candidate.getTextStatus())) {
+          continue;
+        }
+        if (client == null) client = repository.getSVNClient();
+        ISVNInfo info = client.getInfoFromWorkingCopy(candidate.getFile());
+        SVNUrl from = info == null ? null : info.getCopyUrl();
+        if (from == null) return null;
+        if (expected.equals(from.toString())) {
+          if (match != null) return null;
+          match = candidate;
         }
       }
+      return match;
+    } finally {
+      if (client != null) repository.returnSVNClient(client);
+    }
+  }
+
+  public ISVNStatus getRemoteCopiedTo(boolean getAll) throws Exception {
+    if (!remoteCopiedToRetrieved) {
+      SVNConflictVersion before = treeConflict.getConflictDescriptor().getSrcLeftVersion();
+      SVNConflictVersion after = treeConflict.getConflictDescriptor().getSrcRightVersion();
+      if (before == null || after == null || before.getReposURL() == null) return null;
+      SVNUrl root = new SVNUrl(before.getReposURL());
+      boolean deleted = treeConflict.getConflictDescriptor().getAction() == delete;
+      String target =
+          remoteCopyPath(root, treeConflict.getStatus().getUrl(), getLogMessages(), deleted);
+      if (target != null) {
+        IResource victim = treeConflict.getResource();
+        if (victim == null) return null;
+        ISVNStatus match = null;
+        for (ISVNStatus status : getStatuses(getAll)) {
+          if (!target.equals(repositoryPath(root, status.getUrl()))) continue;
+          // A different item can occupy the URL after a local replacement.
+          // A normal local edit is still a valid destination.
+          if (!usableDestination(status, victim instanceof IFile)) continue;
+          if (match != null) {
+            match = null;
+            break;
+          }
+          match = status;
+        }
+        remoteCopiedTo = match;
+      }
+      remoteCopiedToRetrieved = true;
     }
     return remoteCopiedTo;
+  }
+
+  static boolean usableDestination(ISVNStatus status, boolean file) {
+    SVNStatusKind kind = status.getTextStatus();
+    if (!SVNStatusKind.NORMAL.equals(kind)
+        && !SVNStatusKind.MODIFIED.equals(kind)
+        && !SVNStatusKind.MERGED.equals(kind)) return false;
+    File destination = status.getFile();
+    return destination != null
+        && !status.hasTreeConflict()
+        && (file ? destination.isFile() : destination.isDirectory());
+  }
+
+  // JavaHL returns encoded URLs for statuses but literal repository paths
+  // for log entries. Do not turn a literal "%20" into a space or normalize
+  // distinct Unicode names by constructing an SVNUrl from the log path.
+  private static String repositoryPath(SVNUrl root, SVNUrl url) {
+    if (root == null || url == null) return null;
+    String prefix = root.toString();
+    if (!prefix.endsWith("/")) prefix += "/";
+    String encoded = url.toString();
+    if (!encoded.startsWith(prefix)) return null;
+    try {
+      var relative = new java.net.URI(encoded.substring(prefix.length() - 1));
+      if (relative.getRawQuery() != null || relative.getRawFragment() != null) return null;
+      return relative.getPath();
+    } catch (java.net.URISyntaxException e) {
+      return null;
+    }
+  }
+
+  static String remoteCopyPath(
+      SVNUrl root, SVNUrl source, ISVNLogMessage[] history, boolean deleted) {
+    String expected = repositoryPath(root, source);
+    if (expected == null || history == null) return null;
+    String target = null;
+    long copiedAt = -1;
+    for (ISVNLogMessage entry : history) {
+      ISVNLogMessageChangePath[] changes = entry.getChangedPaths();
+      if (changes == null || entry.getRevision() == null) return null;
+      // For an incoming delete, only a copy in that very revision is a move.
+      // Older copies (including one at the starting revision) are unrelated.
+      if (deleted && !deletesSource(expected, changes)) continue;
+      for (ISVNLogMessageChangePath change : changes) {
+        if (change.getAction() != 'A' || !expected.equals(change.getCopySrcPath())) continue;
+        if (target != null || change.getPath() == null) return null;
+        target = change.getPath();
+        copiedAt = entry.getRevision().getNumber();
+      }
+    }
+    if (target == null) return null;
+    // A later deletion or replacement at this path (or an ancestor)
+    // breaks the link to the original copy, regardless of log order.
+    for (ISVNLogMessage entry : history) {
+      if (entry.getRevision().getNumber() <= copiedAt) continue;
+      for (ISVNLogMessageChangePath change : entry.getChangedPaths()) {
+        if (change.getAction() == 'M') continue;
+        String path = change.getPath();
+        if (path == null || target.equals(path) || target.startsWith(path + "/")) return null;
+      }
+    }
+    return target;
+  }
+
+  private static boolean deletesSource(String expected, ISVNLogMessageChangePath[] changes) {
+    for (ISVNLogMessageChangePath change : changes) {
+      if (change.getAction() == 'D' && expected.equals(change.getPath())) return true;
+    }
+    return false;
   }
 
   public ISVNStatus[] getAdds() throws SVNException {
@@ -458,13 +515,14 @@ public class ResolveTreeConflictWizard extends Wizard {
   }
 
   private ISVNStatus[] getStatuses(boolean getAll) throws SVNException {
-    if (statuses == null) {
+    if (statuses == null || (getAll && !allStatuses)) {
       IProject project = treeConflict.getResource().getProject();
       if (project == null) return new ISVNStatus[0];
       ISVNLocalResource svnProject = SVNWorkspaceRoot.getSVNResourceFor(project);
       GetStatusCommand command = new GetStatusCommand(svnProject, true, getAll);
       command.run(new NullProgressMonitor());
       statuses = command.getStatuses();
+      allStatuses = getAll;
     }
     return statuses;
   }

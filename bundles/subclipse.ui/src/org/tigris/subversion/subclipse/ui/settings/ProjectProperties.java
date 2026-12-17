@@ -164,51 +164,38 @@ public class ProjectProperties {
         }
       }
     } else if (message != null) {
-      int index = message.indexOf(bugID);
-      if (index != -1) {
-        String remainder = null;
-        if (message.length() > index + bugID.length())
-          remainder = message.substring(index + bugID.length());
-        else remainder = "";
-        String tag = message.substring(0, index);
-        index = commitMessage.indexOf(tag);
-        if (index != -1) {
-          index = index + tag.length();
-          int start = index;
-          StringBuffer issue = new StringBuffer();
-          while (index < commitMessage.length()) {
-            if (commitMessage.substring(index, index + 1).equals(",")) { // $NON-NLS-1$
-              int range[] = {start, issue.length()};
-              String url = getResolvedUrl(issue.toString());
-              if ((url != null) && (url.trim().length() > 0)) {
-                links.add(range);
-                urls.add(url);
+      int marker = message.indexOf(bugID);
+      if (marker != -1) {
+        String prefix = message.substring(0, marker);
+        int match = commitMessage.indexOf(prefix);
+        if (match != -1) {
+          int start = match + prefix.length();
+          int end = start;
+          while (end < commitMessage.length()
+              && commitMessage.charAt(end) != '\n'
+              && commitMessage.charAt(end) != '\r') end++;
+
+          String suffix = message.substring(marker + bugID.length()).stripTrailing();
+          while (end > start && Character.isWhitespace(commitMessage.charAt(end - 1))) end--;
+          if (end - start >= suffix.length() && commitMessage.startsWith(suffix, end - suffix.length()))
+            end -= suffix.length();
+
+          // Use offsets in the original comment: trimming or splitting a copy loses link positions.
+          for (int pos = start; pos <= end; pos++) {
+            if (pos < end && commitMessage.charAt(pos) != ',') continue;
+            int limit = pos;
+            while (start < limit && Character.isWhitespace(commitMessage.charAt(start))) start++;
+            while (limit > start && Character.isWhitespace(commitMessage.charAt(limit - 1))) limit--;
+            if (start < limit) {
+              String issue = commitMessage.substring(start, limit);
+              texts.add(issue);
+              String target = getResolvedUrl(issue);
+              if (target != null && !target.isBlank()) {
+                links.add(new int[] {start, limit - start});
+                urls.add(target);
               }
-              start = index + 1;
-              issue = new StringBuffer();
-            } else {
-              if (commitMessage.substring(index, index + 1).equals("\n")
-                  || commitMessage.substring(index, index + 1).equals("\r"))
-                break; //$NON-NLS-1$ //$NON-NLS-2$
-              if (commitMessage.substring(index).trim().equals(remainder.trim())) break;
-              if (commitMessage.substring(index).startsWith(remainder + "\n")) break;
-              if (commitMessage.substring(index, index + 1).equals(" ")) {
-                int lineIndex = commitMessage.indexOf("\n", index);
-                if (lineIndex == -1) lineIndex = commitMessage.indexOf("\r", index);
-                if (lineIndex != -1) {
-                  if (commitMessage.substring(index, lineIndex - 1).trim().length() == 0) break;
-                }
-              }
-              issue.append(commitMessage.substring(index, index + 1));
             }
-            index++;
-          }
-          int range[] = {start, issue.length()};
-          String url = getResolvedUrl(issue.toString());
-          if ((url != null) && (url.trim().length() > 0)) {
-            links.add(range);
-            urls.add(url);
-            texts.add(issue.toString());
+            start = pos + 1;
           }
         }
       }

@@ -103,7 +103,7 @@ public class SvnWizardUpdatePage extends SvnWizardDialogPage {
     GridData data = new GridData(GridData.FILL_BOTH);
     composite.setLayoutData(data);
 
-    final Composite revisionGroup = new Composite(composite, SWT.NULL);
+    Composite revisionGroup = new Composite(composite, SWT.NULL);
     GridLayout revisionLayout = new GridLayout();
     revisionLayout.numColumns = 3;
     revisionLayout.marginWidth = 0;
@@ -211,25 +211,6 @@ public class SvnWizardUpdatePage extends SvnWizardDialogPage {
     }
     DepthComboHelper.addDepths(depthCombo, true, true, defaultDepth);
 
-    depthCombo.addSelectionListener(
-        new SelectionAdapter() {
-          public void widgetSelected(SelectionEvent evt) {
-            if (depthCombo.getText().equals(ISVNUIConstants.DEPTH_EXCLUDE)) {
-              setDepthButton.setSelection(true);
-              setDepthButton.setEnabled(false);
-              ignoreExternalsButton.setVisible(false);
-              forceButton.setVisible(false);
-              revisionGroup.setVisible(false);
-            } else {
-              setDepthButton.setEnabled(true);
-              ignoreExternalsButton.setVisible(true);
-              forceButton.setVisible(true);
-              revisionGroup.setVisible(true);
-            }
-            setPageComplete(canFinish());
-          }
-        });
-
     setDepthButton = new Button(parameterGroup, SWT.CHECK);
     setDepthButton.setText(Policy.bind("SvnDialog.setDepth")); // $NON-NLS-1$
     data = new GridData();
@@ -249,6 +230,14 @@ public class SvnWizardUpdatePage extends SvnWizardDialogPage {
     data.horizontalSpan = 2;
     forceButton.setLayoutData(data);
     forceButton.setSelection(true);
+
+    // Keep the revision field accessible: validation and Finish still read it.
+    DepthComboHelper.bindOptions(
+        depthCombo,
+        setDepthButton,
+        () -> setPageComplete(canFinish()),
+        ignoreExternalsButton,
+        forceButton);
 
     Group conflictGroup = new Group(composite, SWT.NONE);
     conflictGroup.setText(Policy.bind("SvnWizardUpdatePage.0")); // $NON-NLS-1$

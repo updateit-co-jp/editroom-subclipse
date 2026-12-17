@@ -39,6 +39,7 @@ import org.eclipse.swt.widgets.TableColumn;
 import org.eclipse.swt.widgets.Text;
 import org.eclipse.ui.PlatformUI;
 import org.eclipse.ui.model.WorkbenchLabelProvider;
+import org.tigris.subversion.subclipse.core.ISVNCoreConstants;
 import org.tigris.subversion.subclipse.core.ISVNLocalResource;
 import org.tigris.subversion.subclipse.core.ISVNRemoteResource;
 import org.tigris.subversion.subclipse.core.SVNException;
@@ -63,7 +64,6 @@ public class SvnWizardSwitchPage extends SvnWizardDialogPage {
   private boolean showUrl;
 
   private UrlCombo urlCombo;
-  private Composite revisionGroup;
   private Text revisionText;
   private Button logButton;
   private Button headButton;
@@ -173,7 +173,7 @@ public class SvnWizardSwitchPage extends SvnWizardDialogPage {
             }
           });
 
-      revisionGroup = new Composite(composite, SWT.NULL);
+      Composite revisionGroup = new Composite(composite, SWT.NULL);
       GridLayout revisionLayout = new GridLayout();
       revisionLayout.numColumns = 3;
       revisionLayout.marginWidth = 0;
@@ -225,7 +225,7 @@ public class SvnWizardSwitchPage extends SvnWizardDialogPage {
 
       logButton = new Button(revisionGroup, SWT.PUSH);
       logButton.setText(Policy.bind("MergeDialog.showLog")); // $NON-NLS-1$
-      logButton.setEnabled(false);
+      logButton.setEnabled(!headButton.getSelection());
       logButton.addSelectionListener(
           new SelectionAdapter() {
             public void widgetSelected(SelectionEvent e) {
@@ -294,31 +294,6 @@ public class SvnWizardSwitchPage extends SvnWizardDialogPage {
     depthCombo = new Combo(parameterGroup, SWT.READ_ONLY);
     DepthComboHelper.addDepths(depthCombo, true, true, ISVNUIConstants.DEPTH_UNKNOWN);
 
-    depthCombo.addSelectionListener(
-        new SelectionAdapter() {
-          public void widgetSelected(SelectionEvent evt) {
-            if (depthCombo.getText().equals(ISVNUIConstants.DEPTH_EXCLUDE)) {
-              setDepthButton.setSelection(true);
-              setDepthButton.setEnabled(false);
-              ignoreExternalsButton.setVisible(false);
-              forceButton.setVisible(false);
-              ignoreAncestryButton.setVisible(false);
-              if (revisionGroup != null) {
-                revisionGroup.setVisible(false);
-              }
-            } else {
-              setDepthButton.setEnabled(true);
-              ignoreExternalsButton.setVisible(true);
-              forceButton.setVisible(true);
-              ignoreAncestryButton.setVisible(true);
-              if (revisionGroup != null) {
-                revisionGroup.setVisible(true);
-              }
-            }
-            setPageComplete(canFinish());
-          }
-        });
-
     setDepthButton = new Button(parameterGroup, SWT.CHECK);
     setDepthButton.setText(Policy.bind("SvnDialog.setDepth")); // $NON-NLS-1$
     data = new GridData();
@@ -344,6 +319,15 @@ public class SvnWizardSwitchPage extends SvnWizardDialogPage {
     data.horizontalSpan = 2;
     ignoreAncestryButton.setLayoutData(data);
     ignoreAncestryButton.setSelection(false);
+
+    // Keep the revision field accessible: validation and Finish still read it.
+    DepthComboHelper.bindOptions(
+        depthCombo,
+        setDepthButton,
+        () -> setPageComplete(canFinish()),
+        ignoreExternalsButton,
+        forceButton,
+        ignoreAncestryButton);
 
     Group conflictGroup = new Group(composite, SWT.NONE);
     conflictGroup.setText(Policy.bind("SvnWizardUpdatePage.0")); // $NON-NLS-1$
@@ -559,7 +543,7 @@ public class SvnWizardSwitchPage extends SvnWizardDialogPage {
       if (!(urlCombo.getText().length() > 0
           && (headButton.getSelection() || (revisionText.getText().trim().length() > 0))))
         return false;
-      if (depthCombo.getText().equals(ISVNUIConstants.DEPTH_EXCLUDE)) {
+      if (DepthComboHelper.getDepth(depthCombo) == ISVNCoreConstants.DEPTH_EXCLUDE) {
         if (commonRoot == null || !urlCombo.getText().equals(commonRoot)) {
           setErrorMessage(Policy.bind("SwitchDialog.excludeAndSwitchError")); // $NON-NLS-1$
           return false;

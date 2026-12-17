@@ -11,6 +11,7 @@ package org.tigris.subversion.subclipse.ui.history;
 
 import java.text.DateFormat;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.Date;
 import java.util.List;
 import org.eclipse.core.runtime.IAdaptable;
@@ -89,6 +90,10 @@ public class HistoryTableProvider {
   private static final int COL_AUTHOR = 4;
   private static final int COL_COMMENT = 5;
   private static final int COL_BUGS = 6;
+
+  private static final Comparator<Date> DATE_ORDER = Comparator.nullsFirst(Comparator.naturalOrder());
+  private static final Comparator<String> TEXT_ORDER =
+      Comparator.nullsFirst(Comparator.naturalOrder());
 
   /** The history label provider. */
   class HistoryLabelProvider extends LabelProvider implements ITableLabelProvider, IFontProvider {
@@ -171,6 +176,7 @@ public class HistoryTableProvider {
   }
 
   private String getBugstringFromComment(String comment) {
+    if (comment == null) return ""; //$NON-NLS-1$
     String display = "";
     if (projectProperties != null) {
       LinkList ll = projectProperties.getLinkList(comment);
@@ -225,7 +231,6 @@ public class HistoryTableProvider {
         result = super.compare(viewer, o1, o2);
       } else {
         int[] columnSortOrder = SORT_ORDERS_BY_COLUMN[columnNumber];
-        ;
         for (int i = 0; i < columnSortOrder.length; ++i) {
           result = compareColumnValue(columnSortOrder[i], e1, e2);
           if (result != 0) break;
@@ -241,28 +246,19 @@ public class HistoryTableProvider {
       if (column > 1 && !includeTags) column++;
       switch (column) {
         case COL_REVISION: /* revision */
-          return (e2.getRevision().getNumber() < e1.getRevision().getNumber()
-              ? -1
-              : (e2.getRevision() == e1.getRevision() ? 0 : 1));
+          return Long.compare(e2.getRevision().getNumber(), e1.getRevision().getNumber());
         case COL_MERGED_REVISIONS: /* merged revisions */
-          return e1.getMergedRevisionsAsString().compareTo(e2.getMergedRevisionsAsString());
-          //					return getCollator().compare(e1.getMergedRevisionsAsString(),
-          // e2.getMergedRevisionsAsString());
+          return TEXT_ORDER.compare(e1.getMergedRevisionsAsString(), e2.getMergedRevisionsAsString());
         case COL_TAGS: /* tags */
           String tags1 = AliasManager.getAliasesAsString(e1.getTags());
           String tags2 = AliasManager.getAliasesAsString(e2.getTags());
-          return tags1.compareTo(tags2);
-          //					return getCollator().compare(tags1, tags2);
+          return TEXT_ORDER.compare(tags1, tags2);
         case COL_DATE: /* date */
-          Date date1 = e1.getDate();
-          Date date2 = e2.getDate();
-          return date1.compareTo(date2);
+          return DATE_ORDER.compare(e1.getDate(), e2.getDate());
         case COL_AUTHOR: /* author */
-          return e1.getAuthor().compareTo(e2.getAuthor());
-          //					return getCollator().compare(e1.getAuthor(), e2.getAuthor());
+          return TEXT_ORDER.compare(e1.getAuthor(), e2.getAuthor());
         case COL_COMMENT: /* comment */
-          return e1.getComment().compareTo(e2.getComment());
-          //					return getCollator().compare(e1.getComment(), e2.getComment());
+          return TEXT_ORDER.compare(e1.getComment(), e2.getComment());
         case COL_BUGS: /* comment */
           if (projectProperties != null) {
             return getBugstringFromComment(e1.getComment())
@@ -276,7 +272,7 @@ public class HistoryTableProvider {
     public int getColumnNumber() {
       return columnNumber;
     }
-    /** Returns true for descending, or false for ascending sorting order. */
+    /** Returns true when the default order of this column is reversed. */
     public boolean isReversed() {
       return reversed;
     }
@@ -515,20 +511,17 @@ public class HistoryTableProvider {
   }
 
   public void setSortColumn(final TableViewer tableViewer, int column) {
-    HistorySorter oldSorter = (HistorySorter) tableViewer.getSorter();
-    if (oldSorter != null && column == oldSorter.getColumnNumber()) {
-      oldSorter.setReversed(!oldSorter.isReversed());
-      if (oldSorter.isReversed()) tableViewer.getTable().setSortDirection(SWT.DOWN);
-      else tableViewer.getTable().setSortDirection(SWT.UP);
+    HistorySorter sorter = (HistorySorter) tableViewer.getSorter();
+    if (sorter != null && column == sorter.getColumnNumber()) {
+      sorter.setReversed(!sorter.isReversed());
       tableViewer.refresh();
     } else {
-      HistorySorter newSorter = new HistorySorter(column);
-      if (column == 0) newSorter.setReversed(true);
-      tableViewer.setSorter(newSorter);
-      if (column == 0) tableViewer.getTable().setSortDirection(SWT.DOWN);
-      else tableViewer.getTable().setSortDirection(SWT.UP);
+      sorter = new HistorySorter(column);
+      tableViewer.setSorter(sorter);
     }
-    //				tableViewer.getTable().setSortColumn((TableColumn)e.widget);
+    // Revision starts newest first; every other column starts in ascending order.
+    boolean descending = (column == COL_REVISION) != sorter.isReversed();
+    tableViewer.getTable().setSortDirection(descending ? SWT.DOWN : SWT.UP);
     tableViewer.getTable().setSortColumn(tableViewer.getTable().getColumn(column));
   }
 }

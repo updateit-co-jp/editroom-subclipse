@@ -10,6 +10,7 @@
 package org.tigris.subversion.subclipse.ui.actions;
 
 import org.eclipse.core.runtime.CoreException;
+import org.eclipse.core.runtime.OperationCanceledException;
 import org.eclipse.jface.dialogs.IDialogConstants;
 import org.eclipse.jface.viewers.ISelection;
 import org.eclipse.jface.viewers.ISelectionChangedListener;
@@ -70,8 +71,11 @@ public class ReplaceWithRevisionAction extends CompareWithRevisionAction {
       if (buttonId == REPLACE_ID) {
         try {
           input.replaceLocalWithCurrentlySelectedRevision();
+        } catch (OperationCanceledException canceled) {
+          return;
         } catch (CoreException e) {
           handle(e);
+          return;
         }
         buttonId = IDialogConstants.OK_ID;
       }
