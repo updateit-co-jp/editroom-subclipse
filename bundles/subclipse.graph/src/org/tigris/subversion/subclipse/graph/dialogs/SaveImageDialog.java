@@ -13,6 +13,7 @@ import org.eclipse.gef.editparts.LayerManager;
 import org.eclipse.gef.editparts.ScalableRootEditPart;
 import org.eclipse.jface.dialogs.IDialogConstants;
 import org.eclipse.jface.dialogs.IDialogSettings;
+import org.eclipse.jface.dialogs.MessageDialog;
 import org.eclipse.jface.dialogs.TrayDialog;
 import org.eclipse.swt.SWT;
 import org.eclipse.swt.custom.BusyIndicator;
@@ -40,6 +41,7 @@ import org.eclipse.swt.widgets.Shell;
 import org.eclipse.swt.widgets.Text;
 import org.tigris.subversion.subclipse.graph.Activator;
 import org.tigris.subversion.subclipse.graph.editors.RevisionGraphEditor;
+import org.tigris.subversion.subclipse.ui.Policy;
 
 public class SaveImageDialog extends TrayDialog {
   private RevisionGraphEditor editor;
@@ -120,10 +122,11 @@ public class SaveImageDialog extends TrayDialog {
     ModifyListener modifyListener =
         new ModifyListener() {
           public void modifyText(ModifyEvent e) {
-            okButton.setEnabled(canFinish());
+            okButton.setEnabled(outputFile() != null);
           }
         };
     fileText.addModifyListener(modifyListener);
+    fileTypeCombo.addModifyListener(modifyListener);
 
     FocusListener focusListener =
         new FocusAdapter() {
@@ -150,6 +153,16 @@ public class SaveImageDialog extends TrayDialog {
   }
 
   protected void okPressed() {
+    File output = outputFile();
+    if (output == null) return;
+    String fileName = output.getPath();
+    if (output.exists()
+        && !MessageDialog.openConfirm(
+            getShell(),
+            Policy.bind("ReplaceWithAction.confirmOverwrite"),
+            Policy.bind("HistoryView.overwriteOutfile", fileName))) return;
+    if (!fileName.equals(fileText.getText())) fileText.setText(fileName);
+
     settings.put(LAST_OUTPUT, fileTypeCombo.getSelectionIndex());
 
     BusyIndicator.showWhile(
@@ -181,13 +194,6 @@ public class SaveImageDialog extends TrayDialog {
 
             ImageLoader imgLoader = new ImageLoader();
             imgLoader.data = imgData;
-            String extension;
-            if (fileTypeCombo.getText().equals("JPEG")) extension = "jpg";
-            else extension = fileTypeCombo.getText().toLowerCase();
-            String fileName = null;
-            if (!fileText.getText().trim().endsWith("." + extension))
-              fileName = fileText.getText().trim() + "." + extension;
-            else fileName = fileText.getText().trim();
             int imageType = SWT.IMAGE_BMP;
             switch (fileTypeCombo.getSelectionIndex()) {
               case BMP:
@@ -213,29 +219,22 @@ public class SaveImageDialog extends TrayDialog {
     super.okPressed();
   }
 
-  private boolean canFinish() {
-    if (fileText.getText().trim().length() == 0) return false;
-    File file = new File(fileText.getText().trim());
-    return isValidFile(file);
-  }
-
-  private boolean isValidFile(File file) {
-    if (!file.isAbsolute()) return false;
-    if (file.isDirectory()) return false;
-    File parent = file.getParentFile();
-    if (parent == null) return false;
-    if (!parent.exists()) return false;
-    if (!parent.isDirectory()) return false;
-    return true;
+  private File outputFile() {
+    String name = fileText.getText().trim();
+    if (name.isEmpty()) return null;
+    File entered = new File(name);
+    if (!entered.isAbsolute() || entered.isDirectory()) return null;
+    File output = new File(GraphImageName.complete(name, fileTypeCombo.getText()));
+    if (!output.equals(entered) && output.isDirectory()) return null;
+    File parent = output.getParentFile();
+    return parent != null && parent.isDirectory() ? output : null;
   }
 
   private void selectFile() {
-    String extension;
-    if (fileTypeCombo.getText().equals("JPEG")) extension = "jpg";
-    else extension = fileTypeCombo.getText().toLowerCase();
     FileDialog d = new FileDialog(getShell(), SWT.PRIMARY_MODAL | SWT.SAVE);
     d.setText("Save Revision Graph As");
-    d.setFileName(editor.getEditorInput().getName() + "." + extension);
+    d.setFileName(
+        GraphImageName.complete(editor.getEditorInput().getName(), fileTypeCombo.getText()));
     String file = d.open();
     if (file != null) {
       IPath path = new Path(file);
