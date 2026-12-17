@@ -7,6 +7,7 @@ from zipfile import ZipFile
 
 
 def check_bundle(jar, name):
+    check_lucide_notices(jar, name)
     # Tycho 5 translates the PDE execution environment to an OSGi capability.
     manifest = jar.read("META-INF/MANIFEST.MF").decode().replace("\r\n ", "")
     if 'osgi.ee;filter:="(&(osgi.ee=JavaSE)(version=21))"' not in manifest:
@@ -72,6 +73,24 @@ def verify():
             for name in jars:
                 with ZipFile(BytesIO(archive.read(name))) as jar:
                     check(jar, name)
+
+
+def check_lucide_notices(jar, name):
+    if name.startswith("plugins/org.tigris.subversion.subclipse.ui_"):
+        icons = "icons/full/lucide/"
+    elif name.startswith(("plugins/org.tigris.subversion.subclipse.graph_",
+                          "plugins/com.collabnet.subversion.merge_")):
+        icons = "icons/lucide/"
+    else:
+        return
+    about = jar.read("about.html")
+    for notice in ("ATTRIBUTION.txt", "LICENSE.lucide", "LICENSE.feather"):
+        source = icons + notice
+        local = "about_files/lucide/" + notice
+        if (jar.namelist().count(source) != 1 or jar.namelist().count(local) != 1
+                or f'href="{local}"'.encode() not in about
+                or not jar.read(source).strip() or jar.read(local) != jar.read(source)):
+            raise SystemExit(f"{name}: missing or inconsistent Lucide notice: {notice}")
 
 
 if __name__ == "__main__":
