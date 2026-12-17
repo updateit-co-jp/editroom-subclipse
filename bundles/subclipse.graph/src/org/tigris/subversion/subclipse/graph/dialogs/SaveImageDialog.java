@@ -1,6 +1,11 @@
 package org.tigris.subversion.subclipse.graph.dialogs;
 
+import java.io.EOFException;
 import java.io.File;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.file.AccessDeniedException;
+import java.nio.file.FileAlreadyExistsException;
 import org.eclipse.core.runtime.IPath;
 import org.eclipse.core.runtime.Path;
 import org.eclipse.draw2d.Graphics;
@@ -10,11 +15,12 @@ import org.eclipse.draw2d.geometry.Rectangle;
 import org.eclipse.gef.GraphicalViewer;
 import org.eclipse.gef.LayerConstants;
 import org.eclipse.gef.editparts.LayerManager;
-import org.eclipse.gef.editparts.ScalableRootEditPart;
 import org.eclipse.jface.dialogs.IDialogConstants;
 import org.eclipse.jface.dialogs.IDialogSettings;
+import org.eclipse.jface.dialogs.MessageDialog;
 import org.eclipse.jface.dialogs.TrayDialog;
 import org.eclipse.swt.SWT;
+import org.eclipse.swt.SWTException;
 import org.eclipse.swt.custom.BusyIndicator;
 import org.eclipse.swt.events.FocusAdapter;
 import org.eclipse.swt.events.FocusEvent;
@@ -33,13 +39,13 @@ import org.eclipse.swt.widgets.Button;
 import org.eclipse.swt.widgets.Combo;
 import org.eclipse.swt.widgets.Composite;
 import org.eclipse.swt.widgets.Control;
-import org.eclipse.swt.widgets.Display;
 import org.eclipse.swt.widgets.FileDialog;
 import org.eclipse.swt.widgets.Label;
 import org.eclipse.swt.widgets.Shell;
 import org.eclipse.swt.widgets.Text;
 import org.tigris.subversion.subclipse.graph.Activator;
 import org.tigris.subversion.subclipse.graph.editors.RevisionGraphEditor;
+import org.tigris.subversion.subclipse.ui.Policy;
 
 public class SaveImageDialog extends TrayDialog {
   private RevisionGraphEditor editor;
@@ -69,7 +75,7 @@ public class SaveImageDialog extends TrayDialog {
   }
 
   protected Control createDialogArea(Composite parent) {
-    getShell().setText("Save Image to File");
+    getShell().setText(Policy.bind("GraphImageSave.title"));
 
     Composite composite = new Composite(parent, SWT.NULL);
     GridLayout layout = new GridLayout();
@@ -78,7 +84,7 @@ public class SaveImageDialog extends TrayDialog {
     composite.setLayoutData(new GridData(GridData.FILL_BOTH));
 
     Label typeLabel = new Label(composite, SWT.NONE);
-    typeLabel.setText("Save as file type:");
+    typeLabel.setText(Policy.bind("GraphImageSave.type"));
     fileTypeCombo = new Combo(composite, SWT.READ_ONLY);
     GridData gd = new GridData();
     gd.horizontalSpan = 2;
@@ -88,13 +94,13 @@ public class SaveImageDialog extends TrayDialog {
     fileTypeCombo.add("PNG");
 
     Label fileLabel = new Label(composite, SWT.NONE);
-    fileLabel.setText("Save to file:");
+    fileLabel.setText(Policy.bind("GraphImageSave.file"));
     fileText = new Text(composite, SWT.BORDER);
     gd = new GridData(GridData.HORIZONTAL_ALIGN_FILL | GridData.GRAB_HORIZONTAL);
     gd.widthHint = 300;
     fileText.setLayoutData(gd);
     browseButton = new Button(composite, SWT.PUSH);
-    browseButton.setText("Browse...");
+    browseButton.setText(Policy.bind("GraphImageSave.browse"));
     browseButton.addSelectionListener(
         new SelectionAdapter() {
           public void widgetSelected(SelectionEvent arg0) {
@@ -120,10 +126,11 @@ public class SaveImageDialog extends TrayDialog {
     ModifyListener modifyListener =
         new ModifyListener() {
           public void modifyText(ModifyEvent e) {
-            okButton.setEnabled(canFinish());
+            okButton.setEnabled(outputFile() != null);
           }
         };
     fileText.addModifyListener(modifyListener);
+    fileTypeCombo.addModifyListener(modifyListener);
 
     FocusListener focusListener =
         new FocusAdapter() {
@@ -150,92 +157,112 @@ public class SaveImageDialog extends TrayDialog {
   }
 
   protected void okPressed() {
-    settings.put(LAST_OUTPUT, fileTypeCombo.getSelectionIndex());
+    File output = outputFile();
+    if (output == null) return;
+    String fileName = output.getPath();
+    int format = fileTypeCombo.getSelectionIndex();
+    int imageType =
+        switch (format) {
+          case JPEG -> SWT.IMAGE_JPEG;
+          case PNG -> SWT.IMAGE_PNG;
+          default -> SWT.IMAGE_BMP;
+        };
+    try {
+      GraphImageFile target = new GraphImageFile(output.toPath());
+      if (target.exists()
+          && !MessageDialog.openConfirm(
+              getShell(),
+              Policy.bind("ReplaceWithAction.confirmOverwrite"),
+              Policy.bind("HistoryView.overwriteOutfile", fileName))) return;
 
-    BusyIndicator.showWhile(
-        Display.getDefault(),
-        new Runnable() {
-          public void run() {
-            GraphicalViewer viewer = editor.getViewer();
-            ScalableRootEditPart rootEditPart =
-                (ScalableRootEditPart) viewer.getEditPartRegistry().get(LayerManager.ID);
-            IFigure rootFigure =
-                ((LayerManager) rootEditPart).getLayer(LayerConstants.PRINTABLE_LAYERS);
-            Rectangle rootFigureBounds = rootFigure.getBounds();
-            Control figureCanvas = viewer.getControl();
-            GC figureCanvasGC = new GC(figureCanvas);
-            Image img = new Image(null, rootFigureBounds.width, rootFigureBounds.height);
-            GC imageGC = new GC(img);
-            imageGC.setBackground(figureCanvasGC.getBackground());
-            imageGC.setForeground(figureCanvasGC.getForeground());
-            imageGC.setFont(figureCanvasGC.getFont());
-            imageGC.setLineStyle(figureCanvasGC.getLineStyle());
-            imageGC.setLineWidth(figureCanvasGC.getLineWidth());
-            //				imageGC.setXORMode(figureCanvasGC.getXORMode());
-            Graphics imgGraphics = new SWTGraphics(imageGC);
-
-            rootFigure.paint(imgGraphics);
-
-            ImageData[] imgData = new ImageData[1];
-            imgData[0] = img.getImageData();
-
-            ImageLoader imgLoader = new ImageLoader();
-            imgLoader.data = imgData;
-            String extension;
-            if (fileTypeCombo.getText().equals("JPEG")) extension = "jpg";
-            else extension = fileTypeCombo.getText().toLowerCase();
-            String fileName = null;
-            if (!fileText.getText().trim().endsWith("." + extension))
-              fileName = fileText.getText().trim() + "." + extension;
-            else fileName = fileText.getText().trim();
-            int imageType = SWT.IMAGE_BMP;
-            switch (fileTypeCombo.getSelectionIndex()) {
-              case BMP:
-                imageType = SWT.IMAGE_BMP;
-                break;
-              case JPEG:
-                imageType = SWT.IMAGE_JPEG;
-                break;
-              case PNG:
-                imageType = SWT.IMAGE_PNG;
-                break;
-              default:
-                break;
+      BusyIndicator.showWhile(
+          getShell().getDisplay(),
+          () -> {
+            ImageLoader loader = new ImageLoader();
+            loader.data = new ImageData[] {renderGraph()};
+            try {
+              target.save(stream -> loader.save(stream, imageType));
+            } catch (IOException e) {
+              throw new UncheckedIOException(e);
             }
-            imgLoader.save(fileName, imageType);
+          });
+    } catch (IOException | UncheckedIOException | SWTException | IllegalArgumentException e) {
+      Throwable reason = e instanceof UncheckedIOException ? e.getCause() : e;
+      String message =
+          switch (reason) {
+            case FileAlreadyExistsException ignored -> Policy.bind("GraphImageSave.changed");
+            case AccessDeniedException ignored -> Policy.bind("GraphImageSave.unwritable");
+            case EOFException ignored -> Policy.bind("GraphImageSave.noData");
+            default -> reason.getLocalizedMessage();
+          };
+      MessageDialog.openError(
+          getShell(),
+          Policy.bind("GraphImageSave.errorTitle"),
+          Policy.bind("GraphImageSave.error", fileName, message));
+      return;
+    }
 
-            figureCanvasGC.dispose();
-            imageGC.dispose();
-            img.dispose();
-          }
-        });
-
+    settings.put(LAST_OUTPUT, format);
     super.okPressed();
   }
 
-  private boolean canFinish() {
-    if (fileText.getText().trim().length() == 0) return false;
-    File file = new File(fileText.getText().trim());
-    return isValidFile(file);
+  private ImageData renderGraph() {
+    GraphicalViewer viewer = editor.getViewer();
+    LayerManager layers = (LayerManager) viewer.getEditPartRegistry().get(LayerManager.ID);
+    IFigure figure = layers.getLayer(LayerConstants.PRINTABLE_LAYERS);
+    Rectangle bounds = figure.getBounds();
+    if (bounds.width <= 0 || bounds.height <= 0)
+      throw new IllegalArgumentException(Policy.bind("GraphImageSave.empty"));
+
+    Image image = new Image(viewer.getControl().getDisplay(), bounds.width, bounds.height);
+    try {
+      GC target = new GC(image);
+      try {
+        copyCanvasStyle(viewer.getControl(), target);
+        Graphics graphics = new SWTGraphics(target);
+        try {
+          figure.paint(graphics);
+        } finally {
+          graphics.dispose();
+        }
+      } finally {
+        target.dispose();
+      }
+      return image.getImageData();
+    } finally {
+      image.dispose();
+    }
   }
 
-  private boolean isValidFile(File file) {
-    if (!file.isAbsolute()) return false;
-    if (file.isDirectory()) return false;
-    File parent = file.getParentFile();
-    if (parent == null) return false;
-    if (!parent.exists()) return false;
-    if (!parent.isDirectory()) return false;
-    return true;
+  private static void copyCanvasStyle(Control canvas, GC target) {
+    GC source = new GC(canvas);
+    try {
+      target.setBackground(source.getBackground());
+      target.setForeground(source.getForeground());
+      target.setFont(source.getFont());
+      target.setLineStyle(source.getLineStyle());
+      target.setLineWidth(source.getLineWidth());
+    } finally {
+      source.dispose();
+    }
+  }
+
+  private File outputFile() {
+    String name = fileText.getText().trim();
+    if (name.isEmpty()) return null;
+    File entered = new File(name);
+    if (!entered.isAbsolute() || entered.isDirectory()) return null;
+    File output = new File(GraphImageName.complete(name, fileTypeCombo.getText()));
+    if (!output.equals(entered) && output.isDirectory()) return null;
+    File parent = output.getParentFile();
+    return parent != null && parent.isDirectory() ? output : null;
   }
 
   private void selectFile() {
-    String extension;
-    if (fileTypeCombo.getText().equals("JPEG")) extension = "jpg";
-    else extension = fileTypeCombo.getText().toLowerCase();
     FileDialog d = new FileDialog(getShell(), SWT.PRIMARY_MODAL | SWT.SAVE);
-    d.setText("Save Revision Graph As");
-    d.setFileName(editor.getEditorInput().getName() + "." + extension);
+    d.setText(Policy.bind("GraphImageSave.choose"));
+    d.setFileName(
+        GraphImageName.complete(editor.getEditorInput().getName(), fileTypeCombo.getText()));
     String file = d.open();
     if (file != null) {
       IPath path = new Path(file);

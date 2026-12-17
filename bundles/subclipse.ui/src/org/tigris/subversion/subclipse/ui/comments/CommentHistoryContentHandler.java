@@ -9,9 +9,8 @@
  */
 package org.tigris.subversion.subclipse.ui.comments;
 
-import java.util.Vector;
-import org.tigris.subversion.subclipse.ui.ISVNUIConstants;
-import org.tigris.subversion.subclipse.ui.SVNUIPlugin;
+import java.util.ArrayList;
+import java.util.List;
 import org.xml.sax.Attributes;
 import org.xml.sax.helpers.DefaultHandler;
 
@@ -19,9 +18,12 @@ import org.xml.sax.helpers.DefaultHandler;
 class CommentHistoryContentHandler extends DefaultHandler {
 
   private StringBuffer buffer;
-  private Vector comments;
+  private final List<String> comments = new ArrayList<>();
+  private final int maxComments;
 
-  public CommentHistoryContentHandler() {}
+  CommentHistoryContentHandler(int maxComments) {
+    this.maxComments = maxComments;
+  }
 
   /** @see ContentHandler#characters(char[], int, int) */
   public void characters(char[] chars, int startIndex, int length) {
@@ -37,15 +39,11 @@ class CommentHistoryContentHandler extends DefaultHandler {
     String elementName = getElementName(namespaceURI, localName, qName);
 
     if (elementName.equals(CommentsManager.ELEMENT_COMMIT_COMMENT)) {
-      buffer = new StringBuffer();
+      buffer = comments.size() < maxComments ? new StringBuffer() : null;
       return;
     }
     if (elementName.equals(CommentsManager.ELEMENT_COMMIT_HISTORY)) {
-      comments =
-          new Vector(
-              SVNUIPlugin.getPlugin()
-                  .getPreferenceStore()
-                  .getInt(ISVNUIConstants.PREF_COMMENTS_TO_SAVE));
+      comments.clear();
       return;
     }
   }
@@ -58,13 +56,12 @@ class CommentHistoryContentHandler extends DefaultHandler {
     String elementName = getElementName(namespaceURI, localName, qName);
 
     if (elementName.equals(CommentsManager.ELEMENT_COMMIT_COMMENT)) {
-      comments.add(buffer.toString());
+      if (buffer != null) comments.add(buffer.toString());
       buffer = null;
       return;
     }
     if (elementName.equals(CommentsManager.ELEMENT_COMMIT_HISTORY)) {
-      CommentsManager.previousComments = new String[comments.size()];
-      comments.copyInto(CommentsManager.previousComments);
+      CommentsManager.previousComments = comments.toArray(String[]::new);
       return;
     }
   }

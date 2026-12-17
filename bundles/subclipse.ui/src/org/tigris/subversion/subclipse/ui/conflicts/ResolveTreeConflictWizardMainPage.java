@@ -1,6 +1,13 @@
 package org.tigris.subversion.subclipse.ui.conflicts;
 
+import java.io.IOException;
 import java.lang.reflect.InvocationTargetException;
+import java.nio.file.Files;
+import java.nio.file.attribute.BasicFileAttributes;
+import java.nio.file.attribute.FileTime;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.atomic.AtomicReference;
 import org.eclipse.core.resources.IContainer;
 import org.eclipse.core.resources.IResource;
 import org.eclipse.core.resources.ResourcesPlugin;
@@ -8,7 +15,6 @@ import org.eclipse.core.runtime.IProgressMonitor;
 import org.eclipse.core.runtime.IStatus;
 import org.eclipse.core.runtime.NullProgressMonitor;
 import org.eclipse.core.runtime.Path;
-import org.eclipse.jface.operation.IRunnableWithProgress;
 import org.eclipse.jface.wizard.WizardPage;
 import org.eclipse.swt.SWT;
 import org.eclipse.swt.events.SelectionAdapter;
@@ -60,6 +66,7 @@ public class ResolveTreeConflictWizardMainPage extends WizardPage {
 
   private Text mergeTargetText;
   private Combo mergeTargetCombo;
+  private final List<IResource> mergeChoices = new ArrayList<>();
   private Label compareLabel;
 
   private Combo revertCombo;
@@ -70,6 +77,7 @@ public class ResolveTreeConflictWizardMainPage extends WizardPage {
   private ISVNStatus remoteCopiedTo;
   private ISVNStatus[] adds;
   private IResource mergeTarget;
+  private TargetState chosenState;
   private IResource theirs;
   private IResource mine;
 
@@ -162,8 +170,8 @@ public class ResolveTreeConflictWizardMainPage extends WizardPage {
             || reason == SVNConflictDescriptor.Reason.missing)
         && action == SVNConflictDescriptor.Action.edit) {
       if (operation == SVNConflictDescriptor.Operation._merge)
-        remoteCopiedTo = getRemoteCopiedTo(true);
-      else copiedTo = getCopiedTo(false);
+        remoteCopiedTo = lookupTarget(w -> w.getRemoteCopiedTo(true));
+      else copiedTo = lookupTarget(w -> w.getLocalCopiedTo(false));
       getRemoteResource(wizard, treeConflict);
       compareButton = new Button(resolutionGroup, SWT.CHECK);
       compareButton.setText(
@@ -285,10 +293,12 @@ public class ResolveTreeConflictWizardMainPage extends WizardPage {
       }
       compareResource2 = treeConflict.getResource();
       if (operation == SVNConflictDescriptor.Operation._merge) {
-        try {
-          adds = wizard.getAdds();
-        } catch (SVNException e) {
-          SVNUIPlugin.log(IStatus.ERROR, e.getMessage(), e);
+        ISVNStatus[] additions = lookupTarget(ResolveTreeConflictWizard::getAdds);
+        if (additions != null) {
+          for (ISVNStatus addition : additions) {
+            IResource candidate = File2Resource.getResource(addition.getFile());
+            if (isMergeCandidate(compareResource2, candidate)) mergeChoices.add(candidate);
+          }
         }
         mergeFromRepositoryButton = new Button(resolutionGroup, SWT.CHECK);
         if (container) name = treeConflict.getResource().getFullPath().toString();
@@ -300,7 +310,7 @@ public class ResolveTreeConflictWizardMainPage extends WizardPage {
         mergeFromRepositoryButton.setSelection(true);
         mergeFromUrl = wizard.getSvnResource().getUrl().toString();
       } else {
-        remoteCopiedTo = getRemoteCopiedTo(false);
+        remoteCopiedTo = lookupTarget(w -> w.getRemoteCopiedTo(true));
       }
 
       Composite mergeTargetGroup = new Composite(resolutionGroup, SWT.NONE);
@@ -309,36 +319,30 @@ public class ResolveTreeConflictWizardMainPage extends WizardPage {
       mergeTargetGroup.setLayout(mergeTargetLayout);
       mergeTargetGroup.setLayoutData(
           new GridData(GridData.GRAB_HORIZONTAL | GridData.HORIZONTAL_ALIGN_FILL));
-      if (adds == null || adds.length == 0) {
+      if (mergeChoices.isEmpty()) {
         mergeTargetText = new Text(mergeTargetGroup, SWT.BORDER | SWT.READ_ONLY);
         gd = new GridData(GridData.FILL_HORIZONTAL | GridData.GRAB_HORIZONTAL);
         mergeTargetText.setLayoutData(gd);
       } else {
         mergeTargetCombo = new Combo(mergeTargetGroup, SWT.BORDER | SWT.READ_ONLY);
-        gd = new GridData(GridData.FILL_HORIZONTAL | GridData.GRAB_HORIZONTAL);
         mergeTargetCombo.setLayoutData(gd);
+        for (IResource candidate : mergeChoices) {
+          mergeTargetCombo.add(candidate.getFullPath().toString());
+        }
         mergeTargetCombo.addSelectionListener(
             new SelectionAdapter() {
               public void widgetSelected(SelectionEvent evt) {
-                ISVNStatus selectedAdd = adds[mergeTargetCombo.getSelectionIndex()];
-                mergeTarget = File2Resource.getResource(selectedAdd.getFile());
-                compareResource1 = mergeTarget;
+                int index = mergeTargetCombo.getSelectionIndex();
+                if (index >= 0) chooseTarget(mergeChoices.get(index));
               }
             });
       }
-      if (adds != null && adds.length > 0) {
-        for (int i = 0; i < adds.length; i++) {
-          IResource mergeTargetResource = File2Resource.getResource(adds[i].getFile());
-          mergeTargetCombo.add(mergeTargetResource.getFullPath().toString());
-        }
-        mergeTargetCombo.select(0);
-        mergeTarget = File2Resource.getResource(adds[0].getFile());
-        compareResource1 = mergeTarget;
+      // A scheduled addition elsewhere in the project need not be a move.
+      if (operation == SVNConflictDescriptor.Operation._merge) {
+        setPageComplete(false);
       } else if (remoteCopiedTo != null) {
-        mergeTarget = File2Resource.getResource(remoteCopiedTo.getFile());
-        mergeTargetText.setText(mergeTarget.getFullPath().toString());
-        compareResource1 = mergeTarget;
-      } // else setPageComplete(false);
+        chooseTarget(File2Resource.getResource(remoteCopiedTo.getFile()));
+      }
       Button selectMergeTargetButton = new Button(mergeTargetGroup, SWT.PUSH);
       selectMergeTargetButton.setText(Messages.ResolveTreeConflictWizardMainPage_browse);
       selectMergeTargetButton.addSelectionListener(
@@ -371,14 +375,7 @@ public class ResolveTreeConflictWizardMainPage extends WizardPage {
                     selectedResource = ResourcesPlugin.getWorkspace().getRoot().getFolder(path);
                   }
                 }
-                if (selectedResource != null) {
-                  mergeTarget = selectedResource;
-                  compareResource1 = mergeTarget;
-                  if (mergeTargetText == null)
-                    mergeTargetCombo.setText(mergeTarget.getFullPath().toString());
-                  else mergeTargetText.setText(mergeTarget.getFullPath().toString());
-                  setPageComplete(true);
-                }
+                if (selectedResource != null) chooseTarget(selectedResource);
               }
             }
           });
@@ -459,22 +456,16 @@ public class ResolveTreeConflictWizardMainPage extends WizardPage {
             name = deleteResource1.getFullPath().toString();
           else name = deleteResource1.getName();
           deleteButton1.setText(Messages.ResolveTreeConflictWizardMainPage_delete + name);
-          deleteButton1.setSelection(true);
-          markResolvedEnabled = false;
-          if (markResolvedButton != null) {
-            markResolvedButton.setSelection(true);
-            markResolvedButton.setEnabled(false);
-          }
+          // Removing the locally edited source always requires an explicit selection.
+          deleteButton1.setSelection(false);
         }
         SelectionListener choiceListener =
             new SelectionAdapter() {
               public void widgetSelected(SelectionEvent evt) {
-                if (!compareButton.getSelection() && !mergeFromRepositoryButton.getSelection())
-                  setPageComplete(true);
-                else
-                  setPageComplete(
-                      (mergeTargetText != null && mergeTargetText.getText().length() > 0)
-                          || (mergeTargetCombo != null && mergeTargetCombo.getText().length() > 0));
+                boolean needsTarget =
+                    compareButton.getSelection() || mergeFromRepositoryButton.getSelection();
+                if (!needsTarget) setErrorMessage(null);
+                setPageComplete(!needsTarget || mergeTarget != null);
                 if (compareButton.getSelection()) {
                   compareLabel.setVisible(true);
                   if (mergeFromRepositoryButton != null)
@@ -509,8 +500,8 @@ public class ResolveTreeConflictWizardMainPage extends WizardPage {
     if (reason == SVNConflictDescriptor.Reason.deleted
         && action == SVNConflictDescriptor.Action.delete
         && operation != SVNConflictDescriptor.Operation._merge) {
-      copiedTo = getCopiedTo(true);
-      remoteCopiedTo = getRemoteCopiedTo(true);
+      copiedTo = lookupTarget(w -> w.getLocalCopiedTo(true));
+      remoteCopiedTo = lookupTarget(w -> w.getRemoteCopiedTo(true));
 
       theirs = null;
       mine = null;
@@ -654,7 +645,7 @@ public class ResolveTreeConflictWizardMainPage extends WizardPage {
     if (reason == SVNConflictDescriptor.Reason.deleted
         && action == SVNConflictDescriptor.Action.delete
         && operation == SVNConflictDescriptor.Operation._merge) {
-      remoteCopiedTo = getRemoteCopiedTo(true);
+      remoteCopiedTo = lookupTarget(w -> w.getRemoteCopiedTo(true));
       if (remoteCopiedTo != null) mine = File2Resource.getResource(remoteCopiedTo.getFile());
       if (mine != null && mine.exists()) {
         try {
@@ -882,6 +873,86 @@ public class ResolveTreeConflictWizardMainPage extends WizardPage {
     setControl(outerContainer);
   }
 
+  static boolean isMergeCandidate(IResource source, IResource candidate) {
+    if (candidate == null || !candidate.isAccessible() || candidate.getType() != source.getType()) {
+      return false;
+    }
+    var from = source.getLocation();
+    var to = candidate.getLocation();
+    return from != null && to != null && !from.isPrefixOf(to) && !to.isPrefixOf(from);
+  }
+
+  // A resource handle can point to a different file at the same path even
+  // when the workspace is synchronized. Record both Eclipse and filesystem
+  // metadata. Do not read the file contents or do this I/O on the UI thread.
+  record TargetState(
+      java.nio.file.Path path,
+      long stamp,
+      Object fileKey,
+      FileTime created,
+      FileTime modified,
+      long size) {
+    static TargetState read(IResource source, IResource target) throws IOException {
+      if (!isMergeCandidate(source, target)
+          || !target.isSynchronized(IResource.DEPTH_ZERO)) return null;
+      long stamp = target.getModificationStamp();
+      if (stamp == IResource.NULL_STAMP) return null;
+      var from = source.getLocation().toFile().toPath().toRealPath();
+      var to = target.getLocation().toFile().toPath().toRealPath();
+      if (from.startsWith(to) || to.startsWith(from) || Files.isSameFile(from, to)) return null;
+      var info = Files.readAttributes(to, BasicFileAttributes.class);
+      if (target.getType() == IResource.FILE ? !info.isRegularFile() : !info.isDirectory()) {
+        return null;
+      }
+      if (stamp != target.getModificationStamp()) return null;
+      return new TargetState(
+          to, stamp, info.fileKey(), info.creationTime(), info.lastModifiedTime(), info.size());
+    }
+  }
+
+  private TargetState targetState(IResource target) {
+    IResource source = compareResource2;
+    if (target == null || !isMergeCandidate(source, target)) return null;
+    return lookupTarget(w -> TargetState.read(source, target));
+  }
+
+  boolean validateMergeTarget() {
+    if (mergeFromRepositoryButton == null || compareResource2 == null) return true;
+    if (!getCompare() && !getMergeFromRepository()) return true;
+    if (chosenState != null && chosenState.equals(targetState(mergeTarget))) return true;
+    chooseTarget(null);
+    return false;
+  }
+
+  private void chooseTarget(IResource target) {
+    if (mergeFromRepositoryButton != null) chosenState = targetState(target);
+    if (mergeFromRepositoryButton != null && chosenState == null) {
+      mergeTarget = compareResource1 = null;
+      if (mergeTargetCombo != null) mergeTargetCombo.deselectAll();
+      else mergeTargetText.setText(""); //$NON-NLS-1$
+      setErrorMessage(Messages.ResolveTreeConflictWizardMainPage_invalidMergeTarget);
+      setPageComplete(false);
+      return;
+    }
+    if (target == null) return;
+    mergeTarget = compareResource1 = target;
+    String path = target.getFullPath().toString();
+    if (mergeTargetCombo == null) {
+      mergeTargetText.setText(path);
+    } else {
+      int index = mergeChoices.indexOf(target);
+      if (index < 0) {
+        // SWT.READ_ONLY ignores setText for entries not already in the list.
+        index = mergeChoices.size();
+        mergeChoices.add(target);
+        mergeTargetCombo.add(path);
+      }
+      mergeTargetCombo.select(index);
+    }
+    setErrorMessage(null);
+    setPageComplete(true);
+  }
+
   private void getRemoteResource(
       ResolveTreeConflictWizard wizard, final SVNTreeConflict treeConflict) {
     ISVNRepositoryLocation repository = wizard.getSvnResource().getRepository();
@@ -973,56 +1044,39 @@ public class ResolveTreeConflictWizardMainPage extends WizardPage {
     else return mergeFromUrl;
   }
 
-  private ISVNStatus getCopiedTo(final boolean getAll) {
-    IRunnableWithProgress runnable =
-        new IRunnableWithProgress() {
-          public void run(IProgressMonitor monitor)
-              throws InvocationTargetException, InterruptedException {
-            monitor.setTaskName(Messages.ResolveTreeConflictWizardMainPage_lookingForCopiedToUrl);
-            monitor.beginTask(
-                Messages.ResolveTreeConflictWizardMainPage_lookingForCopiedToUrl,
-                IProgressMonitor.UNKNOWN);
-            ResolveTreeConflictWizard wizard = (ResolveTreeConflictWizard) getWizard();
-            try {
-              copiedTo = wizard.getLocalCopiedTo(getAll);
-            } catch (Exception e) {
-              SVNUIPlugin.log(IStatus.ERROR, e.getMessage(), e);
-            }
-            monitor.done();
-          }
-        };
-    try {
-      getContainer().run(false, false, runnable);
-    } catch (Exception e) {
-      SVNUIPlugin.log(IStatus.ERROR, e.getMessage(), e);
-    }
-    return copiedTo;
+  @FunctionalInterface
+  private interface TargetLookup<T> {
+    T find(ResolveTreeConflictWizard wizard) throws Exception;
   }
 
-  private ISVNStatus getRemoteCopiedTo(final boolean getAll) {
-    IRunnableWithProgress runnable =
-        new IRunnableWithProgress() {
-          public void run(IProgressMonitor monitor)
-              throws InvocationTargetException, InterruptedException {
-            monitor.setTaskName(Messages.ResolveTreeConflictWizardMainPage_lookingForCopiedToUrl);
-            monitor.beginTask(
-                Messages.ResolveTreeConflictWizardMainPage_lookingForCopiedToUrl,
-                IProgressMonitor.UNKNOWN);
-            ResolveTreeConflictWizard wizard = (ResolveTreeConflictWizard) getWizard();
-            try {
-              remoteCopiedTo = wizard.getRemoteCopiedTo(getAll);
-            } catch (Exception e) {
-              SVNUIPlugin.log(IStatus.ERROR, e.getMessage(), e);
-            }
-            monitor.done();
-          }
-        };
+  private <T> T lookupTarget(TargetLookup<T> lookup) {
+    ResolveTreeConflictWizard wizard = (ResolveTreeConflictWizard) getWizard();
+    AtomicReference<T> result = new AtomicReference<>();
     try {
-      getContainer().run(false, false, runnable);
-    } catch (Exception e) {
-      SVNUIPlugin.log(IStatus.ERROR, e.getMessage(), e);
+      // Both the remote log and working-copy status queries may take time.
+      getContainer()
+          .run(
+              true,
+              false,
+              monitor -> {
+                monitor.beginTask(
+                    Messages.ResolveTreeConflictWizardMainPage_lookingForCopiedToUrl,
+                    IProgressMonitor.UNKNOWN);
+                try {
+                  result.set(lookup.find(wizard));
+                } catch (Exception e) {
+                  throw new InvocationTargetException(e);
+                } finally {
+                  monitor.done();
+                }
+              });
+    } catch (InvocationTargetException e) {
+      Throwable cause = e.getCause();
+      SVNUIPlugin.log(IStatus.ERROR, cause.getMessage(), cause);
+    } catch (InterruptedException e) {
+      return null;
     }
-    return remoteCopiedTo;
+    return result.get();
   }
 
   private boolean isContainer() {

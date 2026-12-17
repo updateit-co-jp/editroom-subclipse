@@ -13,6 +13,8 @@ import java.net.MalformedURLException;
 import java.net.URL;
 import java.util.Hashtable;
 import org.eclipse.jface.resource.ImageDescriptor;
+import org.eclipse.ui.ISharedImages;
+import org.eclipse.ui.PlatformUI;
 
 /** The image descrptors for the plugin */
 public class ImageDescriptors {
@@ -44,6 +46,16 @@ public class ImageDescriptors {
    * Returns the image descriptor for the given image ID. Returns null if there is no such image.
    */
   public ImageDescriptor getImageDescriptor(String id) {
+    // Keep the old descriptor keys without redistributing the copied GIFs.
+    if (ISVNUIConstants.IMG_PARTICIPANT_REM_ENABLED.equals(id)
+        || ISVNUIConstants.IMG_PARTICIPANT_REM_DISABLED.equals(id)) {
+      if (!PlatformUI.isWorkbenchRunning()) return null;
+      String key =
+          ISVNUIConstants.IMG_PARTICIPANT_REM_ENABLED.equals(id)
+              ? ISharedImages.IMG_ELCL_REMOVE
+              : ISharedImages.IMG_ELCL_REMOVE_DISABLED;
+      return PlatformUI.getWorkbench().getSharedImages().getImageDescriptor(key);
+    }
     return (ImageDescriptor) imageDescriptors.get(id);
   }
 
@@ -64,8 +76,6 @@ public class ImageDescriptors {
     createImageDescriptor(ISVNUIConstants.IMG_FILTER_HISTORY, baseURL);
     //        createImageDescriptor(ISVNUIConstants.IMG_FILTER_HISTORY_ENABLED, baseURL);
     createImageDescriptor(ISVNUIConstants.IMG_FILTER_HISTORY_DISABLED, baseURL);
-    createImageDescriptor(ISVNUIConstants.IMG_PARTICIPANT_REM_ENABLED, baseURL);
-    createImageDescriptor(ISVNUIConstants.IMG_PARTICIPANT_REM_DISABLED, baseURL);
     //        createImageDescriptor(ISVNUIConstants.IMG_LINK_WITH_EDITOR_ENABLED, baseURL);
     createImageDescriptor(ISVNUIConstants.IMG_COLLAPSE_ALL, baseURL);
     createImageDescriptor(ISVNUIConstants.IMG_COLLAPSE_ALL_ENABLED, baseURL);

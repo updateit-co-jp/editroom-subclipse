@@ -19,9 +19,10 @@
    </license>
 
    <requires>
+      <import feature="org.eclipse.platform" version="4.36.0" match="greaterOrEqual"/>
       <import plugin="org.eclipse.core.resources" version="3.2.0" match="greaterOrEqual"/>
       <import plugin="org.eclipse.team.core" version="3.2.0" match="greaterOrEqual"/>
-      <import plugin="org.eclipse.core.runtime" version="3.2.0" match="greaterOrEqual"/>
+      <import plugin="org.eclipse.core.runtime" version="3.33.100" match="greaterOrEqual"/>
       <import plugin="org.eclipse.ui.ide"/>
       <import plugin="org.eclipse.ui.views"/>
       <import plugin="org.eclipse.jface.text"/>

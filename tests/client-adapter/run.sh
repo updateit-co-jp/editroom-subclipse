@@ -9,8 +9,9 @@ test -f "$cp/org/tigris/subversion/clientadapter/Activator.class" || {
 }
 cp="$cp:bundles/subclipse.ui/target/classes:bundles/subclipse.core/target/classes"
 cp="$cp:bundles/subclipse.ui/src:bundles/subclipse.core/src"
-for jar in bundles/svnapi.core/lib/adapter-base-*.jar            "$cache"/org.eclipse.core.*/*/*.jar "$cache"/org.eclipse.equinox.*/*/*.jar \
-           "$cache"/org.eclipse.osgi/*/*.jar "$cache"/org.eclipse.jface/*/*.jar \
+for jar in bundles/svnapi.core/lib/adapter-base-*.jar \
+           "$cache"/org.eclipse.core.*/*/*.jar "$cache"/org.eclipse.equinox.*/*/*.jar \
+           "$cache"/org.osgi.service.prefs/*/*.jar "$cache"/org.eclipse.osgi/*/*.jar "$cache"/org.eclipse.jface/*/*.jar \
            "$cache"/org.eclipse.team.core/*/*.jar "$cache"/org.eclipse.swt*/*/*.jar; do
   cp="$cp:$jar"
 done
@@ -18,6 +19,8 @@ out=target/client-adapter-test
 mkdir -p "$out"
 javac -encoding UTF-8 -cp "$cp" -d "$out" tests/client-adapter/*.java
 java -cp "$out:$cp" org.tigris.subversion.clientadapter.JavaHLRegistrationTest
+java -cp "$out:$cp" org.tigris.subversion.subclipse.ui.authentication.KeyFileHistoryTest
 for language in en ja; do
   java -Duser.language="$language" -cp "$out:$cp" org.tigris.subversion.subclipse.ui.ClientSelectionTest
 done
+java -cp "$out:$cp" org.tigris.subversion.subclipse.ui.conflicts.ConflictPathTest

@@ -91,8 +91,7 @@ public class PasswordPromptDialog extends SubclipseTrayDialog {
         new ModifyListener() {
           public void modifyText(ModifyEvent me) {
             okButton.setEnabled(
-                (userText.getText().trim().length() > 0)
-                    || (passwordText.getText().trim().length() > 0));
+                userText.getText().trim().length() > 0 || passwordText.getCharCount() > 0);
           }
         };
 
@@ -121,7 +120,7 @@ public class PasswordPromptDialog extends SubclipseTrayDialog {
 
   protected void okPressed() {
     username = userText.getText().trim();
-    password = passwordText.getText().trim();
+    password = passwordText.getText();
     if (maySave) save = saveButton.getSelection();
     super.okPressed();
   }

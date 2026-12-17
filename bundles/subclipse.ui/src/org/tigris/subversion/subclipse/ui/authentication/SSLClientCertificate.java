@@ -58,7 +58,10 @@ public class SSLClientCertificate extends SubclipseTrayDialog {
     this.realm = realm;
     this.maySave = maySave;
     keyFiles =
-        SVNUIPlugin.getPlugin().getRepositoryManager().getKeyFilesManager().getPreviousKeyFiles();
+        SVNUIPlugin.getPlugin()
+            .getRepositoryManager()
+            .getKeyFilesManager()
+            .getPreviousKeyFilePaths();
   }
 
   protected Control createDialogArea(Composite parent) {
@@ -250,7 +253,7 @@ public class SSLClientCertificate extends SubclipseTrayDialog {
   }
 
   protected void okPressed() {
-    passphrase = passphraseText.getText().trim();
+    passphrase = passphraseText.getText();
     if (aliasText != null) {
       alias = aliasText.getText().trim();
     }
