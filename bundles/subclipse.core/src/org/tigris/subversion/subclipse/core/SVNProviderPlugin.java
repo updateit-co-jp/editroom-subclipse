@@ -12,6 +12,7 @@ package org.tigris.subversion.subclipse.core;
 import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicReference;
 import org.eclipse.core.resources.IContainer;
 import org.eclipse.core.resources.IProject;
 import org.eclipse.core.resources.IResource;
@@ -21,7 +22,6 @@ import org.eclipse.core.resources.IWorkspaceRunnable;
 import org.eclipse.core.resources.ResourcesPlugin;
 import org.eclipse.core.runtime.CoreException;
 import org.eclipse.core.runtime.IConfigurationElement;
-import org.eclipse.core.runtime.IExtensionRegistry;
 import org.eclipse.core.runtime.IPath;
 import org.eclipse.core.runtime.IProgressMonitor;
 import org.eclipse.core.runtime.ISafeRunnable;
@@ -35,6 +35,7 @@ import org.eclipse.core.runtime.preferences.InstanceScope;
 import org.eclipse.team.core.RepositoryProvider;
 import org.eclipse.team.core.TeamException;
 import org.eclipse.team.internal.core.subscribers.ActiveChangeSetManager;
+import org.osgi.framework.Bundle;
 import org.osgi.framework.BundleContext;
 import org.tigris.subversion.subclipse.core.client.IConsoleListener;
 import org.tigris.subversion.subclipse.core.mapping.SVNActiveChangeSetCollector;
@@ -73,7 +74,9 @@ public class SVNProviderPlugin extends Plugin {
 
   public static final String MESSAGE_HANDLERS =
       "org.tigris.subversion.subclipse.core.messageHandlers"; //$NON-NLS-1$
-  private static IMessageHandler[] messageHandlers;
+  private static final IMessageHandler[] NO_HANDLERS = new IMessageHandler[0];
+  private static final AtomicReference<IMessageHandler[]> messageHandlers = new AtomicReference<>();
+  private static final ThreadLocal<Boolean> loadingHandlers = new ThreadLocal<>();
 
   // the console listener
   private IConsoleListener consoleListener;
@@ -130,13 +133,14 @@ public class SVNProviderPlugin extends Plugin {
   }
 
   public static void handleMessage(String title, String message, int severity) {
-    for (IMessageHandler messageHandler : messageHandlers) {
+    for (IMessageHandler messageHandler : activeMessageHandlers()) {
       messageHandler.handleMessage(title, message, severity);
     }
   }
 
   public static boolean handleQuestion(String title, String question) {
-    return messageHandlers[0].handleQuestion(title, question);
+    IMessageHandler[] handlers = activeMessageHandlers();
+    return handlers.length != 0 && handlers[0].handleQuestion(title, question);
   }
 
   /**
@@ -151,8 +155,6 @@ public class SVNProviderPlugin extends Plugin {
 
   public void start(BundleContext ctxt) throws Exception {
     super.start(ctxt);
-
-    messageHandlers = getMessageHandlers();
 
     // register all the adapter factories
     adapterFactories = new SVNAdapterFactories();
@@ -222,28 +224,45 @@ public class SVNProviderPlugin extends Plugin {
     if (svnClientManager != null) svnClientManager.shutdown(null);
 
     getChangeSetManager().dispose();
+    messageHandlers.set(null);
   }
 
   private static List<IResourceStateChangeListener> listeners =
       new ArrayList<IResourceStateChangeListener>();
 
   public static IMessageHandler[] getMessageHandlers() throws Exception {
-    if (messageHandlers == null) {
-      ArrayList<IMessageHandler> messageHandlerList = new ArrayList<IMessageHandler>();
-      IExtensionRegistry extensionRegistry = Platform.getExtensionRegistry();
-      IConfigurationElement[] configurationElements =
-          extensionRegistry.getConfigurationElementsFor(MESSAGE_HANDLERS);
-      for (int i = 0; i < configurationElements.length; i++) {
-        IConfigurationElement configurationElement = configurationElements[i];
-        IMessageHandler messageHandler =
-            (IMessageHandler)
-                configurationElement.createExecutableExtension("class"); // $NON-NLS-1$
-        messageHandlerList.add(messageHandler);
-      }
-      messageHandlers = new IMessageHandler[messageHandlerList.size()];
-      messageHandlerList.toArray(messageHandlers);
+    return activeMessageHandlers().clone();
+  }
+
+  // Creating a handler starts the contributing UI bundle, whose activator needs Core.
+  // Never do that inside Core.start() or while holding a lock the UI also needs.
+  private static IMessageHandler[] activeMessageHandlers() {
+    IMessageHandler[] handlers = messageHandlers.get();
+    if (handlers != null) return handlers;
+    SVNProviderPlugin plugin = getPlugin();
+    Bundle bundle = plugin == null ? null : plugin.getBundle();
+    if (bundle == null || bundle.getState() != Bundle.ACTIVE || loadingHandlers.get() != null) {
+      return NO_HANDLERS;
     }
-    return messageHandlers;
+
+    // During activation the UI applies its preferences through getSVNClientManager().
+    loadingHandlers.set(Boolean.TRUE);
+    try {
+      List<IMessageHandler> loaded = new ArrayList<>();
+      for (IConfigurationElement element :
+          Platform.getExtensionRegistry().getConfigurationElementsFor(MESSAGE_HANDLERS)) {
+        try {
+          loaded.add((IMessageHandler) element.createExecutableExtension("class")); // $NON-NLS-1$
+        } catch (CoreException | RuntimeException | LinkageError e) {
+          log(IStatus.ERROR, "Unable to load SVN message handler", e); // $NON-NLS-1$
+        }
+      }
+      handlers = loaded.toArray(NO_HANDLERS);
+      IMessageHandler[] racing = messageHandlers.compareAndExchange(null, handlers);
+      return racing == null ? handlers : racing;
+    } finally {
+      loadingHandlers.remove();
+    }
   }
 
   /*
@@ -432,6 +451,8 @@ public class SVNProviderPlugin extends Plugin {
   }
 
   public SVNClientManager getSVNClientManager() {
+    // Keep the existing first-use preference and prompt setup for background SVN operations.
+    activeMessageHandlers();
     if (svnClientManager == null) {
       svnClientManager = new SVNClientManager();
       try {
@@ -553,6 +574,7 @@ public class SVNProviderPlugin extends Plugin {
   }
 
   public ISVNFileModificationValidatorPrompt getSvnFileModificationValidatorPrompt() {
+    activeMessageHandlers();
     return svnFileModificationValidatorPrompt;
   }
 

@@ -250,7 +250,7 @@ public class UpdateToHeadPreferencePage extends PreferencePage implements IWorkb
     }
     switch (store.getInt(ISVNUIConstants.PREF_UPDATE_TO_HEAD_CONFLICT_HANDLING_TREE_CONFLICTS)) {
       case SVNConflictResolver.PROMPT:
-        binaryConflictPromptButton.setSelection(true);
+        treeConflictPromptButton.setSelection(true);
         break;
       case ISVNConflictResolver.Choice.chooseMerged:
         treeConflictResolveButton.setSelection(true);

@@ -13,7 +13,6 @@ import org.eclipse.compare.structuremergeviewer.Differencer;
 import org.eclipse.core.resources.IContainer;
 import org.eclipse.core.resources.IResource;
 import org.eclipse.core.resources.IWorkspaceRoot;
-import org.eclipse.core.resources.ResourcesPlugin;
 import org.eclipse.core.runtime.IPath;
 import org.eclipse.jface.action.Action;
 import org.eclipse.jface.action.IMenuListener;
@@ -83,6 +82,7 @@ public class ResourceSelectionTree extends Composite {
   private HashMap statusMap;
   private ResourceComparator comparator = new ResourceComparator();
   private boolean checkbox;
+  private Runnable bulkCheckListener;
   private IToolbarControlCreator toolbarControlCreator;
   private IRemoveFromViewValidator removeFromViewValidator;
   private SyncInfoSet syncInfoSet;
@@ -146,6 +146,15 @@ public class ResourceSelectionTree extends Composite {
 
   public TreeViewer getTreeViewer() {
     return treeViewer;
+  }
+
+  /** Report context-menu changes which don't generate JFace check events. */
+  public void setBulkCheckListener(Runnable listener) {
+    bulkCheckListener = listener;
+  }
+
+  private void notifyBulkCheck() {
+    if (bulkCheckListener != null) bulkCheckListener.run();
   }
 
   public IResource[] getSelectedResources() {
@@ -389,6 +398,7 @@ public class ResourceSelectionTree extends Composite {
 
   void setAllChecked(boolean state) {
     ((CheckboxTreeViewer) treeViewer).setAllChecked(state);
+    notifyBulkCheck();
   }
 
   protected void fillTreeMenu(IMenuManager menuMgr) {
@@ -413,6 +423,7 @@ public class ResourceSelectionTree extends Composite {
             new Action(Policy.bind("ResourceSelectionTree.SelectUnversioned")) { // $NON-NLS-1$
               public void run() {
                 checkUnversioned(tree.getItems(), true);
+                notifyBulkCheck();
               }
             };
         menuMgr.add(selectUnversionedAction);
@@ -420,6 +431,7 @@ public class ResourceSelectionTree extends Composite {
             new Action(Policy.bind("ResourceSelectionTree.DeselectUnversioned")) { // $NON-NLS-1$
               public void run() {
                 checkUnversioned(tree.getItems(), false);
+                notifyBulkCheck();
               }
             };
         menuMgr.add(deselectUnversionedAction);
@@ -801,27 +813,13 @@ public class ResourceSelectionTree extends Composite {
               text =
                   text
                       + Policy.bind("ResourceSelectionTree.movedFrom")
-                      + status
-                          .getMovedFromAbspath()
-                          .substring(
-                              ResourcesPlugin.getWorkspace()
-                                  .getRoot()
-                                  .getLocation()
-                                  .toString()
-                                  .length())
+                      + MovedPathLabel.forDisplay(status.getMovedFromAbspath())
                       + ")"; //$NON-NLS-1$ //$NON-NLS-2$
             } else if (status.getMovedToAbspath() != null) {
               text =
                   text
                       + Policy.bind("ResourceSelectionTree.movedTo")
-                      + status
-                          .getMovedToAbspath()
-                          .substring(
-                              ResourcesPlugin.getWorkspace()
-                                  .getRoot()
-                                  .getLocation()
-                                  .toString()
-                                  .length())
+                      + MovedPathLabel.forDisplay(status.getMovedToAbspath())
                       + ")"; //$NON-NLS-1$ //$NON-NLS-2$
             }
           }

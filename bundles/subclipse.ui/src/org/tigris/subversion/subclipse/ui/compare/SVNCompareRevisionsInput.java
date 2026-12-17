@@ -25,7 +25,7 @@ import org.eclipse.core.resources.IResource;
 import org.eclipse.core.runtime.CoreException;
 import org.eclipse.core.runtime.IAdaptable;
 import org.eclipse.core.runtime.IProgressMonitor;
-import org.eclipse.core.runtime.SubProgressMonitor;
+import org.eclipse.core.runtime.OperationCanceledException;
 import org.eclipse.jface.action.Action;
 import org.eclipse.jface.action.IMenuListener;
 import org.eclipse.jface.action.IMenuManager;
@@ -45,7 +45,6 @@ import org.eclipse.swt.widgets.Control;
 import org.eclipse.swt.widgets.Shell;
 import org.eclipse.swt.widgets.Table;
 import org.eclipse.team.core.TeamException;
-import org.eclipse.team.core.variants.IResourceVariant;
 import org.eclipse.team.ui.ISaveableWorkbenchPart;
 import org.eclipse.ui.IPropertyListener;
 import org.eclipse.ui.IWorkbenchPartSite;
@@ -53,6 +52,7 @@ import org.eclipse.ui.PlatformUI;
 import org.eclipse.ui.actions.WorkspaceModifyOperation;
 import org.tigris.subversion.subclipse.core.ISVNRemoteFile;
 import org.tigris.subversion.subclipse.core.ISVNRemoteResource;
+import org.tigris.subversion.subclipse.core.SVNException;
 import org.tigris.subversion.subclipse.core.history.ILogEntry;
 import org.tigris.subversion.subclipse.core.resources.RemoteResource;
 import org.tigris.subversion.subclipse.core.resources.SVNWorkspaceRoot;
@@ -88,7 +88,11 @@ public class SVNCompareRevisionsInput extends CompareEditorInput implements ISav
       return ((IFile) getResource()).getContents();
     }
 
-    // used by getContentsAction
+    void revisionApplied() {
+      fireContentChanged();
+    }
+
+    // The compare editor also writes user edits via IEditableContent.setContent.
     public void setContent(byte[] contents) {
       if (contents == null) contents = new byte[0];
       final InputStream is = new ByteArrayInputStream(contents);
@@ -297,44 +301,12 @@ public class SVNCompareRevisionsInput extends CompareEditorInput implements ISav
         new Action(Policy.bind("HistoryView.getContentsAction"), null) { // $NON-NLS-1$
           public void run() {
             try {
-              new ProgressMonitorDialog(shell)
-                  .run(
-                      false,
-                      true,
-                      new WorkspaceModifyOperation() {
-                        protected void execute(IProgressMonitor monitor)
-                            throws InvocationTargetException {
-                          IStructuredSelection selection =
-                              (IStructuredSelection) viewer.getSelection();
-                          if (selection.size() != 1) return;
-                          VersionCompareDiffNode node =
-                              (VersionCompareDiffNode) selection.getFirstElement();
-                          ResourceEditionNode right = (ResourceEditionNode) node.getRight();
-                          ISVNRemoteResource edition = right.getRemoteResource();
-                          // Do the load. This just consists of setting the local contents. We don't
-                          // actually want to change the base.
-                          try {
-                            monitor.beginTask(null, 100);
-                            InputStream in =
-                                ((IResourceVariant) edition)
-                                    .getStorage(new SubProgressMonitor(monitor, 50))
-                                    .getContents();
-                            resource.setContents(
-                                in, false, true, new SubProgressMonitor(monitor, 50));
-                          } catch (TeamException e) {
-                            throw new InvocationTargetException(e);
-                          } catch (CoreException e) {
-                            throw new InvocationTargetException(e);
-                          } finally {
-                            monitor.done();
-                          }
-                        }
-                      });
-            } catch (InterruptedException e) {
-              // Do nothing
+              replaceLocalWithCurrentlySelectedRevision();
+            } catch (OperationCanceledException canceled) {
               return;
-            } catch (InvocationTargetException e) {
+            } catch (CoreException e) {
               handle(e);
+              return;
             }
             // recompute the labels on the viewer
             updateCurrentEdition();
@@ -435,7 +407,29 @@ public class SVNCompareRevisionsInput extends CompareEditorInput implements ISav
     VersionCompareDiffNode node = (VersionCompareDiffNode) selection.getFirstElement();
     ResourceRevisionNode right = (ResourceRevisionNode) node.getRight();
     TypedBufferedContent left = (TypedBufferedContent) node.getLeft();
-    left.setContent(Utils.readBytes(right.getContents()));
+    ISVNRemoteResource revision = right.getRemoteResource();
+    long stamp = resource.getModificationStamp();
+    try {
+      new ProgressMonitorDialog(shell)
+          .run(
+              true,
+              true,
+              monitor -> {
+                try {
+                  RevisionReplacement.apply(resource, stamp, revision, monitor);
+                } catch (OperationCanceledException e) {
+                  throw new InterruptedException();
+                } catch (CoreException e) {
+                  throw new InvocationTargetException(e);
+                }
+              });
+    } catch (InterruptedException e) {
+      throw new OperationCanceledException();
+    } catch (InvocationTargetException e) {
+      if (e.getCause() instanceof CoreException cause) throw cause;
+      throw SVNException.wrapException(e);
+    }
+    left.revisionApplied();
   }
 
   /**

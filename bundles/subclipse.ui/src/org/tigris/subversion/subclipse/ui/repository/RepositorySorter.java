@@ -25,7 +25,9 @@ public class RepositorySorter extends ViewerSorter {
   private static final int REMOTE_FOLDER_CATEGORY = 2;
   private static final int REMOTE_FILE_CATEGORY = 3;
   private static final boolean SORT_BY_VERSION = Boolean.parseBoolean(System.getProperty("subclipse.ui.repository.sortByRevision", "true"));
-  private static final Pattern VERSION_PATTERN = SORT_BY_VERSION ? Pattern.compile("(\\d+\\.?)+") : null;
+  // A trailing dot belongs to the next text segment, not to the preceding version number.
+  private static final Pattern VERSION_PATTERN =
+      SORT_BY_VERSION ? Pattern.compile("\\d+(?:\\.\\d+)*") : null;
   private static final Pattern VERSION_SEPARATOR_PATTERN = SORT_BY_VERSION ? Pattern.compile("\\.") : null;
   private static final Comparator COMPARATOR =
       new Comparator() {

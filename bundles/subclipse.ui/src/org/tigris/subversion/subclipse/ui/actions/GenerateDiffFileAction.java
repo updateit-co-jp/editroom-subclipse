@@ -15,16 +15,15 @@ import java.lang.reflect.InvocationTargetException;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Iterator;
+import java.util.LinkedHashSet;
 import java.util.List;
 import org.eclipse.core.resources.IContainer;
 import org.eclipse.core.resources.IResource;
 import org.eclipse.core.resources.IResourceVisitor;
 import org.eclipse.core.runtime.CoreException;
 import org.eclipse.core.runtime.IProgressMonitor;
-import org.eclipse.core.runtime.IStatus;
 import org.eclipse.jface.action.IAction;
 import org.eclipse.jface.dialogs.MessageDialog;
-import org.eclipse.jface.operation.IRunnableWithProgress;
 import org.eclipse.jface.viewers.StructuredSelection;
 import org.eclipse.jface.wizard.WizardDialog;
 import org.eclipse.team.core.TeamException;
@@ -34,7 +33,6 @@ import org.tigris.subversion.subclipse.core.commands.GetStatusCommand;
 import org.tigris.subversion.subclipse.core.resources.SVNWorkspaceRoot;
 import org.tigris.subversion.subclipse.ui.ISVNUIConstants;
 import org.tigris.subversion.subclipse.ui.Policy;
-import org.tigris.subversion.subclipse.ui.SVNUIPlugin;
 import org.tigris.subversion.subclipse.ui.wizards.WizardDialogWithPersistedLocation;
 import org.tigris.subversion.subclipse.ui.wizards.generatediff.GenerateDiffFileWizard;
 import org.tigris.subversion.svnclientadapter.ISVNStatus;
@@ -43,9 +41,8 @@ import org.tigris.subversion.svnclientadapter.utils.SVNStatusUtils;
 
 /** Action to generate a patch file using the SVN diff command. */
 public class GenerateDiffFileAction extends WorkbenchWindowAction {
-  private IResource[] modifiedResources;
-  private ArrayList unaddedList;
-  private HashMap statusMap;
+  private LinkedHashSet<IResource> unaddedList;
+  private HashMap<IResource, SVNStatusKind> statusMap;
 
   /**
    * (Non-javadoc) Method declared on IActionDelegate.
@@ -54,23 +51,25 @@ public class GenerateDiffFileAction extends WorkbenchWindowAction {
    * @throws InvocationTargetException
    */
   public void execute(IAction action) throws InvocationTargetException, InterruptedException {
-    statusMap = new HashMap();
-    unaddedList = new ArrayList();
-    String title = Policy.bind("GenerateSVNDiff.title"); // $NON-NLS-1$
-    final IResource[] resources = getSelectedResources();
-    run(
-        new IRunnableWithProgress() {
-          public void run(IProgressMonitor monitor)
-              throws InvocationTargetException, InterruptedException {
-            try {
-              modifiedResources = getModifiedResources(resources, monitor);
-            } catch (SVNException e) {
-              SVNUIPlugin.log(IStatus.ERROR, e.getMessage(), e);
-            }
-          }
-        },
-        true,
-        PROGRESS_BUSYCURSOR);
+    // The progress service pumps UI events. Do not let a second invocation replace
+    // this scan's state or use its partially collected resources.
+    if (statusMap != null) return;
+    final IResource[] resources = getSelectedResources().clone();
+    final HashMap<IResource, SVNStatusKind> statuses = new HashMap<>();
+    final LinkedHashSet<IResource> unadded = new LinkedHashSet<>();
+    final IResource[] modifiedResources;
+    statusMap = statuses;
+    unaddedList = unadded;
+    try {
+      modifiedResources = scanModifiedResources(resources);
+    } catch (SVNException e) {
+      if (e.operationInterrupted()) throw new InterruptedException();
+      throw new InvocationTargetException(e);
+    } finally {
+      statusMap = null;
+      unaddedList = null;
+    }
+    if (getShell() == null || getShell().isDisposed()) return;
     if (modifiedResources == null || modifiedResources.length == 0) {
       MessageDialog.openInformation(
           getShell(),
@@ -78,13 +77,11 @@ public class GenerateDiffFileAction extends WorkbenchWindowAction {
           Policy.bind("GenerateSVNDiff.noDiffsFoundMsg")); // $NON-NLS-1$ //$NON-NLS-1$
       return;
     }
-    IResource[] unaddedResources = new IResource[unaddedList.size()];
-    unaddedList.toArray(unaddedResources);
     GenerateDiffFileWizard wizard =
         new GenerateDiffFileWizard(
-            new StructuredSelection(modifiedResources), unaddedResources, statusMap);
-    wizard.setWindowTitle(title);
-    wizard.setSelectedResources(getSelectedResources());
+            new StructuredSelection(modifiedResources), unadded.toArray(new IResource[0]), statuses);
+    wizard.setWindowTitle(Policy.bind("GenerateSVNDiff.title")); // $NON-NLS-1$
+    wizard.setSelectedResources(resources);
     WizardDialog dialog =
         new WizardDialogWithPersistedLocation(
             getShell(), wizard, "GenerateDiffFileWizard"); // $NON-NLS-1$
@@ -120,9 +117,10 @@ public class GenerateDiffFileAction extends WorkbenchWindowAction {
 
   protected IResource[] getModifiedResources(
       IResource[] resources, IProgressMonitor iProgressMonitor) throws SVNException {
-    final List modified = new ArrayList();
+    final LinkedHashSet<IResource> modified = new LinkedHashSet<>();
     List unversionedFolders = new ArrayList();
     for (int i = 0; i < resources.length; i++) {
+      checkScanCanceled(iProgressMonitor);
       IResource resource = resources[i];
       ISVNLocalResource svnResource = SVNWorkspaceRoot.getSVNResourceFor(resource);
 
@@ -134,8 +132,10 @@ public class GenerateDiffFileAction extends WorkbenchWindowAction {
       // get adds, deletes, updates and property updates.
       GetStatusCommand command = new GetStatusCommand(svnResource, true, false);
       command.run(iProgressMonitor);
+      checkScanCanceled(iProgressMonitor);
       ISVNStatus[] statuses = command.getStatuses();
       for (int j = 0; j < statuses.length; j++) {
+        checkScanCanceled(iProgressMonitor);
         if (SVNStatusUtils.isReadyForCommit(statuses[j]) || SVNStatusUtils.isMissing(statuses[j])) {
           IResource currentResource = SVNWorkspaceRoot.getResourceFor(resource, statuses[j]);
           if (currentResource != null) {
@@ -167,6 +167,7 @@ public class GenerateDiffFileAction extends WorkbenchWindowAction {
     // get unadded resources and add them to the list.
     IResource[] unaddedResources = getUnaddedResources(unversionedFolders, iProgressMonitor);
     for (int i = 0; i < unaddedResources.length; i++) {
+      checkScanCanceled(iProgressMonitor);
       if (!modified.contains(unaddedResources[i])) {
         if (unaddedResources[i].getType() == IResource.FILE) {
           modified.add(unaddedResources[i]);
@@ -175,7 +176,7 @@ public class GenerateDiffFileAction extends WorkbenchWindowAction {
         if (addToUnadded(unaddedResources[i])) unaddedList.add(unaddedResources[i]);
       }
     }
-    return (IResource[]) modified.toArray(new IResource[modified.size()]);
+    return modified.toArray(new IResource[0]);
   }
 
   private IResource[] getUnaddedResources(List resources, IProgressMonitor iProgressMonitor)
@@ -183,6 +184,7 @@ public class GenerateDiffFileAction extends WorkbenchWindowAction {
     final List unadded = new ArrayList();
     final SVNException[] exception = new SVNException[] {null};
     for (Iterator iter = resources.iterator(); iter.hasNext(); ) {
+      checkScanCanceled(iProgressMonitor);
       IResource resource = (IResource) iter.next();
       if (resource.exists()) {
         // visit each resource deeply
@@ -190,6 +192,7 @@ public class GenerateDiffFileAction extends WorkbenchWindowAction {
           resource.accept(
               new IResourceVisitor() {
                 public boolean visit(IResource aResource) {
+                  checkScanCanceled(iProgressMonitor);
                   ISVNLocalResource svnResource = SVNWorkspaceRoot.getSVNResourceFor(aResource);
                   // skip ignored resources and their children
                   try {

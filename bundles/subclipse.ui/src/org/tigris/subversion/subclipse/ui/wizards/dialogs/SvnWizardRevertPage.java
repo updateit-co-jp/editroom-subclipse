@@ -1,20 +1,19 @@
 package org.tigris.subversion.subclipse.ui.wizards.dialogs;
 
-import java.util.Arrays;
 import java.util.HashMap;
-import java.util.List;
 import org.eclipse.core.resources.IFile;
 import org.eclipse.core.resources.IResource;
+import org.eclipse.core.runtime.CoreException;
+import org.eclipse.core.runtime.OperationCanceledException;
 import org.eclipse.jface.action.ControlContribution;
 import org.eclipse.jface.action.ToolBarManager;
+import org.eclipse.jface.preference.IPreferenceStore;
 import org.eclipse.jface.viewers.CheckStateChangedEvent;
 import org.eclipse.jface.viewers.CheckboxTreeViewer;
 import org.eclipse.jface.viewers.DoubleClickEvent;
 import org.eclipse.jface.viewers.ICheckStateListener;
 import org.eclipse.jface.viewers.IDoubleClickListener;
-import org.eclipse.jface.viewers.ISelectionChangedListener;
 import org.eclipse.jface.viewers.IStructuredSelection;
-import org.eclipse.jface.viewers.SelectionChangedEvent;
 import org.eclipse.swt.SWT;
 import org.eclipse.swt.events.SelectionEvent;
 import org.eclipse.swt.events.SelectionListener;
@@ -25,6 +24,7 @@ import org.eclipse.swt.widgets.Composite;
 import org.eclipse.swt.widgets.Control;
 import org.eclipse.ui.PlatformUI;
 import org.tigris.subversion.subclipse.core.ISVNLocalResource;
+import org.tigris.subversion.subclipse.core.commands.RevertApproval;
 import org.tigris.subversion.subclipse.core.resources.SVNWorkspaceRoot;
 import org.tigris.subversion.subclipse.ui.IHelpContextIds;
 import org.tigris.subversion.subclipse.ui.ISVNUIConstants;
@@ -37,13 +37,16 @@ import org.tigris.subversion.svnclientadapter.SVNRevision;
 
 public class SvnWizardRevertPage extends SvnWizardDialogPage {
 
+  private static final String SHOW_UNVERSIONED = "pref_show_unadded_resources_on_revert";
+
   private IResource[] resourcesToRevert;
   //  private String url;
-  private Object[] selectedResources;
+  private IResource[] selectedResources;
   private HashMap statusMap;
 
   private ResourceSelectionTree resourceSelectionTree;
   private boolean resourceRemoved;
+  private RevertApproval approval;
 
   private Button includeUnversionedButton;
   private boolean includeUnversioned;
@@ -53,12 +56,18 @@ public class SvnWizardRevertPage extends SvnWizardDialogPage {
       IResource[] resourcesToRevert, String url, HashMap statusMap, boolean fromSyncView) {
     super("RevertDialog", Policy.bind("RevertDialog.title")); // $NON-NLS-1$
     this.fromSyncView = fromSyncView;
-    if (fromSyncView) includeUnversioned = true;
-    else
-      includeUnversioned =
-          SVNUIPlugin.getPlugin()
-              .getPreferenceStore()
-              .getBoolean(ISVNUIConstants.PREF_SELECT_UNADDED_RESOURCES_ON_COMMIT);
+    if (fromSyncView) {
+      includeUnversioned = true;
+    } else {
+      IPreferenceStore store = SVNUIPlugin.getPlugin().getPreferenceStore();
+      if (store.contains(SHOW_UNVERSIONED)) {
+        includeUnversioned = store.getBoolean(SHOW_UNVERSIONED);
+      } else {
+        // Preserve the old shared value on first use, including an explicit false.
+        includeUnversioned = store.getBoolean(ISVNUIConstants.PREF_SELECT_UNADDED_RESOURCES_ON_COMMIT);
+        store.setValue(SHOW_UNVERSIONED, Boolean.toString(includeUnversioned));
+      }
+    }
 
     this.resourcesToRevert = resourcesToRevert;
     //		this.url = url;
@@ -92,8 +101,7 @@ public class SvnWizardRevertPage extends SvnWizardDialogPage {
                             } else {
                               resourceSelectionTree.addUnversioned();
                             }
-                            selectedResources = resourceSelectionTree.getSelectedResources();
-                            setPageComplete(canFinish());
+                            updateSelection();
                             if (!fromSyncView) updatePreference(includeUnversioned);
                           }
 
@@ -127,20 +135,12 @@ public class SvnWizardRevertPage extends SvnWizardDialogPage {
     if (!resourceSelectionTree.showIncludeUnversionedButton())
       includeUnversionedButton.setVisible(false);
 
-    // resourceSelectionTree.getTreeViewer().setAllChecked(true);
-    resourceSelectionTree
-        .getTreeViewer()
-        .addSelectionChangedListener(
-            new ISelectionChangedListener() {
-              public void selectionChanged(SelectionChangedEvent event) {
-                selectedResources = resourceSelectionTree.getSelectedResources();
-              }
-            });
+    resourceSelectionTree.setBulkCheckListener(this::updateSelection);
     ((CheckboxTreeViewer) resourceSelectionTree.getTreeViewer())
         .addCheckStateListener(
             new ICheckStateListener() {
               public void checkStateChanged(CheckStateChangedEvent event) {
-                selectedResources = resourceSelectionTree.getSelectedResources();
+                updateSelection();
               }
             });
     resourceSelectionTree
@@ -177,8 +177,7 @@ public class SvnWizardRevertPage extends SvnWizardDialogPage {
     //		composite_1.setLayoutData(new GridData(SWT.FILL, SWT.FILL, true, true, 2, 1));
     //		composite_1.setLayout(new GridLayout());
 
-    selectedResources = resourceSelectionTree.getSelectedResources();
-    setPageComplete(canFinish());
+    updateSelection();
 
     PlatformUI.getWorkbench().getHelpSystem().setHelp(composite, IHelpContextIds.REVERT_DIALOG);
   }
@@ -187,11 +186,53 @@ public class SvnWizardRevertPage extends SvnWizardDialogPage {
     return true;
   }
 
+  private void updateSelection() {
+    selectedResources = resourceSelectionTree.getSelectedResources();
+    setPageComplete(canFinish());
+  }
+
   public boolean performFinish() {
+    // Re-read the actual checks, even if a programmatic change raised no viewer event.
+    updateSelection();
+    if (!canFinish()) return false;
     if (!resourceRemoved) {
       resourceRemoved = resourceSelectionTree.isResourceRemoved();
     }
-    return true;
+    // Capture only checked items. Reading the contents of unselected directories at
+    // dialog creation would delay the prompt and defeat the include-unversioned option.
+    IResource[] checked = resourceSelectionTree.getSelectedResources();
+    if (checked.length == 0) return false;
+    RevertApproval snapshot = new RevertApproval();
+    setErrorMessage(null);
+    try {
+      getContainer()
+          .run(
+              true,
+              true,
+              monitor -> {
+                try {
+                  snapshot.capture(resourcesToRevert, checked, monitor);
+                } catch (OperationCanceledException e) {
+                  throw new InterruptedException();
+                } catch (CoreException e) {
+                  throw new java.lang.reflect.InvocationTargetException(e);
+                }
+              });
+      selectedResources = checked;
+      approval = snapshot;
+      return true;
+    } catch (InterruptedException e) {
+      return false;
+    } catch (java.lang.reflect.InvocationTargetException e) {
+      setErrorMessage(e.getCause().getMessage());
+      return false;
+    }
+  }
+
+  public RevertApproval takeApproval() {
+    RevertApproval snapshot = approval;
+    approval = null;
+    return snapshot;
   }
 
   public void setMessage() {
@@ -201,12 +242,7 @@ public class SvnWizardRevertPage extends SvnWizardDialogPage {
   public void saveSettings() {}
 
   public IResource[] getSelectedResources() {
-    if (selectedResources == null) {
-      return resourcesToRevert;
-    } else {
-      List result = Arrays.asList(selectedResources);
-      return (IResource[]) result.toArray(new IResource[result.size()]);
-    }
+    return selectedResources == null ? resourcesToRevert : selectedResources.clone();
   }
 
   public String getWindowTitle() {
@@ -226,7 +262,7 @@ public class SvnWizardRevertPage extends SvnWizardDialogPage {
   public void updatePreference(boolean includeUnversioned) {
     SVNUIPlugin.getPlugin()
         .getPreferenceStore()
-        .setValue(ISVNUIConstants.PREF_SELECT_UNADDED_RESOURCES_ON_COMMIT, includeUnversioned);
+        .setValue(SHOW_UNVERSIONED, Boolean.toString(includeUnversioned));
   }
 
   private boolean canFinish() {

@@ -11,12 +11,13 @@ ARCH = "x86_64"
 
 
 def check(arch, native):
-    from preflight_native import verify, WINDOWS_SYSTEM
+    from preflight_native import verify, WINDOWS_REDISTRIBUTABLE, WINDOWS_SYSTEM
     for p in native.iterdir():
         name = p.name.lower()
         if not name.endswith(".dll"):
             continue
-        if (not re.fullmatch(r"[a-z0-9_][a-z0-9_+.-]*\.dll", name) or name in WINDOWS_SYSTEM
+        if (not re.fullmatch(r"[a-z0-9_][a-z0-9_+.-]*\.dll", name)
+                or name in WINDOWS_SYSTEM or name in WINDOWS_REDISTRIBUTABLE
                 or name.startswith(("api-ms-win-", "ext-ms-win-"))
                 or re.fullmatch(r"con|prn|aux|nul|com[1-9]|lpt[1-9]", name.split(".", 1)[0])):
             raise ValueError(f"unexpected Windows DLL: {p.name}")
