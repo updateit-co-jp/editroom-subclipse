@@ -107,6 +107,7 @@ public class ResolveTreeConflictWizard extends Wizard {
   }
 
   public boolean performFinish() {
+    if (!mainPage.validateMergeTarget()) return false;
     if (mainPage.getReplace()) {
       try {
         SVNConflictVersion source = treeConflict.getConflictDescriptor().getSrcRightVersion();
