@@ -14,6 +14,7 @@ import org.eclipse.core.runtime.IProgressMonitor;
 import org.eclipse.ui.IWorkbenchPart;
 import org.tigris.subversion.subclipse.core.SVNException;
 import org.tigris.subversion.subclipse.core.SVNTeamProvider;
+import org.tigris.subversion.subclipse.core.commands.RevertApproval;
 import org.tigris.subversion.subclipse.core.commands.RevertResourcesCommand;
 import org.tigris.subversion.subclipse.ui.Policy;
 
@@ -21,6 +22,7 @@ public class RevertOperation extends RepositoryProviderOperation {
   private boolean recurse = false;
   private IResource[] resourcesToRevert;
   private boolean canRunAsJob = true;
+  private RevertApproval approval;
 
   public RevertOperation(IWorkbenchPart part, IResource[] resources) {
     super(part, resources);
@@ -50,6 +52,7 @@ public class RevertOperation extends RepositoryProviderOperation {
       RevertResourcesCommand command =
           new RevertResourcesCommand(provider.getSVNWorkspaceRoot(), resources);
       command.setRecurse(recurse);
+      command.setApproval(approval);
       command.setResourcesToRevert(resourcesToRevert);
       command.setProject(provider.getProject());
       command.run(Policy.subMonitorFor(monitor, 100));
@@ -62,6 +65,10 @@ public class RevertOperation extends RepositoryProviderOperation {
     } finally {
       monitor.done();
     }
+  }
+
+  public void setApproval(RevertApproval approval) {
+    this.approval = approval;
   }
 
   public void setRecurse(boolean recurse) {

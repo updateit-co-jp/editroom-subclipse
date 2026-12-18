@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?eclipse version="3.4"?>
+<plugin>
+   <extension point="org.tigris.subversion.clientadapter.wrapper">
+      <svnclient
+            class="org.tigris.subversion.clientadapter.javahl.BundledJavaHL"
+            id="jp.updateit.subclipse.javahl.client"
+            name="JavaHL (udi-subclipse)">
+      </svnclient>
+   </extension>
+</plugin>

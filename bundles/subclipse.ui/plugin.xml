@@ -886,7 +886,7 @@
             category="org.tigris.subversion.subclipse.ui.SVNPreferences"
             class="org.tigris.subversion.subclipse.ui.comments.CommentTemplatesPreferencePage"
             id="org.tigris.subversion.subclipse.ui.CommentTemplatesPreferences">
-            <keywordReference id="org.eclipse.team.cvs.ui.svn"/>
+            <keywordReference id="org.tigris.subversion.subclipse.ui.svn"/>
       </page>
    </extension>
    <extension
@@ -1036,7 +1036,10 @@ This property contains one or two regular expressions, separated by a newline.
 If only one expression is set, then the bare bug ID's must be matched in the groups of the regex string. Example: [Ii]ssue(?:s)? #?(\d+)
 If two expressions are set, then the first expression is used to find a string which relates to the bug ID but may contain more than just the bug ID (e.g. "Issue #123" or "resolves issue 123"). The second expression is then used to extract the bare bug ID from the string extracted with the first expression. 
 An example:
-If you want to catch every pattern "issue #XXX" and "issue #890, #789" inside a log message you could use the following regex strings: [Ii]ssue #?(\d+)(,? ?#'(\d+))+ and the second expression as (\d+)
+To extract 890 and 789 from "issue #890, #789", enter these two lines:
+[Ii]ssue #?\d+(?:, ?#?\d+)*
+\d+
+On the second line, use the full match or capturing groups for the individual IDs.
  		</description>
       </svnPropertyTypes>
       <svnPropertyTypes
@@ -1637,6 +1640,26 @@ For example:
 			categoryId="org.tigris.subversion.subclipse.commandCategory"
 			name="%CompareWithBaseCommand.label"
 			id="org.tigris.subversion.subclipse.ui.compareWithBase" />
+		<command
+			categoryId="org.tigris.subversion.subclipse.commandCategory"
+			name="%CreatePatchCommand.label"
+			id="org.tigris.subversion.subclipse.ui.GenerateDiff" />
+		<command
+			categoryId="org.tigris.subversion.subclipse.commandCategory"
+			name="%UpdateDialogAction.label"
+			id="org.tigris.subversion.subclipse.ui.updateDialog" />
+		<command
+			categoryId="org.tigris.subversion.subclipse.commandCategory"
+			name="%ShowTreeConflictsAction.label"
+			id="org.tigris.subversion.subclipse.ui.actions.ShowTreeConflictsAction" />
+		<command
+			categoryId="org.tigris.subversion.subclipse.commandCategory"
+			name="%ResolveAction.label"
+			id="org.tigris.subversion.subclipse.ui.resolve" />
+		<command
+			categoryId="org.tigris.subversion.subclipse.commandCategory"
+			name="%EditConflictsAction.label"
+			id="org.tigris.subversion.subclipse.ui.editConflicts" />
 
 	</extension>
 

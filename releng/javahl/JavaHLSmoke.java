@@ -58,6 +58,14 @@ public final class JavaHLSmoke {
     }
     String url = repoPath.toFile().toURI().toASCIIString().replaceFirst("^file:/", "file:///");
     client.setConfigDirectory(sandbox.resolve("svn-config").toString());
+    String httpsPort = System.getProperty("subclipse.smoke.httpsPort");
+    if (httpsPort != null) {
+      int port = Integer.parseInt(httpsPort);
+      require(port > 1023 && port <= 65535, "Invalid loopback test port");
+      url = "https://localhost:" + port + "/svn";
+      client.username("fixture");
+      client.password(Files.readString(sandbox.resolve("test-password")).strip());
+    }
 
     Path seed = Files.createDirectory(sandbox.resolve("seed"));
     String path = "test file.txt";

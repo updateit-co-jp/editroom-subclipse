@@ -10,10 +10,10 @@
 package org.tigris.subversion.subclipse.ui.wizards.generatediff;
 
 import java.io.File;
+import java.io.IOException;
 import java.lang.reflect.InvocationTargetException;
 import java.net.MalformedURLException;
 import java.net.URL;
-import java.util.ArrayList;
 import java.util.HashMap;
 import org.eclipse.core.resources.IFile;
 import org.eclipse.core.resources.IResource;
@@ -108,6 +108,8 @@ public class GenerateDiffFileWizard extends Wizard {
    * true</code>, the wizard will close; otherwise, it will stay active.
    */
   public boolean performFinish() {
+    IResource[] resources = getResources();
+    if (resources.length == 0) return false;
     String fs = mainPage.getFilesystemFile();
     IFile ws = mainPage.getWorkspaceFile();
     int type = mainPage.getSaveType();
@@ -117,8 +119,18 @@ public class GenerateDiffFileWizard extends Wizard {
     try {
       if (type != mainPage.CLIPBOARD) {
         File file = new File(fs != null ? fs : ws.getLocation().toOSString());
-        if (file.exists()) {
-          // prompt then delete
+        GenerateDiffFileOperation generateDiffFileOperation =
+            new GenerateDiffFileOperation(
+                resources,
+                unaddedResources,
+                file,
+                false,
+                false,
+                eclipseFormat,
+                projectRelative,
+                getShell());
+        if (generateDiffFileOperation.requiresOverwriteConfirmation()) {
+          getContainer().run(true, true, generateDiffFileOperation::prepareOverwrite);
           String title = Policy.bind("GenerateSVNDiff.overwriteTitle"); // $NON-NLS-1$
           String msg = Policy.bind("GenerateSVNDiff.overwriteMsg"); // $NON-NLS-1$
           final MessageDialog dialog =
@@ -138,16 +150,6 @@ public class GenerateDiffFileWizard extends Wizard {
             return false;
           }
         }
-        GenerateDiffFileOperation generateDiffFileOperation =
-            new GenerateDiffFileOperation(
-                getResources(),
-                getUnaddedResources(),
-                file,
-                false,
-                false,
-                eclipseFormat,
-                projectRelative,
-                getShell());
         generateDiffFileOperation.setSelectedResources(selectedResources);
         getContainer().run(true, true, generateDiffFileOperation);
         if (type == mainPage.WORKSPACE) {
@@ -156,8 +158,8 @@ public class GenerateDiffFileWizard extends Wizard {
       } else {
         GenerateDiffFileOperation generateDiffFileOperation =
             new GenerateDiffFileOperation(
-                getResources(),
-                getUnaddedResources(),
+                resources,
+                unaddedResources,
                 null,
                 true,
                 false,
@@ -169,8 +171,8 @@ public class GenerateDiffFileWizard extends Wizard {
       }
       return true;
     } catch (InterruptedException e1) {
-      return true;
-    } catch (CoreException e) {
+      return false;
+    } catch (CoreException | IOException e) {
       SVNUIPlugin.openError(
           getShell(), Policy.bind("GenerateSVNDiff.error"), null, e); // $NON-NLS-1$
       return false;
@@ -183,35 +185,6 @@ public class GenerateDiffFileWizard extends Wizard {
 
   protected IResource[] getResources() {
     return mainPage.getSelectedResources();
-  }
-
-  private IResource[] getUnaddedResources() {
-    ArrayList unaddedResourceList = new ArrayList();
-    for (int i = 0; i < unaddedResources.length; i++) unaddedResourceList.add(unaddedResources[i]);
-    ArrayList selectedUnaddedResourceList = new ArrayList();
-    IResource[] selectedResources = getResources();
-    for (int i = 0; i < selectedResources.length; i++) {
-      if (unaddedResourceList.contains(selectedResources[i])) {
-        selectedUnaddedResourceList.add(selectedResources[i]);
-      } else {
-        IResource unaddedParent = getUnaddedParent(selectedResources[i], unaddedResourceList);
-        if (unaddedParent != null && !selectedUnaddedResourceList.contains(unaddedParent))
-          selectedUnaddedResourceList.add(unaddedParent);
-      }
-    }
-    IResource[] unaddedResourceArray = new IResource[selectedUnaddedResourceList.size()];
-    selectedUnaddedResourceList.toArray(unaddedResourceArray);
-    return unaddedResourceArray;
-  }
-
-  private IResource getUnaddedParent(IResource resource, ArrayList unaddedResourceList) {
-    IResource parent = resource;
-    while (parent != null) {
-      parent = parent.getParent();
-      int index = unaddedResourceList.indexOf(parent);
-      if (index != -1) return (IResource) unaddedResourceList.get(index);
-    }
-    return null;
   }
 
   public void setSelectedResources(IResource[] selectedResources) {
