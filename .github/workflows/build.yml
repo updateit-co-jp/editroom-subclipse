@@ -97,7 +97,8 @@ jobs:
         trap 'rm -rf -- "$staging"' EXIT
         bash releng/javahl/fetch-javahl.sh linux-x86_64 --out "$staging"
         d="$staging/linux-x86_64"
-        bash releng/javahl/stage-linux.sh "$d/lib/svn-javahl.jar" "$d/native" "$d/native/libsvnjavahl-1.so" \
+        python3 releng/javahl/test_stage_linux.py
+        bash releng/javahl/stage-linux.sh --run-smoke "$d/lib/svn-javahl.jar" "$d/native" "$d/native/libsvnjavahl-1.so" \
           "$d/LICENSE" "$d/NOTICE" "$d/PROVENANCE.md"
 
     - name: Build with Maven
