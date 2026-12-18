@@ -118,7 +118,7 @@ SSLCertificateKeyFile "{cfgroot}/server.key"
     (root / "password.txt").write_text(passwd, encoding="ascii")
     startup = root / "startup.log"
     context = ssl.create_default_context(cafile=str(root / "ca.crt"))
-    probe = build_opener(ProxyHandler({}), HTTPSHandler(context))
+    probe = build_opener(ProxyHandler({}), HTTPSHandler(context=context))
     with startup.open("wb") as log:
         child = subprocess.Popen([str(httpd), "-X", "-f", posix(config)], cwd=root, env=env,
                                  stdout=log, stderr=subprocess.STDOUT)
