@@ -26,3 +26,7 @@ UI 内の [4 つのソースファイル](../bundles/subclipse.ui/src/org/tigris
 3. p2 サイトやミラーを単独で公開する場合も、公開されたサイトから該当するリリースタグまたはコミットのソースに到達できるようにします。パッケージ内の About とライセンス案内、第三者の原文や出所の表示を確認します。
 
 参考: [EPL 1.0 §3](https://www.eclipse.org/legal/epl/epl-v10.html) ・ [GitHub リリースとタグのソースアーカイブ](https://docs.github.com/en/repositories/releasing-projects-on-github/about-releases)
+
+## プラグイン内のEPL 1.0とアダプターJARの通知
+
+Eclipse の「インストール詳細」にある各プラグインの About から、EPL 対象部分について、同じバンドル内の原文をオフラインで参照できます。Client Adapter と同梱 JavaHL アダプターの About では、別々に組み込んでいる上流の Apache 2.0 JAR の版、上流の固定ソース、SHA-256、原文も確認できます。上流の照合先は JAR 内の POM とパスを確認したもので、同一バイナリを再現できたという意味ではありません。この2点の JAR と対応する固定ソースツリーには独立した NOTICE はありません。別途同梱される SVNKit、JavaHL JNI/libsvn、画像の通知・配布条件は変更しません。
