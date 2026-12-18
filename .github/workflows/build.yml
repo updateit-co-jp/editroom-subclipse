@@ -137,6 +137,41 @@ jobs:
     - name: Test JavaHL client selection
       run: sh tests/client-adapter/run.sh
 
+    - name: Verify adapter notices in packaged update sites
+      run: |
+        python3 -B releng/verify-adapter-notices.py "$ARTIFACT_PATHNAME"
+        if [[ "$WITH_JAVAHL" == true ]]; then
+          python3 -B releng/verify-adapter-notices.py --javahl "$JAVAHL_PATHNAME"
+        fi
+
+    - name: Get pinned dev1-only p2 dependency fixture
+      if: github.event_name == 'pull_request' && env.WITH_JAVAHL == 'true'
+      uses: actions/checkout@v5
+      with:
+        repository: subclipse/svnkit-updates
+        ref: b6e566e81dae16ad99f738b2b1f86895a52345f5
+        path: .legacy-p2-fixture
+        sparse-checkout: 1.8.12
+        persist-credentials: false
+
+    - name: Exercise Linux Eclipse installation, dev1 migration and no fallback
+      if: github.event_name == 'pull_request' && env.WITH_JAVAHL == 'true'
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: |
+        set -euo pipefail
+        sudo apt-get install -y xvfb
+        cd "$RUNNER_TEMP"
+        eclipse=eclipse-platform-4.36-linux-gtk-x86_64.tar.gz
+        legacy=subclipse-v5.0.0-dev1.zip
+        curl -fLsS --retry 3 -o "$eclipse" "https://archive.eclipse.org/eclipse/downloads/drops4/R-4.36-202505281830/$eclipse"
+        printf '%s  %s\n' cbd9055e959bd951d0cc52d9511db7ce6409618e4cba06a7f8f8f043510f3fd6ce2ddc846e8db5a52f79c941b41db6e78ed249bb4355999f22999f2ac9d6a67d "$eclipse" | sha512sum -c -
+        gh release download v5.0.0-dev1 --repo updateit-co-jp/udi-subclipse --pattern "$legacy"
+        printf '%s  %s\n' 74594365b5086b49026d42156299633484434137b05600b1ce079b9f2f84fb38 "$legacy" | sha256sum -c -
+        xvfb-run -a python3 -B "$GITHUB_WORKSPACE/releng/javahl/test_linux_eclipse.py" \
+          --eclipse "$eclipse" --site "$JAVAHL_PATHNAME" --legacy "$legacy" \
+          --legacy-svnkit "$GITHUB_WORKSPACE/.legacy-p2-fixture/1.8.12" --work "$PWD/linux-p2-test"
+
     - name: Archive Update Site
       id: archive
       uses: actions/upload-artifact@v5

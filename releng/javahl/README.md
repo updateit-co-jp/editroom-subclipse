@@ -89,4 +89,4 @@ JavaHL は別リポジトリ [udi-javahl](https://github.com/updateit-co-jp/udi-
 
 版を上げるときは、udi-javahl で *Build JavaHL* を実行して Release を作成します。`javahl-release.properties` の `tag` を新しい版に変更してから `bash releng/javahl/fetch-javahl.sh --print-hashes` を実行し、出力で `sha256.*` を更新します。同じ PR で `BundledJavaHL.EXPECTED`、JavaHL のバンドルと feature、および更新サイトのバージョン指定を新しい版にそろえます。
 
-現在このリポジトリにフラグメントがあるのは Linux x86_64 のみです。macOS / Windows のフラグメント（#85 / #89）がマージされたら、`build.yml` の `fetch-javahl.sh` の引数にそのプラットフォームを追加し、各ステージ処理を足してください。Linux 用のステージ処理は、同梱する libsvn を優先して読み込むよう、`patchelf` でライブラリの検索パスを設定します。
+開発候補のフラグメントは Linux x86_64、[macOS Apple Silicon・Intel](macos-candidate.md)、[Windows x86_64](windows-candidate.md) 向けです。対応する OS／CPU の Eclipse でのみ有効になります。Linux の正式ビルドは共通の `build.yml`、macOS は候補 CI、Windows は候補 CI と再配布承認が必要な別の正式ジョブに分かれます。macOS と Windows の候補 CI 合格だけで公開されることはありません。Linux のステージ処理は `patchelf` で同梱 libsvn の検索パスを設定します。
