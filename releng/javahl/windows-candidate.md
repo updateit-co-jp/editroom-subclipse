@@ -59,7 +59,7 @@ Windows のクラスパス区切りは `:` ではなく `;` です。
 ## Windows CI と正式配布の区別
 
 - Windows x86_64 の候補CIでは、固定した JavaHL 入力をステージし、実 JNI とライブラリの版・ロード元、FSFS の操作、標準／Windows p2 ZIP、Eclipse 4.36 の新規導入と旧 dev1 からの更新を同じジョブで検証します。候補ZIPをActions成果物として公開しません。
-- 現行の公式 Windows ZIP の API JAR には OSGi の名前・版がありません。候補検証でのみ、ZIPと内包全ハッシュを確認した後、その既知のJARのマニフェストに3項目を補います。元のDLL・Javaクラス・元のライセンス通知は変更せず、元ZIP・元JAR・補正後JARのSHA-256と加工点を来歴に追記します。別の資材は自動補正しません。
-- 正式配布では補正しません。上流の修正済み公開ZIPを用意し、その正確なハッシュを javahl-release.properties に固定します。API／JNIの版は 1.15.0 のままです。Windowsだけ別の上流タグに置く場合は tag.windows-x86_64 を指定できます。既存の共通タグを置換する場合は、Windows以外の公開ZIPと固定ハッシュの一致も別途確認してください。
-- 出所・配布条件・署名または署名方針を確認し、承認記録をこのリポジトリのIssueに残します。Windows用だけの承認ハッシュと記録を windows-distribution.properties に登録した後、リポジトリ変数 SUBCLIPSE_WINDOWS_RELEASE を true にします。変数のみでは未承認入力を通しません。
+- 現在の入力は、上流の[差し替え後の `v1.15.0`](https://github.com/updateit-co-jp/udi-javahl/releases/tag/v1.15.0)（[コミット `9d02ea9f`](https://github.com/updateit-co-jp/udi-javahl/commit/9d02ea9f370ef42b5443c07e8d7d152345c43d71)）の `javahl-1.15.0-windows-x86_64.zip` です。Windows 用の SHA-256 は [`javahl-release.properties`](javahl-release.properties) の `sha256.windows-x86_64` が正本です。API JAR には上流で OSGi の識別子・版が入っており、候補 CI は ZIP と内包 JAR・DLL のハッシュを照合し、JAR と DLL を書き換えずにステージします。
+- 差し替え前の ZIP は同じタグ・ファイル名でもハッシュが異なり、現在の固定値では受け付けません。マニフェストの3項目を補う処理は当時の入力だけを対象にした候補検証用です。現行 ZIP には適用せず、正式配布モードでは旧 ZIP 自体を拒否します。将来 Windows だけ別のタグを使用する場合は `tag.windows-x86_64` で指定できます。共通タグの差し替え時は他 OS のハッシュも照合してください。
+- **上流 ZIP の差し替えや候補 CI 合格は、Subclipse の Windows 版の正式配布承認ではありません。** 出所、第三者 DLL の再配布条件、署名または署名方針を確認し、承認記録をこのリポジトリの Issue に残します。[`windows-distribution.properties`](windows-distribution.properties) には対象 ZIP と同じ `approved.sha256` とその Issue コメント URL（`approval.record`）が必要です。両欄が空の状態では正式モードは通りません。リポジトリ変数 `SUBCLIPSE_WINDOWS_RELEASE=true` だけでは承認の代わりになりません。
 - 有効化後のタグまたは既存タグの再実行で、Windows試験が失敗するとリリースに添付しません。成功時は subclipse-javahl-windows-x86_64-<Subclipseタグ>.zip を標準版やLinux版と別の資材としてドラフトに添付します。
