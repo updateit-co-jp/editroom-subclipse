@@ -10,6 +10,13 @@
 package org.tigris.subversion.subclipse.core.resources;
 
 import java.io.File;
+import java.io.IOException;
+import java.nio.channels.SeekableByteChannel;
+import java.nio.file.Files;
+import java.nio.file.LinkOption;
+import java.nio.file.OpenOption;
+import java.nio.file.Path;
+import java.nio.file.StandardOpenOption;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -19,15 +26,17 @@ import org.eclipse.core.resources.IFolder;
 import org.eclipse.core.resources.IProject;
 import org.eclipse.core.resources.IProjectDescription;
 import org.eclipse.core.resources.IResource;
+import org.eclipse.core.resources.IResourceStatus;
 import org.eclipse.core.resources.team.IMoveDeleteHook;
 import org.eclipse.core.resources.team.IResourceTree;
 import org.eclipse.core.runtime.CoreException;
+import org.eclipse.core.runtime.IPath;
 import org.eclipse.core.runtime.IProgressMonitor;
 import org.eclipse.core.runtime.IStatus;
 import org.eclipse.core.runtime.NullProgressMonitor;
+import org.eclipse.core.runtime.Status;
 import org.eclipse.team.core.RepositoryProvider;
 import org.eclipse.team.core.TeamException;
-import org.tigris.subversion.subclipse.core.IMessageHandler;
 import org.tigris.subversion.subclipse.core.ISVNLocalFile;
 import org.tigris.subversion.subclipse.core.ISVNLocalFolder;
 import org.tigris.subversion.subclipse.core.ISVNLocalResource;
@@ -280,48 +289,72 @@ public class SVNMoveDeleteHook implements IMoveDeleteHook {
    */
   public boolean deleteProject(
       IResourceTree tree, IProject project, int updateFlags, IProgressMonitor monitor) {
-    ISVNLocalFolder resource = new LocalFolder(project);
-    try {
-      // If contents are not being deleted, let Eclipse handle.
-      if ((updateFlags & IResource.NEVER_DELETE_PROJECT_CONTENT)
-          == IResource.NEVER_DELETE_PROJECT_CONTENT) {
-        return false;
-      }
-
-      // If not managed, let Eclipse handle.
-      if (!resource.isManaged()) return false;
-
-      File projectDirectory = new File(project.getLocationURI());
-
-      // If meta directory does not exist, let Eclipse handle.
-      File metaFolder = new File(projectDirectory, ".svn"); // $NON-NLS-1$
-      if (!metaFolder.exists()) {
-        return false;
-      }
-
-      // If database file does not exist, let Eclipse handle.
-      File databaseFile = new File(metaFolder, "wc.db"); // $NON-NLS-1$
-      if (!databaseFile.exists()) {
-        return false;
-      }
-
-      // If we can delete database file, let Eclipse handle project deletion.
-      if (databaseFile.delete()) {
-        return false;
-      }
-
-      // Show message dialog in UI thread and cancel deletion.
-      SVNProviderPlugin.handleMessage(
-          Policy.bind("SVNMoveDeleteHook.4"),
-          Policy.bind("SVNMoveDeleteHook.5")
-              + project.getName()
-              + Policy.bind("SVNMoveDeleteHook.6"),
-          IMessageHandler.ERROR); // $NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
-      return true;
-
-    } catch (Exception e) {
-      // Let Eclipse try to handle it.
+    boolean always = (updateFlags & IResource.ALWAYS_DELETE_PROJECT_CONTENT) != 0;
+    if ((updateFlags & IResource.NEVER_DELETE_PROJECT_CONTENT) != 0
+        || (!always && !project.isOpen())) {
       return false;
+    }
+    if (monitor != null && monitor.isCanceled()) {
+      tree.failed(Status.CANCEL_STATUS);
+      return true;
+    }
+
+    IPath location = project.getLocation();
+    if (location == null) return false;
+    Path database = location.toFile().toPath().resolve(".svn").resolve("wc.db"); //$NON-NLS-1$ //$NON-NLS-2$
+    // The Team hook may run before the SVN status cache is populated.
+    if (Files.notExists(database, LinkOption.NOFOLLOW_LINKS)) return false;
+
+    // Standard deletion can remove .svn before reporting an unsynchronized sibling.
+    // ALWAYS implies FORCE, as specified by IResource.delete().
+    if (!always && (updateFlags & IResource.FORCE) == 0
+        && !tree.isSynchronized(project, IResource.DEPTH_INFINITE)) {
+      tree.failed(
+          new Status(
+              IStatus.ERROR,
+              SVNProviderPlugin.ID,
+              IResourceStatus.OUT_OF_SYNC_LOCAL,
+              Policy.bind("SVNMoveDeleteHook.outOfSync", project.getName()), //$NON-NLS-1$
+              null));
+      return true;
+    }
+
+    if (File.separatorChar == '\\') {
+      try {
+        checkWindowsDatabase(database);
+      } catch (IOException | ReflectiveOperationException | RuntimeException | LinkageError e) {
+        tree.failed(
+            new Status(
+                IStatus.ERROR,
+                SVNProviderPlugin.ID,
+                Policy.bind("SVNMoveDeleteHook.cannotCheck", project.getName()), //$NON-NLS-1$
+                e));
+        return true;
+      }
+    }
+    if (monitor != null && monitor.isCanceled()) {
+      tree.failed(Status.CANCEL_STATUS);
+      return true;
+    }
+    // Do not remove metadata as a probe. Eclipse owns the actual project deletion.
+    return false;
+  }
+
+  static void checkWindowsDatabase(Path database) throws ReflectiveOperationException, IOException {
+    // Access the optional JDK sharing flags only on Windows. A runtime without them must
+    // not silently bypass the check, or prevent Core from loading on other platforms.
+    Class<?> flags =
+        Class.forName(
+            "com.sun.nio.file.ExtendedOpenOption", true, ClassLoader.getPlatformClassLoader()); //$NON-NLS-1$
+    try (SeekableByteChannel ignored =
+        Files.newByteChannel(
+            database,
+            StandardOpenOption.READ,
+            LinkOption.NOFOLLOW_LINKS,
+            (OpenOption) flags.getField("NOSHARE_READ").get(null), //$NON-NLS-1$
+            (OpenOption) flags.getField("NOSHARE_WRITE").get(null), //$NON-NLS-1$
+            (OpenOption) flags.getField("NOSHARE_DELETE").get(null))) { //$NON-NLS-1$
+      // Opening the existing file exclusively is sufficient. Never write or rename it.
     }
   }
 
