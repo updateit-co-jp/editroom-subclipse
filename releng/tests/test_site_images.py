@@ -76,6 +76,30 @@ class ImageInventory(unittest.TestCase):
         ).encode()
         self.assertEqual(self.rows()[-1][-1], "matched")
 
+    def test_graph_silk_notice_must_be_linked_and_intact_in_same_jar(self):
+        self.module = self.source / "bundles/subclipse.graph"
+        self.files = {}
+        self.save("META-INF/MANIFEST.MF", b"Bundle-SymbolicName: test.graph\n")
+        self.save("icons/chart_organisation.png", b"chart")
+        url = self.rows()[0][4]
+        notice = images.GRAPH_SILK_NOTICE
+        credit = ("Mark James chart_organisation.png https://creativecommons.org/licenses/by/2.5/ "
+                  + url).encode()
+        link = f'<a href="{notice}">Silk</a>'.encode()
+        original = (images.ROOT / "bundles/subclipse.graph/icons/readme.txt").read_bytes()
+        for label, about, entries, status in (
+                ("missing", credit + link, {}, "notice-gap"),
+                ("old directory only", credit + link, {"icons/readme.txt": original}, "notice-gap"),
+                ("changed", credit + link, {notice: original + b"!"}, "notice-gap"),
+                ("not a link", credit + notice.encode(), {notice: original}, "notice-gap"),
+                ("comment", credit + b"<!--" + link + b"-->", {notice: original}, "notice-gap"),
+                ("present", credit + link, {notice: original}, "matched")):
+            with self.subTest(label=label):
+                files = {**self.files, "about.html": about, **entries}
+                site = archive({"plugins/test.graph_1.0.0.jar": archive(files)})
+                row, = images.inventory(BytesIO(site), self.source, self.old, self.new)
+                self.assertEqual(row[-2:], ("about.html;" + notice, status))
+
     def test_generated_image_requires_pinned_svg_and_both_licenses(self):
         prefix = "icons/lucide/"
         origin = f"https://github.com/lucide-icons/lucide/blob/{images.LUCIDE}/icons/test.svg"

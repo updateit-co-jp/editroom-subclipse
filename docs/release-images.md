@@ -33,6 +33,7 @@ TSV の `archive` と `entry` が ZIP 内の収録先です。`!` は入れ子�
   [変換元 SVG と手順](../releng/icon-source/README.md)、変換済み PNG、帰属表、ISC・Feather MIT の通知と照合します。
 - Subversive は [#36 の対応表](https://github.com/updateit-co-jp/udi-subclipse/blob/356a7f7df8c221d0da990c2c71b33b9c22f55a3c/bundles/subclipse.ui/about_files/subversive/ATTRIBUTION.html)の SHA-256 欄で、原版のパスを確認できます。対応表、上流 About、EPL 本文を固定した値で照合します。
 - Silk 1.3 は [#45](https://github.com/updateit-co-jp/udi-subclipse/pull/45) の2点について、該当 JAR の About に作者・ファイル名・原典と CC BY 2.5 のリンクがあるかを確認します。
+  Graph の場合は About が同梱の `about_files/silk/readme.txt` にリンクしていることと、その内容が[上流 Subclipse の固定版にある通知](https://github.com/subclipse/subclipse/blob/776381af0ad1174e5db82f052194c71a7fb0cce4/bundles/subclipse.graph/icons/readme.txt)と一致することも確認します。Merge 単独にはこの文書を要求しません。
 
 対象は ZIP と内部の JAR・ZIP 中で画像の拡張子を持つファイルです。画像の加工や再圧縮による類似、文書への埋め込み、実行時の表示やリンクの利用可否は判定しません。
 ソース・版・資料を変更する場合は、先に原典を確認し直し、照合値と [回帰試験](../releng/tests/test_site_images.py) を更新してください。
