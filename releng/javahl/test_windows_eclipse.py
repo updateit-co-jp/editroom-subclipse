@@ -139,7 +139,7 @@ class Runner:
             "Bundle-RequiredExecutionEnvironment: JavaSE-21\n"
             "Require-Bundle: org.eclipse.core.runtime,org.eclipse.equinox.app,\n"
             " org.eclipse.equinox.preferences,org.tigris.subversion.clientadapter,\n"
-            " org.tigris.subversion.subclipse.core\n"
+            " org.tigris.subversion.subclipse.core,org.eclipse.core.resources,org.eclipse.team.core\n"
             "Import-Package: org.osgi.framework,org.osgi.service.prefs\n\n", encoding="ascii")
         plugin = output / "plugin.xml"
         plugin.write_text(

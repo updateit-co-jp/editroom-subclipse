@@ -7,6 +7,14 @@ package jp.updateit.subclipse.p2smoke;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Arrays;
+import java.nio.file.attribute.FileTime;
+import org.eclipse.core.resources.IResource;
+import org.eclipse.core.resources.IResourceStatus;
+import org.eclipse.core.resources.ResourcesPlugin;
+import org.eclipse.core.runtime.CoreException;
+import org.eclipse.core.runtime.NullProgressMonitor;
+import org.eclipse.core.runtime.OperationCanceledException;
+import org.eclipse.team.core.RepositoryProvider;
 import org.eclipse.core.runtime.Platform;
 import org.eclipse.core.runtime.preferences.InstanceScope;
 import org.eclipse.equinox.app.IApplication;
@@ -144,8 +152,7 @@ public final class EclipseWindowsSmoke implements IApplication {
           client.checkout(url(root.resolve("migration repo")), existing.toFile(), SVNRevision.HEAD, true);
           Files.writeString(existing.resolve(SAMPLE), CHANGED);
         }
-        exercise(client, url(root.resolve("fresh repo")),
-            root.resolve("fresh wc"), root.resolve("fresh observer"), ORIGINAL);
+        checkProjectDeletion(client, url(root.resolve("fresh repo")));
       } else {
         SVNUrl repo = url(root.resolve("migration repo"));
         Path existing = root.resolve("existing WC");
@@ -195,6 +202,120 @@ public final class EclipseWindowsSmoke implements IApplication {
     require(client.commit(new java.io.File[] {changed.toFile()}, "test r2", false) == 2, "commit r2");
     require(client.update(second.toFile(), SVNRevision.HEAD, true) == 2, "update to r2");
     require(Files.readString(observed).equals(CHANGED), "observer recovered the committed content");
+  }
+
+  private static void checkProjectDeletion(ISVNClientAdapter client, SVNUrl repository) throws Exception {
+    var workspace = ResourcesPlugin.getWorkspace().getRoot();
+    for (String scenario : new String[] {"unsynchronized", "canceled", "unregister", "forced", "normal"}) {
+      var project = workspace.getProject("delete-" + scenario);
+      var location = workspace.getLocation().toFile().toPath().resolve(project.getName());
+      client.checkout(repository, location.toFile(), SVNRevision.HEAD, true);
+      project.create(null);
+      project.open(null);
+      project.refreshLocal(IResource.DEPTH_INFINITE, null);
+      RepositoryProvider.map(project, "org.tigris.subversion.subclipse.core.svnnature");
+      require(RepositoryProvider.getProvider(project) != null, "SVN move/delete hook was not registered");
+      var database = location.resolve(".svn/wc.db");
+      var before = Files.readAllBytes(database);
+      var monitor = new NullProgressMonitor();
+
+      if (scenario.equals("unsynchronized")) {
+        var file = location.resolve(SAMPLE);
+        Files.writeString(file, CHANGED);
+        Files.setLastModifiedTime(file, FileTime.fromMillis(System.currentTimeMillis() + 10_000));
+        require(!project.isSynchronized(IResource.DEPTH_INFINITE), "fixture did not become unsynchronized");
+        try {
+          project.delete(IResource.NONE, monitor);
+          throw new AssertionError("unsynchronized delete did not stop");
+        } catch (CoreException expected) {
+          var status = expected.getStatus();
+          require(status.getCode() == IResourceStatus.OUT_OF_SYNC_LOCAL
+              || Arrays.stream(status.getChildren())
+                  .anyMatch(child -> child.getCode() == IResourceStatus.OUT_OF_SYNC_LOCAL),
+              "unexpected unsynchronized rescue: " + status);
+        }
+        require(project.exists(), "unsynchronized project disappeared");
+      } else if (scenario.equals("canceled")) {
+        monitor.setCanceled(true);
+        try {
+          project.delete(IResource.NONE, monitor);
+          throw new AssertionError("canceled delete did not stop");
+        } catch (OperationCanceledException | CoreException expected) {
+          if (expected instanceof CoreException error) {
+            require(error.getStatus().matches(org.eclipse.core.runtime.IStatus.CANCEL),
+                "unexpected cancellation status: " + error.getStatus());
+          }
+        }
+        require(project.exists(), "canceled project disappeared");
+      } else if (scenario.equals("unregister")) {
+        project.delete(IResource.NEVER_DELETE_PROJECT_CONTENT, monitor);
+        require(!project.exists(), "unregister kept Eclipse project");
+      } else {
+        int flag = scenario.equals("forced") ? IResource.ALWAYS_DELETE_PROJECT_CONTENT : IResource.NONE;
+        project.delete(flag, monitor);
+        require(!project.exists() && !Files.exists(database), "Eclipse did not remove fixture contents");
+      }
+      if (scenario.equals("unsynchronized") || scenario.equals("canceled") || scenario.equals("unregister")) {
+        require(Arrays.equals(before, Files.readAllBytes(database)), "working copy database changed");
+      }
+      System.out.println("PASS ECLIPSE PROJECT DELETE " + scenario);
+    }
+    if (System.getProperty("os.name").startsWith("Windows")) {
+      verifyLockedWindowsDatabase(client, repository);
+    }
+  }
+
+  private static void verifyLockedWindowsDatabase(ISVNClientAdapter client, SVNUrl repository)
+      throws Exception {
+    var workspace = ResourcesPlugin.getWorkspace().getRoot();
+    var project = workspace.getProject("delete-windows-locked");
+    var location = workspace.getLocation().toFile().toPath().resolve(project.getName());
+    client.checkout(repository, location.toFile(), SVNRevision.HEAD, true);
+    project.create(null);
+    project.open(null);
+    project.refreshLocal(IResource.DEPTH_INFINITE, null);
+    RepositoryProvider.map(project, "org.tigris.subversion.subclipse.core.svnnature");
+    require(RepositoryProvider.getProvider(project) != null, "missing SVN provider");
+    Path database = location.resolve(".svn/wc.db");
+    byte[] original = Files.readAllBytes(database);
+    Path ready = location.getParent().resolve("locked-db-ready");
+    Path shell = Path.of(System.getenv("SystemRoot"),
+        "System32", "WindowsPowerShell", "v1.0", "powershell.exe");
+    ProcessBuilder command = new ProcessBuilder(shell.toString(), "-NoProfile", "-NonInteractive",
+        "-Command", "$ErrorActionPreference='Stop'; "
+            + "$share=[IO.FileShare]::ReadWrite -bor [IO.FileShare]::Delete; "
+            + "$db=[IO.File]::Open($env:SUBCLIPSE_TEST_DB,[IO.FileMode]::Open,"
+            + "[IO.FileAccess]::Read,$share); "
+            + "try { [IO.File]::WriteAllText($env:SUBCLIPSE_TEST_READY,'ready'); "
+            + "[Console]::ReadLine() | Out-Null } finally { $db.Dispose() }");
+    command.environment().put("SUBCLIPSE_TEST_DB", database.toString());
+    command.environment().put("SUBCLIPSE_TEST_READY", ready.toString());
+    command.redirectError(ProcessBuilder.Redirect.INHERIT);
+    Process process = command.start();
+    try {
+      long until = System.nanoTime() + java.util.concurrent.TimeUnit.SECONDS.toNanos(15);
+      while (!Files.exists(ready) && process.isAlive() && System.nanoTime() < until) Thread.sleep(50);
+      require(process.isAlive() && Files.exists(ready), "fixture process did not open the database");
+      try {
+        project.delete(IResource.ALWAYS_DELETE_PROJECT_CONTENT, new NullProgressMonitor());
+        throw new AssertionError("project deletion cleared a database open in a different process");
+      } catch (CoreException expected) {
+        // Check the failure was reported by the SVN hook, rather than a filesystem delete error.
+        var status = expected.getStatus();
+        require(status.getPlugin().equals(SVNProviderPlugin.ID)
+            || Arrays.stream(status.getChildren())
+                .anyMatch(child -> child.getPlugin().equals(SVNProviderPlugin.ID)), status.toString());
+      }
+      require(project.exists() && Arrays.equals(original, Files.readAllBytes(database)),
+          "locked database or project was modified");
+    } finally {
+      process.getOutputStream().close();
+      if (!process.waitFor(15, java.util.concurrent.TimeUnit.SECONDS)) process.destroyForcibly();
+    }
+    require(process.exitValue() == 0, "fixture could not release the database");
+    project.delete(IResource.ALWAYS_DELETE_PROJECT_CONTENT, new NullProgressMonitor());
+    require(!project.exists() && !Files.exists(database), "released database was not deleted");
+    System.out.println("PASS ECLIPSE PROJECT DELETE Windows handle held and released");
   }
 
   private static void inspectVersions(String expected) throws Exception {

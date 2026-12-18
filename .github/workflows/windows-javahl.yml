@@ -2,7 +2,7 @@ name: Windows JavaHL p2
 
 on:
   push:
-    branches: [feature/dots-86-windows-release-ci]
+    branches: [ci/verify-pr72-project-deletion]
   pull_request:
     branches: [master, feature/dots-86-javahl-windows-p2]
   workflow_call:
