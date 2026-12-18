@@ -82,7 +82,6 @@ public final class EclipseWindowsSmoke implements IApplication {
     var preferences = InstanceScope.INSTANCE.getNode("org.tigris.subversion.subclipse.ui");
     Bundle legacy = Platform.getBundle(LEGACY);
     var core = SVNProviderPlugin.getPlugin();
-    var manager = core.getSVNClientManager();
     boolean old = mode.equals("legacy");
     if (old) {
       // Seed the state of a dev1 workspace whose user selected the legacy adapter.
@@ -102,6 +101,11 @@ public final class EclipseWindowsSmoke implements IApplication {
             "dev1 workspace fixture with an existing uncommitted edit");
         return;
       }
+    }
+    // dev1 without an optional adapter opens a modal warning if it initializes its client
+    // manager. That case only sets up old workspace state; do not invoke the adapter at all.
+    var manager = core.getSVNClientManager();
+    if (old) {
       manager.setSvnClientInterface("svnkit");
     } else {
       require(
