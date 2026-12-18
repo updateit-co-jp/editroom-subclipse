@@ -74,6 +74,7 @@ def main():
     p = argparse.ArgumentParser(description=__doc__)
     for key in ("site", "work", "legacy", "eclipse"):
         p.add_argument("--" + key, type=Path, required=True)
+    p.add_argument("--legacy-svnkit", type=Path)
     p.add_argument("--arch", choices=("aarch64", "x86_64"), required=True)
     args = p.parse_args()
     machine = {"aarch64": "arm64", "x86_64": "x86_64"}[args.arch]
@@ -86,7 +87,6 @@ def main():
     details = subprocess.run([str(java), "-XshowSettings:properties", "-version"], text=True,
                              capture_output=True, check=True).stderr
     require(re.search(r"(?m)^\s*os\.arch = " + args.arch + r"\s*$", details), "wrong JVM architecture")
-    args.legacy_svnkit = None
     args.feature = "jp.updateit.subclipse.javahl.macosx.feature.group"
     args.version = "1.15.0"
     CocoaRunner(args).execute()

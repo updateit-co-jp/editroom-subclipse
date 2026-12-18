@@ -4,7 +4,7 @@ on:
   push:
     branches: [feature/dots-86-windows-release-ci]
   pull_request:
-    branches: [master, feature/dots-86-javahl-windows-p2]
+    branches: [master, feature/dots-86-javahl-windows-p2, feature/dots-86-windows-release-ci]
   workflow_call:
     inputs:
       mode:
@@ -95,6 +95,14 @@ jobs:
         }
         Get-FileHash -Algorithm SHA256 $sites[0].FullName
         "WINDOWS_SITE=$($sites[0].FullName)" >> $env:GITHUB_ENV
+    - name: Get pinned dev1-only p2 dependency fixture
+      uses: actions/checkout@v5
+      with:
+        repository: subclipse/svnkit-updates
+        ref: b6e566e81dae16ad99f738b2b1f86895a52345f5
+        path: .legacy-p2-fixture
+        sparse-checkout: 1.8.12
+        persist-credentials: false
     - name: Verify Eclipse new installation and dev1 upgrade
       shell: pwsh
       env:
@@ -115,7 +123,7 @@ jobs:
         if ((Get-FileHash -Algorithm SHA256 $old).Hash -ne '74594365b5086b49026d42156299633484434137b05600b1ce079b9f2f84fb38') {
           throw 'Legacy site SHA-256 mismatch'
         }
-        & ./releng/javahl/test-windows-eclipse.ps1 -SiteZip $env:WINDOWS_SITE -EclipseZip $target -LegacySiteZip $old -TempDir (Join-Path $env:RUNNER_TEMP 'subclipse-p2-check')
+        & ./releng/javahl/test-windows-eclipse.ps1 -SiteZip $env:WINDOWS_SITE -EclipseZip $target -LegacySiteZip $old -LegacySvnKitRepository (Join-Path $env:GITHUB_WORKSPACE '.legacy-p2-fixture/1.8.12') -TempDir (Join-Path $env:RUNNER_TEMP 'subclipse-p2-check')
     - name: Archive approved Windows release asset only
       if: inputs.mode == 'release'
       id: windows-archive
