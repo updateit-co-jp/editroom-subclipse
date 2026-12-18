@@ -103,8 +103,9 @@ public final class JavaHLSmoke {
     require(modified.get(), "Status failed to report edited file");
 
     ByteArrayOutputStream diff = new ByteArrayOutputStream();
-    client.diff(edited.toString(), Revision.UNSPECIFIED, Revision.BASE, Revision.WORKING,
-        first.toString(), diff, Depth.empty, null, false, false, false, false, false, false);
+    // The native diff checks relativeToDir in Subversion's canonical dirent format.
+    client.diff(svnDirent(edited), Revision.UNSPECIFIED, Revision.BASE, Revision.WORKING,
+        svnDirent(first), diff, Depth.empty, null, false, false, false, false, false, false);
     String patch = diff.toString(StandardCharsets.UTF_8).replace("\r\n", "\n");
     require(patch.contains("-before\n") && patch.contains("+after\n"), "Unexpected diff");
 
@@ -131,6 +132,10 @@ public final class JavaHLSmoke {
       int format = db.readInt();
       require(format == 31, "Expected working-copy format 31, got " + format);
     }
+  }
+
+  private static String svnDirent(Path path) {
+    return path.toAbsolutePath().normalize().toString().replace(java.io.File.separatorChar, '/');
   }
 
   private static void verifyVersion(String component, String expected, Version actual) {
