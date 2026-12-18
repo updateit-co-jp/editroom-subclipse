@@ -4,6 +4,7 @@ import argparse
 from collections import Counter
 import csv
 from hashlib import sha1, sha256
+from html.parser import HTMLParser
 from io import BytesIO
 from pathlib import Path, PurePosixPath
 import subprocess
@@ -24,6 +25,10 @@ SUBVERSIVE_NOTICES = {
     "about_files/epl-v10.html":
         "4fd64aeed340d62a64a8da4b371efe0f6d0d745f4d2dbefacba86c646d36bc72",
 }
+# This is the notice shipped by historical Subclipse (UPSTREAM), not the
+# byte content of the separate readme in the author's GitHub repository.
+GRAPH_SILK_NOTICE = "about_files/silk/readme.txt"
+GRAPH_SILK_NOTICE_SHA256 = "9677f88fb496c6c0af26606e0855c5159bb128ec4a47edb60298a6c91b0c9e0b"
 SILK_FILES = {"bundles/subclipse.graph/icons/chart_organisation.png": "chart_organisation.png",
               "bundles/subclipse.merge/icons/checkmark.png": "tick.png"}
 IMAGES = {".png", ".gif", ".svg", ".jpeg", ".jpg", ".bmp", ".ico", ".webp", ".tif", ".tiff"}
@@ -50,6 +55,16 @@ def symbolic_name(data):
     fields = data.decode().replace("\r\n", "\n").replace("\n ", "").splitlines()
     return next((line.partition(":")[2].partition(";")[0].strip() for line in fields
                  if line.startswith("Bundle-SymbolicName:")), None)
+
+
+class Anchors(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.hrefs = set()
+
+    def handle_starttag(self, tag, attrs):
+        if tag == "a":
+            self.hrefs.add(dict(attrs).get("href"))
 
 
 def classify(jar, path, data, source, original, replacement):
@@ -80,7 +95,16 @@ def classify(jar, path, data, source, original, replacement):
         origin = f"https://github.com/markjames/famfamfam-silk-icons/blob/{SILK}/icons/{SILK_FILES[path]}"
         ok = all(text in about for text in (b"Mark James", b"creativecommons.org/licenses/by/2.5/",
                                            origin.encode(), name.name.encode()))
-        return origin, "unchanged", "CC BY 2.5", "about.html", "matched" if ok else "notice-gap"
+        evidence = "about.html"
+        if path == "bundles/subclipse.graph/icons/chart_organisation.png":
+            anchors = Anchors()
+            anchors.feed(about.decode("utf-8", errors="replace"))
+            anchors.close()
+            evidence += ";" + GRAPH_SILK_NOTICE
+            ok = (ok and GRAPH_SILK_NOTICE in anchors.hrefs
+                  and GRAPH_SILK_NOTICE in jar.namelist()
+                  and sha256(jar.read(GRAPH_SILK_NOTICE)).hexdigest() == GRAPH_SILK_NOTICE_SHA256)
+        return origin, "unchanged", "CC BY 2.5", evidence, "matched" if ok else "notice-gap"
 
     if name.parent.name == "subversive":
         table = "about_files/subversive/ATTRIBUTION.html"
