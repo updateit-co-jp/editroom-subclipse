@@ -75,6 +75,10 @@ class Runner:
             system = Path(os.environ["SystemRoot"])
             self.env["PATH"] = os.pathsep.join(map(str, [self.jdk_bin, system / "System32", system]))
             self.env["USERPROFILE"] = str(self.home)
+            for key, folder in (("APPDATA", "Roaming"), ("LOCALAPPDATA", "Local")):
+                profile = self.home / "AppData" / folder
+                profile.mkdir(parents=True)
+                self.env[key] = str(profile)
         self.env["TEMP"] = str(self.tmp)
         self.env["TMP"] = str(self.tmp)
         self.env["HOME"] = str(self.home)
