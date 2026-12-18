@@ -22,6 +22,15 @@ FEATURES = {
 }
 
 
+def check_offline_epl(jar, name):
+    # Installation Details extracts about.html and its about_files/ directory.
+    epl = "about_files/epl-v10.html"
+    original = Path(__file__).resolve().parents[1] / "features/feature.subclipse/licenses/epl-v10.html"
+    if (f'href="{epl}"'.encode() not in jar.read("about.html")
+            or jar.namelist().count(epl) != 1 or jar.read(epl) != original.read_bytes()):
+        raise SystemExit(f"{name}: missing or inconsistent offline EPL notice")
+
+
 def check_bundle(jar, name):
     check_lucide_notices(jar, name)
     # Tycho 5 translates the PDE execution environment to an OSGi capability.
@@ -39,12 +48,7 @@ def check_bundle(jar, name):
             if stream.read(8) != bytes.fromhex("CA FE BA BE 00 00 00 41"):
                 raise SystemExit(f"{name}: {path} is not Java 21 (major 65, no preview)")
     print(f"{name}: {len(classes)} Java 21 classes")
-    # Installation Details extracts about.html and its about_files/ directory.
-    epl = "about_files/epl-v10.html"
-    original = Path(__file__).resolve().parents[1] / "features/feature.subclipse/licenses/epl-v10.html"
-    if (f'href="{epl}"'.encode() not in jar.read("about.html")
-            or jar.namelist().count(epl) != 1 or jar.read(epl) != original.read_bytes()):
-        raise SystemExit(f"{name}: missing or inconsistent offline EPL notice")
+    check_offline_epl(jar, name)
     for line in manifest.splitlines():
         if line.startswith("Bundle-SymbolicName:"):
             return line.split(":", 1)[1].partition(";")[0].strip()
@@ -136,6 +140,8 @@ def check_javahl_site():
             name, = (name for name in archive.namelist()
                      if name.startswith(f"plugins/{bundle}_") and name.endswith(".jar"))
             with ZipFile(BytesIO(archive.read(name))) as jar:
+                if bundle == "jp.updateit.subclipse.javahl":
+                    check_offline_epl(jar, name)
                 for path in required:
                     if not jar.getinfo(path).file_size:
                         raise SystemExit(f"{name}: empty {path}")
