@@ -129,6 +129,8 @@ public final class EclipseWindowsSmoke implements IApplication {
       String impl = client.getClass().getName();
       if (old) {
         require(impl.contains(".svnkit.") && legacy.getState() == Bundle.ACTIVE, impl);
+        // A local FSFS commit author is not a credential; setting it avoids an IDE prompt.
+        client.setUsername("fixture");
       } else {
         require(impl.endsWith(".JhlClientAdapter"), impl);
         inspectVersions(version);
