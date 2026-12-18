@@ -5,6 +5,8 @@ from io import BytesIO
 from zipfile import ZipFile
 
 
+EPL = "about_files/epl-v10.html"
+EPL_SHA256 = "4fd64aeed340d62a64a8da4b371efe0f6d0d745f4d2dbefacba86c646d36bc72"
 LICENSE = "about_files/svnclientadapter-LICENSE.txt"
 LICENSE_SHA256 = "b40930bbcf80744c86c46a12bc9da056641d722716c378f5659b9e555ef833e1"
 BASE = "org.tigris.subversion.clientadapter"
@@ -41,13 +43,14 @@ def verify(site, javahl):
             if not matches:
                 continue
             with ZipFile(BytesIO(archive.read(matches[0]))) as plugin:
-                for filename, checksum in ((path, digest), (LICENSE, LICENSE_SHA256)):
+                for filename, checksum in ((path, digest), (LICENSE, LICENSE_SHA256),
+                                           (EPL, EPL_SHA256)):
                     data = read_once(plugin, filename, bundle)
                     if sha256(data).hexdigest() != checksum:
                         raise SystemExit(f"{bundle}: unexpected SHA-256 for {filename}")
                 about = read_once(plugin, "about.html", bundle).decode("ascii")
                 for item in (f"org.tigris.svnclientadapter:{version}", path, digest,
-                             f'href="{LICENSE}"',
+                             f'href="{EPL}"', f'href="{LICENSE}"',
                              f'href="https://github.com/subclipse/svnclientadapter/tree/{source}"'):
                     if item not in about:
                         raise SystemExit(f"{bundle}: missing {item} in about.html")
