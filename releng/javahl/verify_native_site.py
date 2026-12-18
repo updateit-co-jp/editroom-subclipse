@@ -1,6 +1,7 @@
 """Check selectors and staged contents of platform-specific JavaHL p2 sites."""
 from io import BytesIO
 import hashlib
+from lzma import decompress
 from xml.etree import ElementTree
 from zipfile import ZipFile
 
@@ -32,6 +33,20 @@ def payload(jar, folder):
     return {n: jar.read(n) for n in entries}
 
 
+def verify_about(fragment, unit, name):
+    # About links to a sibling directory, not the extractable about_files/ of a JAR.
+    zipped = one(unit.findall("touchpointData/instructions/instruction[@key='zipped']"),
+                 name + " unpack instruction")
+    require((zipped.text or "").strip() == "true", f"p2 must unpack {name}")
+    require(fragment.namelist().count("about.html") == 1, f"missing or duplicate About: {name}")
+    about = ElementTree.fromstring(fragment.read("about.html"))
+    links = [anchor.get("href") for anchor in about.iter("a")]
+    for notice in (*NOTICES, "SHA256SUMS"):
+        path = "native/" + notice
+        require(links.count(path) == 1, f"expected one About link to {path}: {name}")
+        require(fragment.read(path).strip(), f"empty {path}: {name}")
+
+
 def verify_site(root, archive, *, platform, ws, arches, group_filter, jni, check, extra=()):
     feature = HOST + "." + platform
     # Compare to the staged files, not just hashes written inside the same archive.
@@ -49,7 +64,10 @@ def verify_site(root, archive, *, platform, ws, arches, group_filter, jni, check
             require(host.read(prefix + name + ".class")[:8] == bytes.fromhex("cafebabe00000041"),
                     f"{name} is not a Java 21 class")
         with ZipFile(BytesIO(site.read("content.jar"))) as content:
-            units = ElementTree.fromstring(content.read("content.xml")).findall("units/unit")
+            xml = content.read("content.xml")
+        if "content.xml.xz" in site.namelist():
+            require(decompress(site.read("content.xml.xz")) == xml, "p2 metadata differs in content.xml.xz")
+        units = ElementTree.fromstring(xml).findall("units/unit")
 
         def unit(name):
             return one((u for u in units if u.get("id") == name), name)
@@ -82,6 +100,7 @@ def verify_site(root, archive, *, platform, ws, arches, group_filter, jni, check
                 manifest = fragment.read("META-INF/MANIFEST.MF").decode().replace("\r\n ", "")
                 require("Eclipse-BundleShape: dir" in manifest and f"Fragment-Host: {HOST};" in manifest,
                         f"wrong host or shape: {name}")
+                verify_about(fragment, unit(name), name)
                 files = payload(fragment, "native")
             native = root / f"bundles/svnapi.javahl.{platform}.{arch}/native"
             check(arch, native)
