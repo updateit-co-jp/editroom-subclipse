@@ -58,11 +58,15 @@ def server(cygwin, root):
     openssl = programs / "openssl.exe"
     run(openssl, "req", "-x509", "-newkey", "rsa:2048", "-nodes", "-days", "1",
         "-subj", "/CN=Subclipse Windows DAV fixture", "-addext", "basicConstraints=critical,CA:TRUE",
+        "-addext", "keyUsage=critical,keyCertSign,cRLSign", "-addext", "subjectKeyIdentifier=hash",
         "-keyout", "ca.key", "-out", "ca.crt")
     run(openssl, "req", "-new", "-newkey", "rsa:2048", "-nodes", "-subj", "/CN=127.0.0.1",
         "-keyout", "server.key", "-out", "server.csr")
-    (root / "tls.ext").write_text("basicConstraints=critical,CA:FALSE\n"
-                                "subjectAltName=IP:127.0.0.1\nextendedKeyUsage=serverAuth\n", encoding="ascii")
+    (root / "tls.ext").write_text(
+        "basicConstraints=critical,CA:FALSE\n"
+        "keyUsage=critical,digitalSignature,keyEncipherment\n"
+        "subjectKeyIdentifier=hash\nauthorityKeyIdentifier=keyid,issuer\n"
+        "subjectAltName=IP:127.0.0.1\nextendedKeyUsage=serverAuth\n", encoding="ascii")
     run(openssl, "x509", "-req", "-days", "1", "-CA", "ca.crt", "-CAkey", "ca.key",
         "-set_serial", "2", "-extfile", "tls.ext", "-in", "server.csr", "-out", "server.crt")
 
@@ -119,6 +123,7 @@ SSLCertificateKeyFile "{cfgroot}/server.key"
         child = subprocess.Popen([str(httpd), "-X", "-f", posix(config)], cwd=root, env=env,
                                  stdout=log, stderr=subprocess.STDOUT)
         try:
+            failure = None
             for _ in range(100):
                 if child.poll() is not None:
                     raise RuntimeError("Local DAV server exited")
@@ -129,10 +134,11 @@ SSLCertificateKeyFile "{cfgroot}/server.key"
                     if result.code == 401:
                         break
                     raise
-                except (URLError, TimeoutError):
+                except (URLError, TimeoutError) as exc:
+                    failure = exc
                     time.sleep(0.1)
             else:
-                raise RuntimeError("Local DAV server never challenged anonymous access")
+                raise RuntimeError(f"Local DAV server never challenged anonymous access: {failure}")
             print("Loopback DAV requires authentication (anonymous TLS request returned 401)", flush=True)
             yield
             accesses = (root / "access.log").read_text(encoding="ascii").splitlines()
