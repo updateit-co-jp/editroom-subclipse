@@ -32,6 +32,11 @@ python3 -B releng/javahl/verify_windows_site.py
 
 ## 起動時の確認と対象機での試験
 
+Eclipse への導入後は、インストール詳細の「プラグイン」で
+`jp.updateit.subclipse.javahl.win32.x86_64` を選び、プラグイン情報から
+`LICENSE`、`NOTICE`、`PROVENANCE.md`、`SHA256SUMS` をオフラインで開けることも確認します。
+候補 ZIP の検査はフラグメントの展開指定と相対リンクを確認しますが、実機での表示確認は別途必要です。
+
 同梱 JNI の絶対パスを使い、[初回の依存解決](https://learn.microsoft.com/en-us/windows/win32/api/libloaderapi/nf-libloaderapi-loadlibraryexw)の検索ディレクトリを DLL のあるフォルダーと System32 に限定します。Eclipse 全体の PATH や作業ディレクトリ、DLL 検索設定は変更しません。読み込み済み DLL の再利用は別問題であり、全依存の由来を保証する仕組みではありません。JNI と libsvn は [実行中の Eclipse 自身のモジュール一覧](https://learn.microsoft.com/en-us/windows/win32/api/psapi/nf-psapi-enumprocessmodules)と [Unicode ファイル名](https://learn.microsoft.com/en-us/windows/win32/api/libloaderapi/nf-libloaderapi-getmodulefilenamew)から照合し、版・実ロード元を確認できない場合は使用不可とします。
 
 Java 側の動作だけを確認するには、`JNA` に Eclipse の `plugins/com.sun.jna_5.17.../`（または JAR）を指定し、次のテストを使います。候補 DLL を実行しないテストです。
