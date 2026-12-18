@@ -248,6 +248,14 @@ architecture. Check that JavaHL works before migrating an existing installation.
 It is not a general-purpose installer for other systems. See the
 <a href="https://github.com/updateit-co-jp/udi-subclipse#readme">project README</a>
 for the current distribution and build options.</p>
+<p>When upgrading an existing installation to the Linux x86_64 JavaHL build,
+update Subclipse itself to the version from the same update site, including
+its build qualifier. Adding only the JavaHL feature can succeed while leaving
+the old Subclipse version installed. Check both entries in
+<b>About Eclipse IDE &gt; Installation Details &gt; Installed Software</b> before
+using the updated installation. An independently installed SVNKit feature need
+not be removed: the JavaHL-only Subclipse build does not select it. Restart
+Eclipse and browse a known repository to check the updated installation.</p>
 
 </div>
 
