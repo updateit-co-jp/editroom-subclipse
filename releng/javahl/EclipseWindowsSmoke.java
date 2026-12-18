@@ -136,8 +136,8 @@ public final class EclipseWindowsSmoke implements IApplication {
       System.out.println("Actual Subclipse client: " + impl);
       if (mode.equals("fresh")) {
         seed(client, root, "fresh repo");
-        seed(client, root, "migration repo");
         if (!migrateSvnKit) {
+          seed(client, root, "migration repo");
           Path existing = root.resolve("existing WC");
           client.checkout(url(root.resolve("migration repo")), existing.toFile(), SVNRevision.HEAD, true);
           Files.writeString(existing.resolve(SAMPLE), CHANGED);
@@ -149,6 +149,8 @@ public final class EclipseWindowsSmoke implements IApplication {
         Path existing = root.resolve("existing WC");
         var repositories = core.getRepositories();
         if (old) {
+          // SVNKit 1.8 cannot open an FSFS repository created in the current native format.
+          seed(client, root, "migration repo");
           client.checkout(repo, existing.toFile(), SVNRevision.HEAD, true);
           require(Files.readString(existing.resolve(SAMPLE)).equals(ORIGINAL), "legacy checkout");
           Files.writeString(existing.resolve(SAMPLE), CHANGED);
