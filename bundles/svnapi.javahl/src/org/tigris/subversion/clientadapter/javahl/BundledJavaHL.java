@@ -9,10 +9,7 @@ import java.net.URISyntaxException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Locale;
-import java.util.Set;
 import org.apache.subversion.javahl.NativeResources;
 import org.apache.subversion.javahl.types.Version;
 import org.eclipse.core.runtime.FileLocator;
@@ -164,24 +161,6 @@ public final class BundledJavaHL implements ISVNClientWrapper {
       case Platform.OS_WIN32 -> WindowsNativeLibraries.read();
       default -> linuxLibraryPaths();
     };
-    Set<Path> mapped = new HashSet<>();
-    for (String entry : paths) {
-      Path path = Path.of(entry);
-      if (path.getFileName() == null) continue;
-      String name = path.getFileName().toString().toLowerCase(Locale.ROOT);
-      if (name.startsWith("libsvn_") || name.startsWith("libsvnjavahl")) {
-        if (!path.isAbsolute()) throw new IOException("Relative Subversion native library path.");
-        mapped.add(path.toRealPath());
-      }
-    }
-    boolean jniMapped = mapped.remove(jni);
-    if (mapped.stream().anyMatch(p -> !p.startsWith(dir)
-        || p.getFileName().toString().toLowerCase(Locale.ROOT).startsWith("libsvnjavahl"))) {
-      throw new IllegalStateException("Another Subversion native library is already loaded.");
-    }
-    if (loaded && (!jniMapped
-        || mapped.stream().noneMatch(p -> p.getFileName().toString().toLowerCase(Locale.ROOT).startsWith("libsvn_client-")))) {
-      throw new IllegalStateException("Bundled JNI or libsvn_client was not loaded.");
-    }
+    NativeLibraryInventory.verify(dir, jni, loaded, paths);
   }
 }
