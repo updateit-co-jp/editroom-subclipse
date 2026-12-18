@@ -198,19 +198,30 @@ public final class JavaHLSmoke {
     verifyLoaded(jni.toRealPath(), libs.toRealPath(), nativePaths());
   }
 
+  // NativeResources tries svnjavahl-1, libsvnjavahl-1 and svnjavahl.
+  // System.mapLibraryName can add a second "lib" on Unix, or none on Windows.
+  static boolean isJavaHlJni(String filename) {
+    String name = filename.toLowerCase(Locale.ROOT);
+    return name.startsWith("libsvnjavahl")
+        || name.equals("svnjavahl-1.dll") || name.equals("svnjavahl.dll")
+        || name.equals("liblibsvnjavahl-1.so") || name.startsWith("liblibsvnjavahl-1.so.")
+        || (name.startsWith("liblibsvnjavahl-1.")
+            && (name.endsWith(".dylib") || name.endsWith(".jnilib")));
+  }
+
   static void verifyLoaded(Path jni, Path libs, List<String> paths) throws Exception {
     Set<Path> loaded = new HashSet<>();
     for (String entry : paths) {
       Path path = Path.of(entry);
       String name = path.getFileName().toString().toLowerCase(Locale.ROOT);
-      if (name.startsWith("libsvn_") || name.startsWith("libsvnjavahl")) {
+      if (name.startsWith("libsvn_") || isJavaHlJni(name)) {
         require(path.isAbsolute(), "Not an absolute Subversion library path: " + path);
         loaded.add(path.toRealPath());
       }
     }
     require(loaded.remove(jni), "The selected JNI file is not loaded: " + jni);
     require(loaded.stream().noneMatch(p ->
-        p.getFileName().toString().toLowerCase(Locale.ROOT).startsWith("libsvnjavahl")),
+        isJavaHlJni(p.getFileName().toString())),
         "Unexpected additional JNI library: " + loaded);
     require(loaded.stream().allMatch(p -> p.startsWith(libs)),
         "Unexpected libsvn origin (expected all under " + libs + "): " + loaded);
