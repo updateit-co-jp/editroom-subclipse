@@ -25,3 +25,7 @@ for language in en ja; do
   java -Duser.language="$language" -cp "$out:$cp" org.tigris.subversion.subclipse.ui.ClientSelectionTest
 done
 java -cp "$out:$cp" org.tigris.subversion.subclipse.ui.conflicts.ConflictPathTest
+python3 tests/client-adapter/verify-p2-core.py releng/update-site/target/*.zip
+if [ "${WITH_JAVAHL:-false}" = true ]; then
+  python3 tests/client-adapter/verify-p2-core.py --javahl releng/javahl-site/target/*.zip
+fi
