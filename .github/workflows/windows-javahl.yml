@@ -62,6 +62,15 @@ jobs:
         if ($LASTEXITCODE -ne 0) { throw 'Windows staging tests' }
         python -B releng/javahl/test_smoke_platform.py
         if ($LASTEXITCODE -ne 0) { throw 'Platform smoke regression tests' }
+        $inventory = Join-Path $env:RUNNER_TEMP 'windows-javahl-inventory-test'
+        $classes = Join-Path $inventory 'classes'
+        $markers = Join-Path $inventory 'markers'
+        New-Item -ItemType Directory -Path $classes, $markers | Out-Null
+        $package = 'bundles/svnapi.javahl/src/org/tigris/subversion/clientadapter/javahl'
+        javac -d $classes "$package/NativeLibraryNames.java" "$package/NativeLibraryInventory.java" releng/javahl/NativeLibraryInventoryTest.java
+        if ($LASTEXITCODE -ne 0) { throw 'Compile JavaHL native inventory checks' }
+        java -cp $classes org.tigris.subversion.clientadapter.javahl.NativeLibraryInventoryTest $markers
+        if ($LASTEXITCODE -ne 0) { throw 'JavaHL native inventory checks' }
         # The smoke launcher expects only runtime DLLs, not the packaging notices.
         $native = Join-Path $env:RUNNER_TEMP 'windows-javahl-native'
         New-Item -ItemType Directory -Path $native | Out-Null
