@@ -33,7 +33,9 @@ bash releng/javahl/smoke-linux.sh 1.15.0 \
 
 既存環境を変更しないように、sudo を使わず別 worktree で作業します。確認済みの候補ファイルと patchelf を使います。
 
-    bash releng/javahl/stage-linux.sh \
+信頼済みの入力に対し、`--run-smoke` を指定して版・ロード元とローカル SVN 操作を検査します。従来の引数形式はネイティブコードを起動せず失敗します。ライブラリ整形前の記録は `INPUT-SHA256SUMS`、梱包したファイルと通知の記録は `SHA256SUMS` に分けます。
+
+    bash releng/javahl/stage-linux.sh --run-smoke \
       /path/to/svn-javahl.jar /path/to/libsvn-dir /path/to/libsvnjavahl-1.so \
       /path/to/LICENSE /path/to/NOTICE /path/to/PROVENANCE.md
     ./mvnw -B -ntp -Pjavahl-linux clean verify
@@ -55,9 +57,11 @@ bash releng/javahl/smoke-linux.sh 1.15.0 \
 JavaHL は別リポジトリ [udi-javahl](https://github.com/updateit-co-jp/udi-javahl) がビルドし、Subversion の版と同じタグ（例 `v1.15.0`）の Release に OS 別 ZIP（`javahl-<版>-<os>-<cpu>.zip`）として公開します。このリポジトリの [`build.yml`](../../.github/workflows/build.yml) は、PR でも同梱用 ZIP の組み立てと内容を検証します。タグ／Release／`workflow_dispatch` の実行では、検証した ZIP を Release にも添付します。
 
 1. `javahl-release.properties` が固定する `tag` の ZIP を `fetch-javahl.sh` で取得し、固定した SHA-256 と照合（未固定・不一致は失敗。`latest` は使わない）。
-2. `stage-linux.sh` で `svnapi.javahl` / Linux フラグメントに配置し、`-Pjavahl-linux` でビルド。
+2. `stage-linux.sh --run-smoke` で `svnapi.javahl` / Linux フラグメントに配置し、`-Pjavahl-linux` でビルド。
 3. 通常の更新サイト ZIP（`subclipse-<tag>.zip`）に加え、JavaHL 入り更新サイト ZIP（`subclipse-javahl-<tag>.zip`）を Release に添付。
 
 版を上げるときは、udi-javahl で *Build JavaHL* を実行して Release を作成します。`javahl-release.properties` の `tag` を新しい版に変更してから `bash releng/javahl/fetch-javahl.sh --print-hashes` を実行し、出力で `sha256.*` を更新します。同じ PR で `BundledJavaHL.EXPECTED`、JavaHL のバンドルと feature、および更新サイトのバージョン指定を新しい版にそろえます。
 
 現在このリポジトリにフラグメントがあるのは Linux x86_64 のみです。macOS / Windows のフラグメント（#85 / #89）がマージされたら、`build.yml` の `fetch-javahl.sh` の引数にそのプラットフォームを追加し、各ステージ処理を足してください。Linux 用のステージ処理は、同梱する libsvn を優先して読み込むよう、`patchelf` でライブラリの検索パスを設定します。
+
+インストール詳細のプラグイン情報で `jp.updateit.subclipse.javahl.linux.x86_64` を開くと、同梱のライセンス・通知・来歴・整形前後のハッシュ一覧をオフラインで確認できます。ビルドでは生成 ZIP の展開指定・リンク先・通知の内容を検査します。
