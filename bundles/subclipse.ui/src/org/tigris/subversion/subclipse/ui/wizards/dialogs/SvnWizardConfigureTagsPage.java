@@ -3,12 +3,15 @@ package org.tigris.subversion.subclipse.ui.wizards.dialogs;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Iterator;
+import java.util.Objects;
 import org.eclipse.core.resources.IResource;
 import org.eclipse.jface.action.Action;
 import org.eclipse.jface.action.IMenuListener;
 import org.eclipse.jface.action.IMenuManager;
 import org.eclipse.jface.action.MenuManager;
 import org.eclipse.jface.dialogs.MessageDialog;
+import org.eclipse.jface.resource.JFaceResources;
+import org.eclipse.jface.resource.LocalResourceManager;
 import org.eclipse.jface.viewers.IColorProvider;
 import org.eclipse.jface.viewers.IFontProvider;
 import org.eclipse.jface.viewers.ISelectionChangedListener;
@@ -285,9 +288,7 @@ public class SvnWizardConfigureTagsPage extends SvnWizardDialogPage {
     ModifyListener modifyListener =
         new ModifyListener() {
           public void modifyText(ModifyEvent e) {
-            applyButton.setEnabled(canUpdate());
-            if (applyButton.isEnabled()) tagUpdatePending = true;
-            else tagUpdatePending = false;
+            updateEditState();
           }
         };
 
@@ -313,9 +314,7 @@ public class SvnWizardConfigureTagsPage extends SvnWizardDialogPage {
     branchButton.addSelectionListener(
         new SelectionAdapter() {
           public void widgetSelected(SelectionEvent e) {
-            applyButton.setEnabled(canUpdate());
-            if (applyButton.isEnabled()) tagUpdatePending = true;
-            else tagUpdatePending = false;
+            updateEditState();
           }
         });
 
@@ -369,6 +368,7 @@ public class SvnWizardConfigureTagsPage extends SvnWizardDialogPage {
   }
 
   public boolean performFinish() {
+    if (!isPageComplete()) return false;
     returnSVNClient();
     if (updates) {
       try {
@@ -411,6 +411,18 @@ public class SvnWizardConfigureTagsPage extends SvnWizardDialogPage {
     tagGroup.setEnabled(enable);
   }
 
+  private void updateEditState() {
+    IStructuredSelection selection = (IStructuredSelection) treeViewer.getSelection();
+    boolean invalidRevision =
+        selection.size() == 1
+            && selection.getFirstElement() instanceof Alias
+            && Alias.parseRevision(revisionText.getText()) == 0;
+    setErrorMessage(invalidRevision ? Policy.bind("ConfigureTagsDialog.invalidRevision") : null);
+    setPageComplete(!invalidRevision);
+    tagUpdatePending = canUpdate();
+    applyButton.setEnabled(tagUpdatePending);
+  }
+
   private boolean canUpdate() {
     int revision = Alias.parseRevision(revisionText.getText());
     if (revision == 0 || nameText.getText().trim().isEmpty()) return false;
@@ -420,7 +432,7 @@ public class SvnWizardConfigureTagsPage extends SvnWizardDialogPage {
     }
     if (revision == alias.getRevision()
         && nameText.getText().trim().equals(alias.getName())
-        && pathText.getText().trim().equals(alias.getRelativePath())
+        && pathText.getText().trim().equals(Objects.toString(alias.getRelativePath(), ""))
         && branchButton.getSelection() == alias.isBranch()) return false;
     return true;
   }
@@ -441,8 +453,7 @@ public class SvnWizardConfigureTagsPage extends SvnWizardDialogPage {
         if (propertyValue.length() > 0) propertyValue.append("\n"); // $NON-NLS-1$
         Alias branch = branchAliases[i];
         propertyValue.append(branch.getRevision() + "," + branch.getName()); // $NON-NLS-1$
-        if (branch.getRelativePath() != null)
-          propertyValue.append("," + branch.getRelativePath()); // $NON-NLS-1$
+        propertyValue.append(',').append(Objects.toString(branch.getRelativePath(), "")); // $NON-NLS-1$
         if (branch.isBranch()) propertyValue.append(",branch"); // $NON-NLS-1$
         else propertyValue.append(",tag"); // $NON-NLS-1$		
       }
@@ -453,8 +464,7 @@ public class SvnWizardConfigureTagsPage extends SvnWizardDialogPage {
         if (propertyValue.length() > 0) propertyValue.append("\n"); // $NON-NLS-1$
         Alias tag = tagAliases[i];
         propertyValue.append(tag.getRevision() + "," + tag.getName()); // $NON-NLS-1$
-        if (tag.getRelativePath() != null)
-          propertyValue.append("," + tag.getRelativePath()); // $NON-NLS-1$
+        propertyValue.append(',').append(Objects.toString(tag.getRelativePath(), "")); // $NON-NLS-1$
         if (tag.isBranch()) propertyValue.append(",branch"); // $NON-NLS-1$
         else propertyValue.append(",tag"); // $NON-NLS-1$
       }
@@ -677,7 +687,15 @@ public class SvnWizardConfigureTagsPage extends SvnWizardDialogPage {
   }
 
   class TagsLabelProvider extends LabelProvider implements IColorProvider, IFontProvider {
-    private WorkbenchLabelProvider workbenchLabelProvider = new WorkbenchLabelProvider();
+    private final WorkbenchLabelProvider workbenchLabelProvider = new WorkbenchLabelProvider();
+    private final LocalResourceManager images = new LocalResourceManager(JFaceResources.getResources());
+
+    @Override
+    public void dispose() {
+      images.dispose();
+      workbenchLabelProvider.dispose();
+      super.dispose();
+    }
 
     public Color getForeground(Object element) {
       return workbenchLabelProvider.getForeground(element);
@@ -692,25 +710,13 @@ public class SvnWizardConfigureTagsPage extends SvnWizardDialogPage {
     }
 
     public Image getImage(Object element) {
-      if (element instanceof Branches)
-        return SVNUIPlugin.getPlugin()
-            .getImageDescriptor(ISVNUIConstants.IMG_BRANCHES_CATEGORY)
-            .createImage();
-      if (element instanceof Tags)
-        return SVNUIPlugin.getPlugin()
-            .getImageDescriptor(ISVNUIConstants.IMG_VERSIONS_CATEGORY)
-            .createImage();
-      if (element instanceof Alias) {
-        if (((Alias) element).isBranch())
-          return SVNUIPlugin.getPlugin()
-              .getImageDescriptor(ISVNUIConstants.IMG_BRANCH)
-              .createImage();
-        else
-          return SVNUIPlugin.getPlugin()
-              .getImageDescriptor(ISVNUIConstants.IMG_PROJECT_VERSION)
-              .createImage();
-      }
-      return workbenchLabelProvider.getImage(element);
+      String key;
+      if (element instanceof Branches) key = ISVNUIConstants.IMG_BRANCHES_CATEGORY;
+      else if (element instanceof Tags) key = ISVNUIConstants.IMG_VERSIONS_CATEGORY;
+      else if (element instanceof Alias alias) {
+        key = alias.isBranch() ? ISVNUIConstants.IMG_BRANCH : ISVNUIConstants.IMG_PROJECT_VERSION;
+      } else return workbenchLabelProvider.getImage(element);
+      return images.get(SVNUIPlugin.getPlugin().getImageDescriptor(key));
     }
 
     public String getText(Object element) {
