@@ -54,3 +54,12 @@ Windows のクラスパス区切りは `:` ではなく `;` です。
 1. 署名等の確認後、[単体スモーク試験 #62](https://github.com/updateit-co-jp/udi-subclipse/pull/62) と、実際の Eclipse への新規導入・更新を実施します。単体試験の PATH は子プロセス内だけの設定です。Eclipse 側で PATH を加えることは前提にしません。
 2. 既存の JavaHL なし・同版あり、非 ASCII パス、依存不足、他プラグインとの共存をそれぞれ確認します。
 3. Eclipse の SVN ビューからチェックアウト、差分、コミット、別の作業コピーへの更新、HTTPS の認証と証明書確認を実施します。Linux 上のビルドやテスト用ヘッダーによる検査はこれらの代わりにはなりません。
+
+
+## Windows CI と正式配布の区別
+
+- Windows x86_64 の候補CIでは、固定した JavaHL 入力をステージし、実 JNI とライブラリの版・ロード元、FSFS の操作、標準／Windows p2 ZIP、Eclipse 4.36 の新規導入と旧 dev1 からの更新を同じジョブで検証します。候補ZIPをActions成果物として公開しません。
+- 現行の公式 Windows ZIP の API JAR には OSGi の名前・版がありません。候補検証でのみ、ZIPと内包全ハッシュを確認した後、その既知のJARのマニフェストに3項目を補います。元のDLL・Javaクラス・元のライセンス通知は変更せず、元ZIP・元JAR・補正後JARのSHA-256と加工点を来歴に追記します。別の資材は自動補正しません。
+- 正式配布では補正しません。上流の修正済み公開ZIPを用意し、その正確なハッシュを javahl-release.properties に固定します。API／JNIの版は 1.15.0 のままです。Windowsだけ別の上流タグに置く場合は tag.windows-x86_64 を指定できます。既存の共通タグを置換する場合は、Windows以外の公開ZIPと固定ハッシュの一致も別途確認してください。
+- 出所・配布条件・署名または署名方針を確認し、承認記録をこのリポジトリのIssueに残します。Windows用だけの承認ハッシュと記録を windows-distribution.properties に登録した後、リポジトリ変数 SUBCLIPSE_WINDOWS_RELEASE を true にします。変数のみでは未承認入力を通しません。
+- 有効化後のタグまたは既存タグの再実行で、Windows試験が失敗するとリリースに添付しません。成功時は subclipse-javahl-windows-x86_64-<Subclipseタグ>.zip を標準版やLinux版と別の資材としてドラフトに添付します。
