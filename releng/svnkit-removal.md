@@ -41,3 +41,5 @@ python3 -B releng/tests/test_svnkit_free_site.py
 `-listInstalledRoots` で本体 IU の完全な旧版を確認し、その版の本体を
 `-uninstallIU`、新しい本体と JavaHL feature を `-installIU` に指定して
 **1 回の呼び出し**で実行する。独立して導入した旧 SVNKit feature は削除対象に含めない。
+
+Windows x86_64 と macOS（Apple Silicon・Intel）の候補 CI は、dev1 の本体だけの環境と、本体に加えて旧 SVNKit feature を独立して導入した環境を分けて更新する。後者の依存はテスト時だけ固定コミットから取得し、候補のビルド・インストール・公開には使わない。更新前に旧実装で作ったローカル作業コピーに未コミットの編集を残し、更新後に旧 feature の版と登録リポジトリが保たれ、同梱 JavaHL でその編集をコミットして別作業コピーに反映できることを確認する。

@@ -3,7 +3,7 @@ on:
   push:
     branches: [ci/dots-macos-javahl-native-candidate]
   pull_request:
-    branches: [master]
+    branches: [master, feature/dots-86-windows-release-ci]
     paths:
       - '.github/workflows/macos-javahl-candidate.yml'
       - 'releng/javahl/**'
@@ -63,6 +63,14 @@ jobs:
           test "${#sites[@]}" = 1
           python -B releng/verify-svnkit-free.py "${sites[0]}"
           echo "MAC_SITE=$PWD/${sites[0]}" >> "$GITHUB_ENV"
+      - name: Get pinned dev1-only p2 dependency fixture
+        uses: actions/checkout@v5
+        with:
+          repository: subclipse/svnkit-updates
+          ref: b6e566e81dae16ad99f738b2b1f86895a52345f5
+          path: .legacy-p2-fixture
+          sparse-checkout: 1.8.12
+          persist-credentials: false
       - name: Install Eclipse 4.36, replace dev1, exercise JavaHL and check loaded dylibs
         run: |
           set -euo pipefail
@@ -79,4 +87,4 @@ jobs:
           apps=(cocoa-mount/*.app)
           test "${#apps[@]}" = 1
           python -B "$GITHUB_WORKSPACE/releng/javahl/test_macos_eclipse.py" --arch "$ARCH" \
-            --eclipse "${apps[0]}" --site "$MAC_SITE" --legacy "$legacy" --work "$PWD/macos-p2-test"
+            --eclipse "${apps[0]}" --site "$MAC_SITE" --legacy "$legacy" --legacy-svnkit "$GITHUB_WORKSPACE/.legacy-p2-fixture/1.8.12" --work "$PWD/macos-p2-test"
