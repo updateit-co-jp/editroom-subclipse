@@ -47,6 +47,24 @@ bash releng/javahl/smoke-linux.sh 1.15.0 \
 
 ステージングの分岐だけを確認するには、Linux x86_64 で `python3 releng/javahl/test_stage_linux.py` を実行します。これはダミーの入力と処理を使うため、ネイティブコードの検証にはなりません。
 
+### 同梱文書を確認する
+
+ビルド後の Linux 用 ZIP に、フラグメントの About と参照先が収録されているかを検査します。
+
+```bash
+python3 releng/javahl/verify_linux_notices.py releng/javahl-site/target/*.zip
+```
+
+p2 で導入した後は、Eclipse の［インストール詳細］→［プラグイン］で
+`jp.updateit.subclipse.javahl.linux.x86_64` を選び、プラグインの情報を開きます。
+このフラグメントは展開型です。About から、`native/` の LICENSE、NOTICE、
+来歴、加工前後のハッシュ一覧そのものを参照できます。別の写しは作りません。
+
+この検査で確認するのは展開設定、同梱文書へのリンク、原文と加工後のハッシュ一覧の一致です。
+来歴の真偽、署名、OS の依存関係や再配布の可否を検証するものではありません。
+
+### 導入と動作確認
+
 生成する候補は releng/javahl-site/target/*.zip です。Eclipse の「新規ソフトウェアのインストール」でアーカイブとして追加し、「udi-subclipse JavaHL (Linux x86_64)」を選びます。専用の native fragment は Linux x86_64 に限定され、JavaHL feature は本体 feature をあわせて導入します。既存の別の JavaHL adapter と同時に入れる運用は対象外です。警告が出た場合は、別の JavaHL plugin や eclipse.ini の subversion.native.library 指定を確認して Eclipse を再起動します。
 
 - JNI と共有 libsvn はフラグメント内から読み込み、版とロード元のどちらも確認します。APR、APR-util、Serf、OpenSSL、SQLite、glibc、libstdc++、BDB等は OS 側です。これらをステージにコピーしません。ライブラリ要件は配布候補のビルドで決まり、全Linuxディストリビューションへの対応を意味しません。
