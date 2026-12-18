@@ -206,7 +206,7 @@ class Runner:
             raw = self.run(mode, command, cwd=eclipse)
         else:
             # A fresh process is needed: native-loaded classes cache success or failure.
-            _, fragment = self.bundle(eclipse, FRAGMENT)
+            _, fragment = self.bundle(eclipse, self.fragment_name)
             native = (fragment / "native").resolve(strict=True)
             log = self.logs / (mode + ".log")
             print(f"== {mode}", flush=True)
@@ -230,9 +230,24 @@ class Runner:
                         print(raw, end="", flush=True)
         require(f"PASS SUBCLIPSE_ECLIPSE {mode}" in raw, f"{mode} success marker not found")
 
+    # Small platform hooks keep p2 transactions and the OSGi/FSFS probe identical.
+    fragment_name = FRAGMENT
+    platform_label = "Windows x64"
+
+    def unpack_sdk(self, dest):
+        return unpack(self.args.eclipse, dest).resolve(strict=True)
+
+    def copy_installed(self, source, dest):
+        target = dest / "eclipse"
+        shutil.copytree(source, target)
+        return target
+
+    def client_library(self, native):
+        return native / CLIENT
+
     def execute(self):
-        fresh = unpack(self.args.eclipse, self.root / "fresh").resolve(strict=True)
-        upgrade = unpack(self.args.eclipse, self.root / "upgrade").resolve(strict=True)
+        fresh = self.unpack_sdk(self.root / "fresh")
+        upgrade = self.unpack_sdk(self.root / "upgrade")
         candidate = p2_location(self.args.site)
         legacy = p2_location(self.args.legacy)
         if self.args.legacy_svnkit:
@@ -258,15 +273,14 @@ class Runner:
 
         # Use a second fresh process and profile. Deliberately remove only the fragment's
         # client DLL; keep a complete, valid native alternative on java.library.path.
-        broken = self.root / "broken" / "eclipse"
-        shutil.copytree(fresh, broken)
-        _, fragment = self.bundle(broken, FRAGMENT)
+        broken = self.copy_installed(fresh, self.root / "broken")
+        _, fragment = self.bundle(broken, self.fragment_name)
         native = fragment / "native"
         alternative = self.root / "available-alternative"
         shutil.copytree(native, alternative)
-        (native / CLIENT).unlink()
+        self.client_library(native).unlink()
         self.probe("broken", broken, jar, self.root / "broken-workspace", alternative)
-        print("PASS: Windows x64 Eclipse p2 install, dev1 replacement, JavaHL operations and no fallback")
+        print(f"PASS: {self.platform_label} Eclipse p2 install, dev1 replacement, JavaHL operations and no fallback")
 
 
 def main():
