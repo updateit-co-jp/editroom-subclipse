@@ -160,14 +160,14 @@ public final class BundledJavaHL implements ISVNClientWrapper {
       Path path = Path.of(entry);
       if (path.getFileName() == null) continue;
       String name = path.getFileName().toString().toLowerCase(Locale.ROOT);
-      if (name.startsWith("libsvn_") || name.startsWith("libsvnjavahl")) {
+      if (name.startsWith("libsvn_") || NativeLibraryNames.isJavaHlJni(name)) {
         if (!path.isAbsolute()) throw new IOException("Relative Subversion native library path.");
         mapped.add(path.toRealPath());
       }
     }
     boolean jniMapped = mapped.remove(jni);
     if (mapped.stream().anyMatch(p -> !p.startsWith(dir)
-        || p.getFileName().toString().toLowerCase(Locale.ROOT).startsWith("libsvnjavahl"))) {
+        || NativeLibraryNames.isJavaHlJni(p.getFileName().toString()))) {
       throw new IllegalStateException("Another Subversion native library is already loaded.");
     }
     if (loaded && (!jniMapped
