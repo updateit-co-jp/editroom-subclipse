@@ -37,6 +37,21 @@ javac -d target/macos-parser \
 java -cp target/macos-parser org.tigris.subversion.clientadapter.javahl.MacLibraryPathsTest
 ```
 
+### 固定した公式 ZIP を使う場合
+
+両 CPU の ZIP を同じ版のリリースから取得し、リポジトリの SHA-256 と照合してから展開します。
+公式 ZIP は文書をルート、共有ライブラリを `native/` に置くため、上の手動入力とレイアウトが異なります。
+検証済みのアーカイブを専用の作業ツリーに取り込むには次を実行します。
+
+```bash
+bash releng/javahl/fetch-javahl.sh macos-aarch64 macos-x86_64 --out /path/to/verified-inputs
+python3 -B releng/javahl/prepare_macos_release.py \
+  /path/to/verified-inputs/macos-aarch64 /path/to/verified-inputs/macos-x86_64
+```
+
+API JAR とすべての dylib を各 ZIP の `SHA256SUMS` と再照合し、両 CPU の API JAR は実際のエントリ内容が一致する場合に限り共有します（ZIP 内の時刻の差は許容）。
+その後は同じ `-Pjavahl-macos` でビルドします。この手順は署名・配布の承認や実機での動作確認を代行しません。
+
 ## 実機で別途必要な確認
 
 Eclipse への導入後は、インストール詳細の「プラグイン」で

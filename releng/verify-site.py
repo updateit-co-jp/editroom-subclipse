@@ -39,6 +39,12 @@ def check_bundle(jar, name):
             if stream.read(8) != bytes.fromhex("CA FE BA BE 00 00 00 41"):
                 raise SystemExit(f"{name}: {path} is not Java 21 (major 65, no preview)")
     print(f"{name}: {len(classes)} Java 21 classes")
+    # Installation Details extracts about.html and its about_files/ directory.
+    epl = "about_files/epl-v10.html"
+    original = Path(__file__).resolve().parents[1] / "features/feature.subclipse/licenses/epl-v10.html"
+    if (f'href="{epl}"'.encode() not in jar.read("about.html")
+            or jar.namelist().count(epl) != 1 or jar.read(epl) != original.read_bytes()):
+        raise SystemExit(f"{name}: missing or inconsistent offline EPL notice")
     for line in manifest.splitlines():
         if line.startswith("Bundle-SymbolicName:"):
             return line.split(":", 1)[1].partition(";")[0].strip()
@@ -83,6 +89,19 @@ def check_feature(jar, name):
     return feature.get("id")
 
 
+def check_distribution_notices(jar, name):
+    # These texts describe the installed product, not the history of the fork.
+    obsolete = (b"this product includes svnkit", b"svnkit: svnkit", b"ganymed ssh-2:")
+    for path in ("about.html", "about.properties", "feature.properties", "license.html"):
+        if path in jar.namelist():
+            text = b" ".join(jar.read(path).lower().split())
+            if any(claim in text for claim in obsolete):
+                raise SystemExit(f"{name}: obsolete distribution notice in {path}")
+    for path in ("licenses/SVNKit.txt", "licenses/Ganymed.txt"):
+        if path in jar.namelist():
+            raise SystemExit(f"{name}: historical license still included: {path}")
+
+
 def verify():
     base = Path(__file__).resolve().parent
     site, = (base / "update-site/target").glob("*.zip")
@@ -95,6 +114,7 @@ def verify():
                     continue
                 with ZipFile(BytesIO(archive.read(entry))) as jar:
                     identifier = check(jar, entry.filename)
+                    check_distribution_notices(jar, entry.filename)
                 if identifier not in expected or identifier in found:
                     raise SystemExit(f"{entry.filename}: unexpected or duplicate {identifier!r}")
                 found.add(identifier)
