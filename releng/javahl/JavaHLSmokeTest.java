@@ -46,6 +46,15 @@ public final class JavaHLSmokeTest {
         List.of(jni.toString(), client.toString(), extra.toString())));
     expectFailure(() -> JavaHLSmoke.verifyLoaded(jni, libs,
         List.of(jni.toString(), client.toString(), external.toString())));
+    // These names are also candidates in Apache JavaHL NativeResources.loadNativeLibrary.
+    for (String alias : List.of("SVNJavaHL-1.DLL", "svnjavahl.dll",
+                                "liblibsvnjavahl-1.so", "liblibsvnjavahl-1.dylib")) {
+      for (Path dir : List.of(folder, libs)) {
+        Path otherJni = Files.createFile(dir.resolve(alias));
+        expectFailure(() -> JavaHLSmoke.verifyLoaded(jni, libs,
+            List.of(jni.toString(), client.toString(), otherJni.toString())));
+      }
+    }
     System.out.println("PASS: synthetic JVM target and library origin checks");
   }
 
