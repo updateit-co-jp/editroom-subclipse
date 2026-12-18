@@ -110,6 +110,10 @@ jobs:
         fi
         ./mvnw -B -ntp "${profile[@]}" clean verify
         python3 releng/verify-site.py "${verify[@]}"
+        python3 -B releng/verify-adapter-notices.py releng/update-site/target/*.zip
+        if [[ "$WITH_JAVAHL" == true ]]; then
+          python3 -B releng/verify-adapter-notices.py --javahl releng/javahl-site/target/*.zip
+        fi
         ARTIFACT_PATHNAME=$(realpath ./releng/update-site/target/*.zip)
         ARTIFACT_NAME=$(basename $ARTIFACT_PATHNAME .zip)
         echo ARTIFACT_PATHNAME=$ARTIFACT_PATHNAME >> $GITHUB_ENV
