@@ -116,6 +116,8 @@ jobs:
         echo ARTIFACT_NAME=$ARTIFACT_NAME >> $GITHUB_ENV
         if [[ "$WITH_JAVAHL" == true ]]; then
           python3 releng/verify-svnkit-free.py releng/javahl-site/target/*.zip
+          python3 releng/javahl/test_verify_linux_notices.py
+          python3 releng/javahl/verify_linux_notices.py releng/javahl-site/target/*.zip
           JAVAHL_PATHNAME=$(realpath ./releng/javahl-site/target/*.zip)
           echo JAVAHL_PATHNAME=$JAVAHL_PATHNAME >> $GITHUB_ENV
           echo JAVAHL_NAME=$(basename $JAVAHL_PATHNAME .zip) >> $GITHUB_ENV
