@@ -31,14 +31,39 @@ bash releng/javahl/smoke-linux.sh 1.15.0 \
 
 手元で用意した JavaHL を使って、専用の更新サイトを組み立てる手順です。JDK 21、Eclipse Platform 4.36 (2025-06) 以降、Linux GTK x86_64 が対象。JavaHL 1.15.0 の API JAR・JNI と同じビルドの動的 libsvn、対応する LICENSE／NOTICE、入手元・バージョン・検証したハッシュを記録したファイルを用意します。同梱する候補の来歴・再配布条件は公開前に配布者が確認してください。
 
-既存環境を変更しないように、sudo を使わず別 worktree で作業します。確認済みの候補ファイルと patchelf を使います。
+既存環境を変更しないように、sudo を使わず別 worktree で作業します。上記のスモークに必要な環境に加え、GNU coreutils、grep、cmp、patchelf を使います。
 
-信頼済みの入力に対し、`--run-smoke` を指定して版・ロード元とローカル SVN 操作を検査します。従来の引数形式はネイティブコードを起動せず失敗します。ライブラリ整形前の記録は `INPUT-SHA256SUMS`、梱包したファイルと通知の記録は `SHA256SUMS` に分けます。
+**このコマンドは指定したネイティブコードを実行します。** 配布元の署名とハッシュを確認した入力だけを、検証中に変更されない場所に置いてください。旧来の 6 引数だけの呼び出しは、意図せず実行しないように停止します。
 
     bash releng/javahl/stage-linux.sh --run-smoke \
       /path/to/svn-javahl.jar /path/to/libsvn-dir /path/to/libsvnjavahl-1.so \
       /path/to/LICENSE /path/to/NOTICE /path/to/PROVENANCE.md
     ./mvnw -B -ntp -Pjavahl-linux clean verify
+
+ステージングでは、各 ELF のアーキテクチャ、libsvn の SONAME と直接の依存関係を調べ、選んだ API・JNI・libsvn で上記のローカルスモークを実施します。版やロード元が合わない場合や、必要な libsvn が不足している場合はビルド用の配置を行いません。
+
+- PROVENANCE.md には出典、対象バージョン、確認した配布元の SHA-256 を記録します。スクリプトは版とハッシュの記載を確認しますが、署名の検証や配布元との照合を代行しません。
+- フラグメントの native/INPUT-SHA256SUMS に RPATH 設定前、native/SHA256SUMS に設定後のハッシュを記録します。対象はホストの JAR、JNI、libsvn、権利表示、出典です。後者には前者自身のハッシュも含みます。個別に読み込まれない任意モジュールの版までスモークで判断できるわけではないため、すべて同じビルドから選んでください。
+
+ステージングの分岐だけを確認するには、Linux x86_64 で `python3 releng/javahl/test_stage_linux.py` を実行します。これはダミーの入力と処理を使うため、ネイティブコードの検証にはなりません。
+
+### 同梱文書を確認する
+
+ビルド後の Linux 用 ZIP に、フラグメントの About と参照先が収録されているかを検査します。
+
+```bash
+python3 releng/javahl/verify_linux_notices.py releng/javahl-site/target/*.zip
+```
+
+p2 で導入した後は、Eclipse の［インストール詳細］→［プラグイン］で
+`jp.updateit.subclipse.javahl.linux.x86_64` を選び、プラグインの情報を開きます。
+このフラグメントは展開型です。About から、`native/` の LICENSE、NOTICE、
+来歴、加工前後のハッシュ一覧そのものを参照できます。別の写しは作りません。
+
+この検査で確認するのは展開設定、同梱文書へのリンク、原文と加工後のハッシュ一覧の一致です。
+来歴の真偽、署名、OS の依存関係や再配布の可否を検証するものではありません。
+
+### 導入と動作確認
 
 生成する候補は releng/javahl-site/target/*.zip です。Eclipse の「新規ソフトウェアのインストール」でアーカイブとして追加し、「udi-subclipse JavaHL (Linux x86_64)」を選びます。専用の native fragment は Linux x86_64 に限定され、JavaHL feature は本体 feature をあわせて導入します。既存の別の JavaHL adapter と同時に入れる運用は対象外です。警告が出た場合は、別の JavaHL plugin や eclipse.ini の subversion.native.library 指定を確認して Eclipse を再起動します。
 
@@ -62,6 +87,4 @@ JavaHL は別リポジトリ [udi-javahl](https://github.com/updateit-co-jp/udi-
 
 版を上げるときは、udi-javahl で *Build JavaHL* を実行して Release を作成します。`javahl-release.properties` の `tag` を新しい版に変更してから `bash releng/javahl/fetch-javahl.sh --print-hashes` を実行し、出力で `sha256.*` を更新します。同じ PR で `BundledJavaHL.EXPECTED`、JavaHL のバンドルと feature、および更新サイトのバージョン指定を新しい版にそろえます。
 
-現在このリポジトリにフラグメントがあるのは Linux x86_64 のみです。macOS / Windows のフラグメント（#85 / #89）がマージされたら、`build.yml` の `fetch-javahl.sh` の引数にそのプラットフォームを追加し、各ステージ処理を足してください。Linux 用のステージ処理は、同梱する libsvn を優先して読み込むよう、`patchelf` でライブラリの検索パスを設定します。
-
-インストール詳細のプラグイン情報で `jp.updateit.subclipse.javahl.linux.x86_64` を開くと、同梱のライセンス・通知・来歴・整形前後のハッシュ一覧をオフラインで確認できます。ビルドでは生成 ZIP の展開指定・リンク先・通知の内容を検査します。
+この配布の同梱版は Linux x86_64 のみです。Windows／macOS の候補は別の PR として検証中で、このビルドや公開には含みません。Linux 用のステージ処理は、同梱する libsvn を優先して読み込むよう、`patchelf` でライブラリの検索パスを設定します。

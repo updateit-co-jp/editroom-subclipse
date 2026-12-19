@@ -25,8 +25,8 @@ class LinuxStageTest(unittest.TestCase):
         for folder in (self.host.parent, self.native.parent):
             (folder / "META-INF").mkdir(parents=True)
             (folder / "META-INF/MANIFEST.MF").write_text("Bundle-Version: 1.15.0.qualifier\n")
-        vendor = self.root / "bundles/svnapi.svnkit/lib"
-        vendor.mkdir(parents=True)
+        vendor = self.host.parent / "vendor"
+        vendor.mkdir()
         (vendor / "adapter-javahl-1.9.4.jar").write_bytes(b"adapter")
         (self.root / "api").write_bytes(b"api")
         (self.root / "notes").write_text("1.15.0 " + "a" * 128)

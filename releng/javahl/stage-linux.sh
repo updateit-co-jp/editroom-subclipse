@@ -39,7 +39,7 @@ trap 'rm -rf -- "$scratch"' EXIT
 mkdir "$scratch/native" "$scratch/lib"
 cp -- "$api" "$scratch/lib/svn-javahl.jar"
 # Reuse the adapter already distributed by this repository; do not take this from the JNI packages.
-cp -- bundles/svnapi.svnkit/lib/adapter-javahl-1.9.4.jar "$scratch/lib/adapter-javahl.jar"
+cp -- bundles/svnapi.javahl/vendor/adapter-javahl-1.9.4.jar "$scratch/lib/adapter-javahl.jar"
 cp -- "$jni" "$scratch/native/libsvnjavahl-1.so"
 shopt -s nullglob
 svn_libraries=("$libs"/libsvn_*-1.so.[0-9])
