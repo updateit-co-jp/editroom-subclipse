@@ -188,8 +188,8 @@ class Runner:
         for p in sorted(paths):
             print(f"Loaded {p}", flush=True)
 
-    def probe(self, mode, eclipse, jar, workspace, native_search=None, *, installed_svnkit=False):
-        label = mode + ("-with-svnkit" if installed_svnkit else "")
+    def probe(self, mode, eclipse, jar, workspace, native_search=None, *, installed_svnkit=False, variant=""):
+        label = mode + variant + ("-with-svnkit" if installed_svnkit else "")
         target = eclipse / "plugins" / jar.name
         shutil.copy2(jar, target)
         config = self.bundle_cfg(eclipse)
@@ -246,22 +246,24 @@ class Runner:
     def client_library(self, native):
         return native / CLIENT
 
-    def upgrade(self, candidate, fresh_version, jar, legacy_svnkit=None):
+    def upgrade(self, candidate, fresh_version, jar, legacy_svnkit=None, *, legacy_site=None):
         # Start from a different installation and workspace for each dev1 profile.
-        suffix = "-with-svnkit" if legacy_svnkit else ""
+        release = "dev2" if legacy_site is not None else "dev1"
+        variant = "-" + release
+        suffix = variant + ("-with-svnkit" if legacy_svnkit else "")
         upgrade = self.unpack_sdk(self.root / ("upgrade" + suffix))
-        legacy = p2_location(self.args.legacy)
+        legacy = p2_location(legacy_site or self.args.legacy)
         legacy_ius = CORE_IU
         if legacy_svnkit:
             legacy += "," + p2_location(legacy_svnkit)
             legacy_ius += "," + LEGACY_IU
-        self.director("dev1-install" + suffix, upgrade, "-repository", legacy, "-installIU", legacy_ius)
-        old_version = self.installed_root("dev1-list" + suffix, upgrade, CORE_IU)
-        require(old_version != fresh_version, "dev1 and candidate must have distinct p2 versions")
+        self.director("old-install" + suffix, upgrade, "-repository", legacy, "-installIU", legacy_ius)
+        old_version = self.installed_root("old-list" + suffix, upgrade, CORE_IU)
+        require(old_version != fresh_version, f"{release} and candidate must have distinct p2 versions")
         if legacy_svnkit:
-            old_svnkit = self.installed_root("dev1-svnkit-root", upgrade, LEGACY_IU)
+            old_svnkit = self.installed_root("old-svnkit-root" + suffix, upgrade, LEGACY_IU)
         workspace = self.root / ("upgrade-workspace" + suffix)
-        self.probe("legacy", upgrade, jar, workspace, installed_svnkit=bool(legacy_svnkit))
+        self.probe("legacy", upgrade, jar, workspace, installed_svnkit=bool(legacy_svnkit), variant=variant)
         # The old dependency repository is deliberately not passed to the replacement operation.
         self.director("replace" + suffix, upgrade, "-repository", candidate,
                       "-uninstallIU", f"{CORE_IU}/{old_version}",
@@ -269,9 +271,9 @@ class Runner:
         require(self.installed_root("replaced-list" + suffix, upgrade, CORE_IU) == fresh_version,
                 "p2 did not install the same core root as the fresh install")
         if legacy_svnkit:
-            require(self.installed_root("replaced-svnkit-root", upgrade, LEGACY_IU) == old_svnkit,
-                    "p2 did not preserve the independent dev1 SVNKit root")
-        self.probe("upgrade", upgrade, jar, workspace, installed_svnkit=bool(legacy_svnkit))
+            require(self.installed_root("replaced-svnkit-root" + suffix, upgrade, LEGACY_IU) == old_svnkit,
+                    f"p2 did not preserve the independent {release} SVNKit root")
+        self.probe("upgrade", upgrade, jar, workspace, installed_svnkit=bool(legacy_svnkit), variant=variant)
 
     def execute(self):
         fresh = self.unpack_sdk(self.root / "fresh")
@@ -293,6 +295,14 @@ class Runner:
             self.fixture = self.root / "fixture-with-svnkit"
             self.fixture.mkdir()
             self.upgrade(candidate, fresh_version, jar, self.args.legacy_svnkit)
+
+        legacy_dev2 = getattr(self.args, "legacy_dev2", None)
+        if legacy_dev2 is not None:
+            require(self.args.legacy_svnkit is not None, "dev2 migration requires the legacy SVNKit dependency fixture")
+            self.fixture = self.root / "fixture-dev2-with-svnkit"
+            self.fixture.mkdir()
+            self.upgrade(candidate, fresh_version, jar, self.args.legacy_svnkit, legacy_site=legacy_dev2)
+            print("PASS: upgrade from published dev2 with its independent SVNKit root", flush=True)
 
         # Use a second fresh process and profile. Deliberately remove only the fragment's
         # client DLL; keep a complete, valid native alternative on java.library.path.

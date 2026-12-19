@@ -50,7 +50,7 @@ def main():
     require(platform.system() == "Linux" and platform.machine() == "x86_64",
             "A native Linux x86_64 runner is required")
     p = argparse.ArgumentParser(description=__doc__)
-    for key in ("site", "work", "legacy", "eclipse", "legacy-svnkit"):
+    for key in ("site", "work", "legacy", "legacy-dev2", "eclipse", "legacy-svnkit"):
         p.add_argument("--" + key, type=Path, required=True)
     args = p.parse_args()
     args.feature = "jp.updateit.subclipse.javahl.linux.feature.group"
