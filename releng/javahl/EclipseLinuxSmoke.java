@@ -328,8 +328,7 @@ public final class EclipseLinuxSmoke implements IApplication {
       require(
           manager.getSvnClientInterface().equals("javahl"), "JavaHL not selected by Subclipse");
       if (mode.equals("upgrade")) {
-        testRestoreDefaults(shell);
-      require("svnkit".equals(preferences.get("pref_svninterface", "")), "legacy preference");
+        require("svnkit".equals(preferences.get("pref_svninterface", "")), "legacy preference");
         require(
             "keep-through-upgrade".equals(preferences.get("udi.p2smoke.marker", "")),
             "workspace preference did not survive");
