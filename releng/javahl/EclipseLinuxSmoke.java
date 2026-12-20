@@ -248,15 +248,19 @@ public final class EclipseLinuxSmoke implements IApplication {
     ui.setValue(tags, !defaultTags);
     core.setValue(nested, !defaultNested);
     legacyUi.setValue(skipWarning, !defaultSkip);
-    ui.setValue(limit, 137);
+    // Older releases could persist a negative count. Recovery must not require
+    // overwriting that value when the user only previews defaults and cancels.
+    int invalidLegacy = -1;
+    ui.setValue(limit, invalidLegacy);
     ui.setValue(onError, otherError);
-    require(defaultLimit != 137, "test history limit equals default");
+    require(defaultLimit >= 0, "invalid default history limit");
     for (boolean save : new boolean[] {false, true}) {
       var page = new SVNPreferencesPage();
       try {
         page.init(PlatformUI.getWorkbench());
         page.createControl(shell);
         require(tagsCheckbox(page).getSelection() != defaultTags, "opening did not load saved settings");
+        require(!page.isValid(), "existing negative history limit was treated as valid");
         var controls = (Composite) page.getControl();
         Button defaults = findPushButton(controls, org.eclipse.jface.resource.JFaceResources.getString("defaults"));
         require(defaults != null && defaults.isEnabled(), "JFace Restore Defaults button unavailable");
@@ -268,7 +272,7 @@ public final class EclipseLinuxSmoke implements IApplication {
             "Restore Defaults inverted tag warning");
         require(page.isValid(), "defaults failed validation");
         require(ui.getBoolean(tags) != defaultTags && core.getBoolean(nested) != defaultNested
-            && legacyUi.getBoolean(skipWarning) != defaultSkip && ui.getInt(limit) == 137
+            && legacyUi.getBoolean(skipWarning) != defaultSkip && ui.getInt(limit) == invalidLegacy
             && otherError.equals(ui.getString(onError)), "Restore Defaults wrote preferences before OK");
         if (save) {
           require(page.performOk(), "could not save restored defaults");
