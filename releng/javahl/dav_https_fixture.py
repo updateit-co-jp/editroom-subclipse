@@ -1,6 +1,6 @@
 # Copyright (c) 2026 udi-subclipse contributors.
 # SPDX-License-Identifier: EPL-1.0
-"""A temporary loopback-only Apache/DAV fixture for the Windows Eclipse p2 probe."""
+"""A temporary loopback-only Apache/DAV fixture for the Windows and macOS Eclipse p2 probes."""
 
 from contextlib import contextmanager
 import os
@@ -17,15 +17,19 @@ from urllib.request import HTTPSHandler, ProxyHandler, build_opener
 
 
 @contextmanager
-def server(cygwin, root):
-    """Provision a disposable repository, user, certificate authority and config."""
-    root.mkdir()
-    cygwin = cygwin.resolve(strict=True)
-    programs = cygwin / "bin"
-    httpd = cygwin / "usr/sbin/httpd.exe"
+def server(prefix, root, *, macports=False):
+    """Temporary server-side tools only. They are not passed to the Eclipse process."""
+    root.mkdir(mode=0o700)
+    prefix = prefix.resolve(strict=True)
+    programs = prefix / "bin"
+    suffix = "" if macports else ".exe"
+    httpd = prefix / ("sbin/httpd" if macports else "usr/sbin/httpd.exe")
     env = {**os.environ, "PATH": str(programs) + os.pathsep + os.environ["PATH"]}
     env["HOME"] = str(root)
     env.pop("OPENSSL_CONF", None)
+
+    def tool(name):
+        return programs / (name + suffix)
 
     def run(program, *args, data=None):
         return subprocess.run([str(program), *map(str, args)], cwd=root, env=env,
@@ -33,31 +37,31 @@ def server(cygwin, root):
                               timeout=40, check=True).stdout.strip()
 
     def posix(path):
-        value = run(programs / "cygpath.exe", "-au", path)
+        value = str(path.resolve()) if macports else run(tool("cygpath"), "-au", path)
         if not re.fullmatch(r"/[A-Za-z0-9_./ -]+", value):
             raise RuntimeError(f"Unsupported fixture path: {path}")
         return value
 
     print(run(httpd, "-v"), flush=True)
-    print("Fixture server SVN:", run(programs / "svn.exe", "--version", "--quiet"), flush=True)
+    print("Fixture server SVN:", run(tool("svn"), "--version", "--quiet"), flush=True)
     cfgroot = posix(root)
     repo = root / "repo"
     seed = root / "seed"
     seed.mkdir()
     # The probe uses the same bytes as its FSFS operation testcase.
     (seed / "file with space.txt").write_bytes(b"repository original\n")
-    run(programs / "svnadmin.exe", "create", posix(repo))
-    run(programs / "svn.exe", "--non-interactive", "import", posix(seed),
+    run(tool("svnadmin"), "create", posix(repo))
+    run(tool("svn"), "--non-interactive", "import", posix(seed),
         "file://" + quote(posix(repo)), "-m", "fixture initial revision")
     passwd = secrets.token_urlsafe(24)
     # Read the fixture-only password on stdin; never put it on a CLI or in a log.
-    credential = run(programs / "htpasswd.exe", "-ni", "fixture", data=passwd + "\n")
+    credential = run(tool("htpasswd"), "-ni", "fixture", data=passwd + "\n")
     if not credential.startswith("fixture:"):
         raise RuntimeError("Could not build the disposable htpasswd file")
     (root / "users").write_text(credential + "\n", encoding="ascii")
-    openssl = programs / "openssl.exe"
+    openssl = tool("openssl")
     run(openssl, "req", "-x509", "-newkey", "rsa:2048", "-nodes", "-days", "1",
-        "-subj", "/CN=Subclipse Windows DAV fixture", "-addext", "basicConstraints=critical,CA:TRUE",
+        "-subj", "/CN=Subclipse disposable DAV fixture", "-addext", "basicConstraints=critical,CA:TRUE",
         "-addext", "keyUsage=critical,keyCertSign,cRLSign", "-addext", "subjectKeyIdentifier=hash",
         "-keyout", "ca.key", "-out", "ca.crt")
     run(openssl, "req", "-new", "-newkey", "rsa:2048", "-nodes", "-subj", "/CN=127.0.0.1",
@@ -75,10 +79,23 @@ def server(cygwin, root):
         port = listener.getsockname()[1]
     url = f"https://127.0.0.1:{port}/svn"
     (root / "htdocs").mkdir()
-    modules = ("mpm_worker", "unixd", "authn_core", "authn_file", "authz_core", "authz_user",
-               "auth_basic", "log_config", "ssl", "dav", "dav_svn")
-    loader = "\n".join(f'LoadModule {name}_module "/usr/lib/httpd/modules/mod_{name}.so"'
-                       for name in modules)
+    if macports:
+        # MacPorts builds some modules into the server; loading the same one again fails.
+        module_dir = Path(run(tool("apxs"), "-q", "LIBEXECDIR")).resolve(strict=True)
+        if not module_dir.is_relative_to(prefix):
+            raise RuntimeError(f"Apache modules outside the server's prefix: {module_dir}")
+        static = {s.strip() for s in run(httpd, "-l").splitlines()}
+        mpm = [] if static & {"prefork.c", "event.c", "worker.c", "mod_mpm_prefork.c",
+                              "mod_mpm_event.c", "mod_mpm_worker.c"} else ["mpm_prefork"]
+        modules = [*mpm, "unixd", "authn_core", "authn_file", "authz_core", "authz_user",
+                   "auth_basic", "log_config", "ssl", "dav", "dav_svn"]
+        loader = "\n".join(f'LoadModule {name}_module "{posix((module_dir / ("mod_" + name + ".so")).resolve(strict=True))}"'
+                           for name in modules if "mod_" + name + ".c" not in static)
+    else:
+        modules = ("mpm_worker", "unixd", "authn_core", "authn_file", "authz_core", "authz_user",
+                   "auth_basic", "log_config", "ssl", "dav", "dav_svn")
+        loader = "\n".join(f'LoadModule {name}_module "/usr/lib/httpd/modules/mod_{name}.so"'
+                           for name in modules)
     config = root / "httpd.conf"
     config.write_text(f'''ServerRoot "{cfgroot}"
 DocumentRoot "{cfgroot}/htdocs"
@@ -100,13 +117,13 @@ SSLCertificateKeyFile "{cfgroot}/server.key"
     DAV svn
     SVNPath "{cfgroot}/repo"
     AuthType Basic
-    AuthName "Subclipse Windows HTTPS fixture"
+    AuthName "Subclipse loopback HTTPS fixture"
     AuthBasicProvider file
     AuthUserFile "{cfgroot}/users"
     Require user fixture
 </Location>
 ''', encoding="ascii")
-    # Only the one test profile trusts this one CA. Neither Windows nor the JDK trust stores change.
+    # Only one test profile trusts this CA. The OS, Keychain and JDK trust stores do not change.
     for suffix in ("untrusted", "trusted"):
         conf = root / suffix
         conf.mkdir()

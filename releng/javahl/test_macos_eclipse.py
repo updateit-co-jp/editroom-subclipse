@@ -86,6 +86,7 @@ def main():
     p = argparse.ArgumentParser(description=__doc__)
     for key in ("site", "work", "legacy", "eclipse"):
         p.add_argument("--" + key, type=Path, required=True)
+    p.add_argument("--https-tools", type=Path, help="MacPorts server tools on the CI runner only")
     p.add_argument("--legacy-svnkit", type=Path)
     p.add_argument("--legacy-dev2", type=Path)
     p.add_argument("--legacy-dev3", type=Path)

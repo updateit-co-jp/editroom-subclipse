@@ -27,7 +27,7 @@ jobs:
             runner: macos-15-intel
             sha512: 9ff923f79714e2234737ead86d1fa5905c6aa24ca8967d56ef414975e385775dfd1f6b8d8703de85a9b8b59690a698639a25412275a9ce77c1a8afd8be7b4d93
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 35
+    timeout-minutes: 80
     env:
       ARCH: ${{ matrix.arch }}
       ECLIPSE_SHA512: ${{ matrix.sha512 }}
@@ -73,7 +73,24 @@ jobs:
           path: .legacy-p2-fixture
           sparse-checkout: 1.8.12
           persist-credentials: false
-      - name: Install Eclipse, migrate dev1/dev2, and verify all packaged dylibs
+      - name: Prepare isolated DAV test server tools on this disposable runner
+        run: |
+          set -euo pipefail
+          pkg="$RUNNER_TEMP/MacPorts-2.12.7-15-Sequoia.pkg"
+          curl -fsSL --retry 3 -o "$pkg" "https://github.com/macports/macports-base/releases/download/v2.12.7/MacPorts-2.12.7-15-Sequoia.pkg"
+          printf '%s  %s\n' 87b2e87ed7adc4aca947b42eb7ff991614cc0edfccb486237f2bbc75f28aae63 "$pkg" | shasum -a 256 -c -
+          pkgutil --check-signature "$pkg"
+          sudo /usr/sbin/installer -pkg "$pkg" -target /
+          sudo /opt/local/bin/port -N install apache2
+          sudo /opt/local/bin/port -N install subversion +mod_dav_svn
+          /opt/local/bin/port installed
+          /opt/local/sbin/httpd -v
+          /opt/local/bin/svn --version --quiet
+          for tool in apxs htpasswd svn svnadmin openssl; do test -x "/opt/local/bin/$tool"; done
+          modules=$(/opt/local/bin/apxs -q LIBEXECDIR)
+          lipo -verify_arch "$(uname -m)" /opt/local/sbin/httpd
+          lipo -verify_arch "$(uname -m)" "$modules/mod_dav_svn.so"
+      - name: Install Eclipse, check HTTPS and authentication, migrate, and verify packaged dylibs
         run: |
           set -euo pipefail
           cd "$RUNNER_TEMP"
@@ -95,4 +112,4 @@ jobs:
           apps=(cocoa-mount/*.app)
           test "${#apps[@]}" = 1
           python -B "$GITHUB_WORKSPACE/releng/javahl/test_macos_eclipse.py" --arch "$ARCH" \
-            --eclipse "${apps[0]}" --site "$MAC_SITE" --legacy "$legacy" --legacy-dev2 "$dev2" --legacy-dev3 "$dev3" --legacy-svnkit "$GITHUB_WORKSPACE/.legacy-p2-fixture/1.8.12" --work "$PWD/macos-p2-test"
+            --https-tools /opt/local --eclipse "${apps[0]}" --site "$MAC_SITE" --legacy "$legacy" --legacy-dev2 "$dev2" --legacy-dev3 "$dev3" --legacy-svnkit "$GITHUB_WORKSPACE/.legacy-p2-fixture/1.8.12" --work "$PWD/macos-p2-test"

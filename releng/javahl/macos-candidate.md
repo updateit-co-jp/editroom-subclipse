@@ -70,3 +70,13 @@ Eclipse への導入後は、インストール詳細の「プラグイン」で
 Apple Silicon／Intelの固定したJavaHL 1.15.0には、JNI／libsvnに加えてAPR、APR-util、Serf、SQLite、TLS用ライブラリを含む各21本のdylibが入っています。この候補のSVN操作にHomebrewやMacPortsを別途導入する前提はありません。AppleのOS標準ライブラリ・フレームワークとEclipse／JDKは同梱しません。
 
 梱包前と生成p2の検査では、全dylibの依存先を、`@loader_path` で指す同梱先か明示したApple標準の許容先に限定します。別のランパスやHomebrew/MacPorts内へ向く参照は拒否します。実Eclipse CIでは外部ライブラリ検索用の環境変数を引き継がず、同じ JVM にロードされた全同梱dylibがp2から導入した場所にあることを照合します。旧dev1/dev2の独立したSVNKit環境と、公開済みdev3の標準p2からの更新も対象です。これはDeveloper ID署名・公証・配布許諾・実HTTPS認証を済ませたという意味ではありません。
+
+
+## HTTPS 認証の候補試験（macOS 15）
+
+MacPorts は GitHub Actions の使い捨てランナーでテスト用の *サーバー* を動かすためだけに使います。プラグインへの同梱、ユーザー環境への導入、Mac のシステム Apache やキーチェーンの変更は行いません。テスト用サーバーは一時ディレクトリと 127.0.0.1 だけを使います。
+
+- 入力: [MacPorts 2.12.7（Sequoia）](https://github.com/macports/macports-base/releases/tag/v2.12.7) の pkg と [公開 SHA-256](https://distfiles.macports.org/MacPorts/MacPorts-2.12.7.chk.txt)、Apache 2 と mod_dav_svn。サーバー側に使ったポートの実バージョンはジョブログに記録します。
+- 判定: 未知の CA は資格情報の照会前に拒否。テスト専用 CA を設定した新しいプロファイルでは、Eclipse の JavaHL で認証付き checkout・commit・update が通り、Apache 側にも認証済みの MERGE・REPORT が TLS 上で記録されること。どちらのプロファイルにも資格情報を保存しません。
+- クライアント JVM にはサーバー用の PATH や DYLD 設定を渡しません。同一 JVM の実ロード元については従来通り、21 本すべてが p2 フラグメント中にあることを検査します。
+- この試験は Developer ID 署名・公証・再配布承認、クライアント証明書やキーチェーンの操作、ユーザーによるモーダル画面の目視確認を代替しません。標準のビルド・配布ワークフローには接続しません。
