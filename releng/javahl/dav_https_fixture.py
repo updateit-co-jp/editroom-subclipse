@@ -22,14 +22,14 @@ def server(prefix, root, *, macports=False):
     root.mkdir(mode=0o700)
     prefix = prefix.resolve(strict=True)
     programs = prefix / "bin"
-    suffix = "" if macports else ".exe"
+    executable_suffix = "" if macports else ".exe"
     httpd = prefix / ("sbin/httpd" if macports else "usr/sbin/httpd.exe")
     env = {**os.environ, "PATH": str(programs) + os.pathsep + os.environ["PATH"]}
     env["HOME"] = str(root)
     env.pop("OPENSSL_CONF", None)
 
     def tool(name):
-        return programs / (name + suffix)
+        return programs / (name + executable_suffix)
 
     def run(program, *args, data=None):
         return subprocess.run([str(program), *map(str, args)], cwd=root, env=env,
