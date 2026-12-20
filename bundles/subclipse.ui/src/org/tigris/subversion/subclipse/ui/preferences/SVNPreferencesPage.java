@@ -301,6 +301,7 @@ public class SVNPreferencesPage extends PreferencePage implements IWorkbenchPref
           }
         };
     logEntriesToFetchText.addFocusListener(focusListener);
+    logEntriesToFetchText.addModifyListener(event -> verifyValidation());
 
     PlatformUI.getWorkbench()
         .getHelpSystem()
@@ -413,6 +414,8 @@ public class SVNPreferencesPage extends PreferencePage implements IWorkbenchPref
    * @return whether it is okay to close the preference page
    */
   public boolean performOk() {
+    verifyValidation();
+    if (!isValid()) return false;
     final IPreferenceStore store = getPreferenceStore();
     // save show compare revision in dialog pref
     store.setValue(
@@ -506,13 +509,7 @@ public class SVNPreferencesPage extends PreferencePage implements IWorkbenchPref
           ISVNUIConstants.PREF_ALLOW_COMMIT_WITH_WARNINGS, MessageDialogWithToggle.PROMPT);
     }
 
-    int entriesToFetch = store.getInt(ISVNUIConstants.PREF_LOG_ENTRIES_TO_FETCH);
-    try {
-      entriesToFetch = Integer.parseInt(logEntriesToFetchText.getText().trim());
-    } catch (Exception e) {
-    }
-
-    store.setValue(ISVNUIConstants.PREF_LOG_ENTRIES_TO_FETCH, entriesToFetch);
+    store.setValue(ISVNUIConstants.PREF_LOG_ENTRIES_TO_FETCH, historyLimit());
 
     //		HistoryView historyView = HistoryView.getView();
     //		if (historyView != null) {
@@ -553,7 +550,15 @@ public class SVNPreferencesPage extends PreferencePage implements IWorkbenchPref
     return SVNUIPlugin.getPlugin().getPreferenceStore();
   }
 
-  /** Verify the selection of the interface method */
+  private int historyLimit() {
+    try {
+      return Integer.parseInt(logEntriesToFetchText.getText().trim());
+    } catch (NumberFormatException invalid) {
+      return -1;
+    }
+  }
+
+  /** Validate both the history limit and the optional SVN configuration directory. */
   private void verifyValidation() {
     setErrorMessage(null);
 
@@ -570,6 +575,9 @@ public class SVNPreferencesPage extends PreferencePage implements IWorkbenchPref
       }
     }
 
+    if (getErrorMessage() == null && historyLimit() < 0) {
+      setErrorMessage(Policy.bind("SVNPreferencePage.invalidHistoryLimit")); // $NON-NLS-1$
+    }
     setValid(getErrorMessage() == null);
   }
 }

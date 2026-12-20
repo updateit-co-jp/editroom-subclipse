@@ -18,6 +18,8 @@ import org.eclipse.swt.widgets.Composite;
 import org.eclipse.swt.widgets.Control;
 import org.eclipse.swt.widgets.Display;
 import org.eclipse.swt.widgets.Shell;
+import org.eclipse.swt.widgets.Label;
+import org.eclipse.swt.widgets.Text;
 import org.eclipse.ui.PlatformUI;
 import org.eclipse.ui.application.WorkbenchAdvisor;
 import org.osgi.framework.Bundle;
@@ -205,6 +207,7 @@ public final class EclipseLinuxSmoke implements IApplication {
       // The workbench may query availability while opening Team > SVN.
       // Saving a setting must not create a client on the preference thread.
       require(getAdapterCalls == beforeCreation, "saving preferences attempted to create a JavaHL client");
+      checkHistoryLimit(page);
       System.out.println("PASS Team > SVN saved and reopened preferences: " + mode);
     } finally {
       page.dispose();
@@ -233,6 +236,47 @@ public final class EclipseLinuxSmoke implements IApplication {
           "expected JavaHL diagnostic, got: " + message);
       System.out.println("Unavailable as expected: " + message);
     }
+  }
+
+  private static Text findHistoryLimit(Composite parent) {
+    Control[] children = parent.getChildren();
+    for (int i = 0; i < children.length; i++) {
+      if (children[i] instanceof Label label
+          && label.getText().equals(Policy.bind("SVNPreferencePage.logEntriesToFetch"))
+          && i + 1 < children.length && children[i + 1] instanceof Text limit) return limit;
+      if (children[i] instanceof Composite composite) {
+        Text match = findHistoryLimit(composite);
+        if (match != null) return match;
+      }
+    }
+    return null;
+  }
+
+  private static void checkHistoryLimit(SVNPreferencesPage page) {
+    var ui = SVNUIPlugin.getPlugin().getPreferenceStore();
+    String key = ISVNUIConstants.PREF_LOG_ENTRIES_TO_FETCH;
+    int saved = ui.getInt(key);
+    var limit = findHistoryLimit((Composite) page.getControl());
+    require(limit != null, "history limit field missing");
+    Button tags = tagsCheckbox(page);
+    boolean savedTags = ui.getBoolean(ISVNUIConstants.PREF_SHOW_TAGS_IN_REMOTE);
+    tags.setSelection(!savedTags);
+    for (String invalid : new String[] {"", "-1", "abc", "2147483648"}) {
+      limit.setText(invalid);
+      require(!page.isValid() && page.getErrorMessage() != null, "accepted invalid history limit: " + invalid);
+      require(!page.performOk(), "saved invalid history limit: " + invalid);
+      require(ui.getInt(key) == saved && ui.getBoolean(ISVNUIConstants.PREF_SHOW_TAGS_IN_REMOTE) == savedTags,
+          "invalid page partially changed saved settings");
+    }
+    for (String valid : new String[] {"0", " 25 ", "2147483647"}) {
+      limit.setText(valid);
+      require(page.isValid() && page.getErrorMessage() == null, "rejected valid history limit: " + valid);
+      require(page.performOk() && ui.getInt(key) == Integer.parseInt(valid.trim()), "did not save valid limit");
+    }
+    limit.setText(Integer.toString(saved));
+    tags.setSelection(savedTags);
+    require(page.performOk(), "could not restore original test settings");
+    System.out.println("PASS Team > SVN history input boundaries and atomic saving");
   }
 
   private static void testLocalRepository(String mode, Path root, String version, boolean migrateSvnKit) throws Exception {
