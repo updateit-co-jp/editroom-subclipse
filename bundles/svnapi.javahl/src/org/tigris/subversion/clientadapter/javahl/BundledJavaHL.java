@@ -13,8 +13,11 @@ import java.util.List;
 import org.apache.subversion.javahl.NativeResources;
 import org.apache.subversion.javahl.types.Version;
 import org.eclipse.core.runtime.FileLocator;
+import org.eclipse.core.runtime.ICoreRunnable;
 import org.eclipse.core.runtime.Platform;
+import org.eclipse.core.runtime.jobs.Job;
 import org.osgi.framework.Bundle;
+import org.tigris.subversion.clientadapter.Activator;
 import org.tigris.subversion.clientadapter.ISVNClientWrapper;
 import org.tigris.subversion.svnclientadapter.ISVNClientAdapter;
 import org.tigris.subversion.svnclientadapter.javahl.JhlClientAdapter;
@@ -83,6 +86,31 @@ public final class BundledJavaHL implements ISVNClientWrapper {
     // outside the initialization lock: log listeners can query adapter state too.
     if (failure != null) {
       Platform.getLog(BundledJavaHL.class).error(loadError, failure);
+      if (Platform.OS_WIN32.equals(Platform.getOS())
+          && failure instanceof WindowsNativeLibraries.ModuleLoadException error
+          && WindowsNativeLibraries.needsRuntimeCheck(error)) {
+        // Only the initial loader selects a diagnostic. Do not probe the OS
+        // on the UI thread or while holding the JavaHL initialization lock.
+        Job diagnostic = Job.create("Check the Windows JavaHL runtime", (ICoreRunnable) monitor -> {
+          try {
+            List<String> missing = WindowsNativeLibraries.missingRuntime(error);
+            if (!missing.isEmpty()) {
+              Platform.getLog(BundledJavaHL.class).warn("Windows JavaHL requires Microsoft Visual C++ "
+                  + "Redistributable (x64). Missing: " + String.join(", ", missing)
+                  + ". Install it and restart Eclipse.");
+              Activator adapters = Activator.getDefault();
+              if (adapters != null) adapters.notifyMissingWindowsRuntime();
+            }
+          } catch (IOException | RuntimeException | LinkageError diagnosticFailure) {
+            // An inconclusive probe does not change the original load error
+            // and must not result in advice about a missing runtime.
+            Platform.getLog(BundledJavaHL.class).warn("Could not check the Windows JavaHL runtime.",
+                diagnosticFailure);
+          }
+        });
+        diagnostic.setSystem(true);
+        diagnostic.schedule();
+      }
     }
     return loadError;
   }
