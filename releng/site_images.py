@@ -58,21 +58,37 @@ def symbolic_name(data):
                  if line.startswith("Bundle-SymbolicName:")), None)
 
 
-class Anchors(HTMLParser):
+class AboutEvidence(HTMLParser):
     def __init__(self):
         super().__init__()
         self.hrefs = set()
+        self.text = []
+        self.ignored = []
 
     def handle_starttag(self, tag, attrs):
-        if tag == "a":
+        if tag in {"head", "script", "style", "template"}:
+            self.ignored.append(tag)
+        elif not self.ignored and tag == "a":
             self.hrefs.add(dict(attrs).get("href"))
+
+    def handle_endtag(self, tag):
+        if self.ignored and self.ignored[-1] == tag:
+            self.ignored.pop()
+
+    def handle_data(self, data):
+        if not self.ignored:
+            self.text.append(data)
+
+
+def about_evidence(about):
+    evidence = AboutEvidence()
+    evidence.feed(about.decode("utf-8", errors="replace"))
+    evidence.close()
+    return evidence
 
 
 def notice_links(about):
-    anchors = Anchors()
-    anchors.feed(about.decode("utf-8", errors="replace"))
-    anchors.close()
-    return anchors.hrefs
+    return about_evidence(about).hrefs
 
 
 def classify(jar, path, data, source, original, replacement):
@@ -104,12 +120,14 @@ def classify(jar, path, data, source, original, replacement):
 
     if path in SILK_FILES:
         origin = f"https://github.com/markjames/famfamfam-silk-icons/blob/{SILK}/icons/{SILK_FILES[path]}"
-        ok = all(text in about for text in (b"Mark James", b"creativecommons.org/licenses/by/2.5/",
-                                           origin.encode(), name.name.encode()))
+        credit = about_evidence(about)
+        body = " ".join("".join(credit.text).split())
+        ok = ("Mark James" in body and name.name in body and origin in credit.hrefs
+              and "https://creativecommons.org/licenses/by/2.5/" in credit.hrefs)
         evidence = "about.html"
         if path == "bundles/subclipse.graph/icons/chart_organisation.png":
             evidence += ";" + GRAPH_SILK_NOTICE
-            ok = (ok and GRAPH_SILK_NOTICE in notice_links(about)
+            ok = (ok and GRAPH_SILK_NOTICE in credit.hrefs
                   and GRAPH_SILK_NOTICE in jar.namelist()
                   and sha256(jar.read(GRAPH_SILK_NOTICE)).hexdigest() == GRAPH_SILK_NOTICE_SHA256)
         return origin, "unchanged", "CC BY 2.5", evidence, "matched" if ok else "notice-gap"

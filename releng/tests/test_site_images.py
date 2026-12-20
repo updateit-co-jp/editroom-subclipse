@@ -85,10 +85,20 @@ class ImageInventory(unittest.TestCase):
         row = self.rows()[-1]
         self.assertEqual(row[-1], "notice-gap")
         self.assertTrue(row[4].endswith("/tick.png"))
-        self.files["about.html"] = (
-            "Mark James checkmark.png https://creativecommons.org/licenses/by/2.5/ " + row[4]
-        ).encode()
-        self.assertEqual(self.rows()[-1][-1], "matched")
+        credit = "Mark James checkmark.png"
+        license_url = "https://creativecommons.org/licenses/by/2.5/"
+        links = f'<a href="{license_url}">CC BY 2.5</a><a href="{row[4]}">original</a>'
+        good = credit + links
+        for about, status in ((good, "matched"), (credit + " " + license_url + " " + row[4], "notice-gap"),
+                              (good.replace(f'href="{license_url}"', f'title="{license_url}"'), "notice-gap"),
+                              (good.replace(f'href="{row[4]}"', f'href="elsewhere"> {row[4]} '), "notice-gap"),
+                              (f"<!--{credit}-->{links}", "notice-gap"),
+                              (f'<span title="{credit}">credit</span>{links}', "notice-gap"),
+                              (f"<script>{credit}</script>{links}", "notice-gap"),
+                              (credit + f'<template>{links}</template>', "notice-gap")):
+            with self.subTest(about=about):
+                self.files["about.html"] = about.encode()
+                self.assertEqual(self.rows()[-1][-1], status)
 
     def test_graph_silk_notice_must_be_linked_and_intact_in_same_jar(self):
         self.module = self.source / "bundles/subclipse.graph"
@@ -97,8 +107,8 @@ class ImageInventory(unittest.TestCase):
         self.save("icons/chart_organisation.png", b"chart")
         url = self.rows()[0][4]
         notice = images.GRAPH_SILK_NOTICE
-        credit = ("Mark James chart_organisation.png https://creativecommons.org/licenses/by/2.5/ "
-                  + url).encode()
+        credit = ('Mark James chart_organisation.png <a href="https://creativecommons.org/licenses/by/2.5/">CC BY</a>'
+                  + f'<a href="{url}">original</a>').encode()
         link = f'<a href="{notice}">Silk</a>'.encode()
         original = (images.ROOT / "bundles/subclipse.graph/icons/readme.txt").read_bytes()
         for label, about, entries, status in (
