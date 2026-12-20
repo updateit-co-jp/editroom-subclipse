@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?compositeArtifactRepository version='1.0.0'?>
+<repository name="udi-subclipse v5.0.0-dev4 (standard)" type="org.eclipse.equinox.internal.p2.artifact.repository.CompositeArtifactRepository" version="1.0.0">
+  <children size="1">
+    <child location="jar:https://github.com/updateit-co-jp/udi-subclipse/releases/download/v5.0.0-dev4/subclipse-v5.0.0-dev4.zip!/"/>
+  </children>
+</repository>
