@@ -7,6 +7,7 @@ package jp.updateit.subclipse.p2smoke;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Arrays;
+import java.util.concurrent.atomic.AtomicReference;
 import org.eclipse.core.runtime.Platform;
 import org.eclipse.core.runtime.preferences.InstanceScope;
 import org.eclipse.equinox.app.IApplication;
@@ -17,6 +18,8 @@ import org.eclipse.swt.widgets.Composite;
 import org.eclipse.swt.widgets.Control;
 import org.eclipse.swt.widgets.Display;
 import org.eclipse.swt.widgets.Shell;
+import org.eclipse.ui.PlatformUI;
+import org.eclipse.ui.application.WorkbenchAdvisor;
 import org.osgi.framework.Bundle;
 import org.tigris.subversion.clientadapter.Activator;
 import org.tigris.subversion.clientadapter.ISVNClientWrapper;
@@ -83,10 +86,12 @@ public final class EclipseLinuxSmoke implements IApplication {
     if (mode.startsWith("preferences-")) {
       require(Platform.getBundle(NATIVE) == null, "isolated preference test includes the production JavaHL host");
       testPreferenceSaving(mode);
+      int beforeCreation = getAdapterCalls;
+      int beforeLookup = availabilityCalls;
       expectNoClient();
       int expected = mode.equals("preferences-null") || mode.equals("preferences-linkage") ? 1 : 0;
-      require(getAdapterCalls == expected, "unexpected creation attempts: " + getAdapterCalls);
-      require((availabilityCalls == 0) == mode.equals("preferences-empty"), "unexpected provider lookup");
+      require(getAdapterCalls - beforeCreation == expected, "unexpected creation attempts");
+      require((availabilityCalls == beforeLookup) == mode.equals("preferences-empty"), "unexpected provider lookup");
       require(Activator.getDefault().getClientAdapter("svnkit") == null, "unexpected fallback");
       System.out.println("PASS SUBCLIPSE_ECLIPSE " + mode);
       return EXIT_OK;
@@ -137,39 +142,69 @@ public final class EclipseLinuxSmoke implements IApplication {
     var preferences = InstanceScope.INSTANCE.getNode(UI);
     preferences.put("pref_svninterface", "svnkit");  // Existing setting from a dev1/dev2 profile.
     preferences.flush();
-    Display current = Display.getCurrent();
-    Display display = current != null ? current : new Display();
-    Shell shell = new Shell(display);
+    Display display = PlatformUI.createDisplay();
+    var failure = new AtomicReference<Throwable>();
+    var completed = new java.util.concurrent.atomic.AtomicBoolean();
     try {
-      var page = new SVNPreferencesPage();
-      try {
-        page.createControl(shell);
-        Button tags = tagsCheckbox(page);
-        boolean expected = !tags.getSelection();
-        tags.setSelection(expected);
-        require(page.performOk(), "Team > SVN refused to save");
-        require(SVNUIPlugin.getPlugin().getPreferenceStore()
-            .getBoolean(ISVNUIConstants.PREF_SHOW_TAGS_IN_REMOTE) == expected, "preference was not stored");
-        require(preferences.getBoolean(ISVNUIConstants.PREF_SHOW_TAGS_IN_REMOTE, !expected) == expected,
-            "preference was not written to workspace scope");
-        var reopened = new SVNPreferencesPage();
-        try {
-          reopened.createControl(shell);
-          require(tagsCheckbox(reopened).getSelection() == expected, "reopened preference lost selected value");
-        } finally {
-          reopened.getControl().dispose();
-          reopened.dispose();
+      PlatformUI.createAndRunWorkbench(display, new WorkbenchAdvisor() {
+        @Override
+        public String getInitialWindowPerspectiveId() {
+          return "org.eclipse.ui.resourcePerspective";
         }
-        require("svnkit".equals(preferences.get("pref_svninterface", "")), "legacy preference was changed");
-        require(availabilityCalls == 0 && getAdapterCalls == 0, "saving preferences attempted to use JavaHL");
-        System.out.println("PASS Team > SVN saved and reopened preferences: " + mode);
-      } finally {
-        if (page.getControl() != null) page.getControl().dispose();
-        page.dispose();
-      }
+
+        @Override
+        public void postStartup() {
+          display.asyncExec(() -> {
+            try {
+              saveAndReopenPreferences(display, mode);
+              completed.set(true);
+            } catch (Throwable error) {
+              failure.set(error);
+            } finally {
+              PlatformUI.getWorkbench().close();
+            }
+          });
+        }
+      });
     } finally {
+      display.dispose();
+    }
+    if (failure.get() != null) throw new AssertionError("Team > SVN failed (" + mode + ")", failure.get());
+    require(completed.get(), "workbench did not open Team > SVN for " + mode);
+  }
+
+  private static void saveAndReopenPreferences(Display display, String mode) {
+    int beforeAvailability = availabilityCalls;
+    int beforeCreation = getAdapterCalls;
+    var preferences = InstanceScope.INSTANCE.getNode(UI);
+    Shell shell = new Shell(display);
+    var page = new SVNPreferencesPage();
+    try {
+      page.init(PlatformUI.getWorkbench());
+      page.createControl(shell);
+      Button tags = tagsCheckbox(page);
+      boolean expected = !tags.getSelection();
+      tags.setSelection(expected);
+      require(page.performOk(), "Team > SVN refused to save");
+      require(SVNUIPlugin.getPlugin().getPreferenceStore()
+          .getBoolean(ISVNUIConstants.PREF_SHOW_TAGS_IN_REMOTE) == expected, "preference was not stored");
+      require(preferences.getBoolean(ISVNUIConstants.PREF_SHOW_TAGS_IN_REMOTE, !expected) == expected,
+          "preference was not written to workspace scope");
+      var reopened = new SVNPreferencesPage();
+      try {
+        reopened.init(PlatformUI.getWorkbench());
+        reopened.createControl(shell);
+        require(tagsCheckbox(reopened).getSelection() == expected, "reopened preference lost selected value");
+      } finally {
+        reopened.dispose();
+      }
+      require("svnkit".equals(preferences.get("pref_svninterface", "")), "legacy preference was changed");
+      require(availabilityCalls == beforeAvailability && getAdapterCalls == beforeCreation,
+          "saving preferences attempted to use JavaHL");
+      System.out.println("PASS Team > SVN saved and reopened preferences: " + mode);
+    } finally {
+      page.dispose();
       shell.dispose();
-      if (current == null) display.dispose();
     }
   }
 
