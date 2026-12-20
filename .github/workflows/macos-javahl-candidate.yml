@@ -88,8 +88,8 @@ jobs:
           /opt/local/bin/svn --version --quiet
           for tool in apxs htpasswd svn svnadmin openssl; do test -x "/opt/local/bin/$tool"; done
           modules=$(/opt/local/bin/apxs -q LIBEXECDIR)
-          lipo -verify_arch "$(uname -m)" /opt/local/sbin/httpd
-          lipo -verify_arch "$(uname -m)" "$modules/mod_dav_svn.so"
+          lipo /opt/local/sbin/httpd -verify_arch "$(uname -m)"
+          lipo "$modules/mod_dav_svn.so" -verify_arch "$(uname -m)"
       - name: Install Eclipse, check HTTPS and authentication, migrate, and verify packaged dylibs
         run: |
           set -euo pipefail
