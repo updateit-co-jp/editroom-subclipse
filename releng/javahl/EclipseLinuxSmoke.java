@@ -30,6 +30,7 @@ import org.tigris.subversion.subclipse.core.SVNProviderPlugin;
 import org.tigris.subversion.subclipse.ui.ISVNUIConstants;
 import org.tigris.subversion.subclipse.ui.Policy;
 import org.tigris.subversion.subclipse.ui.SVNUIPlugin;
+import org.tigris.subversion.subclipse.ui.history.HistoryFetchLimit;
 import org.tigris.subversion.subclipse.ui.preferences.SVNPreferencesPage;
 import org.tigris.subversion.svnclientadapter.ISVNClientAdapter;
 import org.tigris.subversion.svnclientadapter.SVNRevision;
@@ -339,6 +340,13 @@ public final class EclipseLinuxSmoke implements IApplication {
       System.out.println("Actual Subclipse client: " + impl);
       if (mode.equals("fresh")) {
         seed(client, root, "fresh repo");
+        require(HistoryFetchLimit.withLookahead(25) == 26, "lost ordinary history lookahead");
+        int maxLimit = HistoryFetchLimit.withLookahead(Integer.MAX_VALUE);
+        require(maxLimit == Integer.MAX_VALUE, "history lookahead overflowed");
+        require(client.getLogMessages(url(root.resolve("fresh repo")), SVNRevision.HEAD, SVNRevision.HEAD,
+            new SVNRevision.Number(0), false, false, maxLimit, false).length > 0,
+            "actual JavaHL failed to retrieve history at the largest accepted preference");
+        System.out.println("PASS JavaHL log with maximum history preference");
         if (!migrateSvnKit) {
           seed(client, root, "migration repo");
           Path existing = root.resolve("existing WC");
