@@ -39,9 +39,23 @@ class ImageInventory(unittest.TestCase):
         index = self.old if target is None else target
         index[path.relative_to(self.source).as_posix()] = images.blob(data)
 
-    def rows(self):
-        site = archive({"plugins/test.merge_1.0.0.jar": archive(self.files)})
+    def rows(self, directory="plugins"):
+        site = archive({f"{directory}/test.merge_1.0.0.jar": archive(self.files)})
         return images.inventory(BytesIO(site), self.source, self.old, self.new)
+
+    def test_dropins_layout_matches_p2_without_changing_the_archive_path(self):
+        regular, = self.rows()
+        dropins, = self.rows("subclipse/eclipse/plugins")
+        self.assertEqual(dropins[0], "subclipse/eclipse/plugins/test.merge_1.0.0.jar")
+        self.assertEqual(dropins[1:], regular[1:])
+
+    def test_other_layouts_do_not_gain_source_attribution(self):
+        for directory in ("other/eclipse/plugins", "plugins/tools", "subclipse/eclipse/plugins/tools",
+                          "subclipse/eclipse/plugins/../plugins"):
+            with self.subTest(directory=directory):
+                row, = self.rows(directory)
+                self.assertEqual(row[3], "-")
+                self.assertEqual(row[-1], "source-gap")
 
     def test_each_path_even_when_bytes_match(self):
         self.save("icons/a-copy.GIF", b"shared")

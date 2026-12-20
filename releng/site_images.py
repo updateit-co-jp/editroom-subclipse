@@ -32,6 +32,7 @@ GRAPH_SILK_NOTICE_SHA256 = "9677f88fb496c6c0af26606e0855c5159bb128ec4a47edb60298
 SILK_FILES = {"bundles/subclipse.graph/icons/chart_organisation.png": "chart_organisation.png",
               "bundles/subclipse.merge/icons/checkmark.png": "tick.png"}
 IMAGES = {".png", ".gif", ".svg", ".jpeg", ".jpg", ".bmp", ".ico", ".webp", ".tif", ".tiff"}
+PRODUCT_PLUGIN_DIRS = {"plugins", "subclipse/eclipse/plugins"}
 HEADER = ("archive", "entry", "sha256", "source", "origin", "change", "terms", "evidence", "status")
 
 
@@ -143,7 +144,10 @@ def inventory(site, source, original, replacement):
             if name.suffix.lower() in {".jar", ".zip"}:
                 with ZipFile(BytesIO(jar.read(entry))) as inner:
                     bundle = None
-                    if (not location and entry.startswith("plugins/")
+                    # p2 sites and the official Dropins archive use different
+                    # roots. Do not attribute nested/third-party JARs to our source tree.
+                    if (not location and name.suffix.lower() == ".jar"
+                            and name.parent.as_posix() in PRODUCT_PLUGIN_DIRS
                             and "META-INF/MANIFEST.MF" in inner.namelist()):
                         bundle = modules.get(symbolic_name(inner.read("META-INF/MANIFEST.MF")))
                     yield from visit(inner, f"{location}!{entry}" if location else entry, bundle)

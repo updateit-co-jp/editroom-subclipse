@@ -1,6 +1,7 @@
 # 更新サイトに含まれる画像を照合する
 
 公開予定の **ZIP ごと** に、配布物の画像と[対応するソース](release-source.md)を突き合わせます。
+通常の p2 ZIP（plugins/）と、配布用 Dropins ZIP（subclipse/eclipse/plugins/）の直下にあるバンドルを照合します。
 同じ絵でもプラグインが違えば参照できる通知も異なるため、ハッシュでまとめず、収録先ごとに1行を出力します。
 これは [#7](https://github.com/updateit-co-jp/udi-subclipse/issues/7) の確認材料で、配布許諾の判定ではありません。
 
