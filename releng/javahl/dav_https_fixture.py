@@ -16,6 +16,19 @@ from urllib.parse import quote
 from urllib.request import HTTPSHandler, ProxyHandler, build_opener
 
 
+def macports_dav_module(prefix, contents):
+    """Subversion's libexecdir is not necessarily httpd's LIBEXECDIR."""
+    names = {"mod_dav_svn.so", "mod_dav_svn.dylib", "mod_dav_svn.bundle"}
+    matches = [Path(line.strip()) for line in contents.splitlines()
+               if Path(line.strip()).name in names]
+    if len(matches) != 1 or not matches[0].is_absolute():
+        raise RuntimeError(f"Expected one mod_dav_svn in the installed Subversion port: {matches}")
+    module = matches[0].resolve(strict=True)
+    if not module.is_file() or not module.is_relative_to(prefix.resolve(strict=True)):
+        raise RuntimeError(f"DAV module outside MacPorts prefix: {module}")
+    return module
+
+
 @contextmanager
 def server(prefix, root, *, macports=False):
     """Temporary server-side tools only. They are not passed to the Eclipse process."""
@@ -89,7 +102,15 @@ def server(prefix, root, *, macports=False):
                               "mod_mpm_event.c", "mod_mpm_worker.c"} else ["mpm_prefork"]
         modules = [*mpm, "unixd", "authn_core", "authn_file", "authz_core", "authz_user",
                    "auth_basic", "log_config", "ssl", "dav", "dav_svn"]
-        loader = "\n".join(f'LoadModule {name}_module "{posix((module_dir / ("mod_" + name + ".so")).resolve(strict=True))}"'
+        dav_module = macports_dav_module(prefix, run(tool("port"), "-q", "contents", "subversion"))
+        print("Registered server-side DAV module:", dav_module, flush=True)
+        run("/usr/bin/lipo", dav_module, "-verify_arch", os.uname().machine)
+
+        def module_path(name):
+            path = dav_module if name == "dav_svn" else module_dir / f"mod_{name}.so"
+            return posix(path.resolve(strict=True))
+
+        loader = "\n".join(f'LoadModule {name}_module "{module_path(name)}"'
                            for name in modules if "mod_" + name + ".c" not in static)
     else:
         modules = ("mpm_worker", "unixd", "authn_core", "authn_file", "authz_core", "authz_user",
