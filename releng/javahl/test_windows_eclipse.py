@@ -246,9 +246,9 @@ class Runner:
     def client_library(self, native):
         return native / CLIENT
 
-    def upgrade(self, candidate, fresh_version, jar, legacy_svnkit=None, *, legacy_site=None):
-        # Start from a different installation and workspace for each dev1 profile.
-        release = "dev2" if legacy_site is not None else "dev1"
+    def upgrade(self, candidate, fresh_version, jar, legacy_svnkit=None, *, legacy_site=None, release=None):
+        # Start from a different installation and workspace for each profile.
+        release = release or ("dev2" if legacy_site is not None else "dev1")
         variant = "-" + release
         suffix = variant + ("-with-svnkit" if legacy_svnkit else "")
         upgrade = self.unpack_sdk(self.root / ("upgrade" + suffix))
@@ -335,6 +335,17 @@ class Runner:
             self.fixture.mkdir()
             self.upgrade(candidate, fresh_version, jar, self.args.legacy_svnkit, legacy_site=legacy_dev2)
             print("PASS: upgrade from published dev2 with its independent SVNKit root", flush=True)
+
+        legacy_dev3 = getattr(self.args, "legacy_dev3", None)
+        if legacy_dev3 is not None:
+            # The standard dev3 site intentionally has no bundled Mac JavaHL.
+            # Seed a discarded working copy using a separate candidate process;
+            # dev3 does not need another native adapter just to preserve metadata.
+            self.fixture = self.root / "fixture-dev3-standard"
+            self.fixture.mkdir()
+            self.probe("fresh", fresh, jar, self.root / "fresh-dev3-seed-workspace")
+            self.upgrade(candidate, fresh_version, jar, legacy_site=legacy_dev3, release="dev3")
+            print("PASS: upgrade from published standard dev3", flush=True)
 
         # Use a second fresh process and profile. Deliberately remove only the fragment's
         # client DLL; keep a complete, valid native alternative on java.library.path.

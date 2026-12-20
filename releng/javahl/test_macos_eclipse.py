@@ -88,6 +88,7 @@ def main():
         p.add_argument("--" + key, type=Path, required=True)
     p.add_argument("--legacy-svnkit", type=Path)
     p.add_argument("--legacy-dev2", type=Path)
+    p.add_argument("--legacy-dev3", type=Path)
     p.add_argument("--arch", choices=("aarch64", "x86_64"), required=True)
     args = p.parse_args()
     machine = {"aarch64": "arm64", "x86_64": "x86_64"}[args.arch]

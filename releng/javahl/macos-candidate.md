@@ -65,6 +65,8 @@ Eclipse への導入後は、インストール詳細の「プラグイン」で
 
 ## 同梱ライブラリとHomebrew
 
+現行の固定ZIPは、Apple Silicon・Intelとも JNI の Mach-O が最低対応OSとして macOS 15 を宣言しています。macOS 14 以前での利用はこの候補の対象外です。
+
 Apple Silicon／Intelの固定したJavaHL 1.15.0には、JNI／libsvnに加えてAPR、APR-util、Serf、SQLite、TLS用ライブラリを含む各21本のdylibが入っています。この候補のSVN操作にHomebrewやMacPortsを別途導入する前提はありません。AppleのOS標準ライブラリ・フレームワークとEclipse／JDKは同梱しません。
 
-梱包前と生成p2の検査では、全dylibの依存先を、`@loader_path` で指す同梱先か明示したApple標準の許容先に限定します。別のランパスやHomebrew/MacPorts内へ向く参照は拒否します。実Eclipse CIでは外部ライブラリ検索用の環境変数を引き継がず、同じ JVM にロードされた全同梱dylibがp2から導入した場所にあることを照合します。旧dev1/dev2の独立したSVNKitからの更新も対象です。これはDeveloper ID署名・公証・配布許諾・実HTTPS認証を済ませたという意味ではありません。
+梱包前と生成p2の検査では、全dylibの依存先を、`@loader_path` で指す同梱先か明示したApple標準の許容先に限定します。別のランパスやHomebrew/MacPorts内へ向く参照は拒否します。実Eclipse CIでは外部ライブラリ検索用の環境変数を引き継がず、同じ JVM にロードされた全同梱dylibがp2から導入した場所にあることを照合します。旧dev1/dev2の独立したSVNKit環境と、公開済みdev3の標準p2からの更新も対象です。これはDeveloper ID署名・公証・配布許諾・実HTTPS認証を済ませたという意味ではありません。
