@@ -2845,7 +2845,7 @@ public class SVNHistoryPage extends HistoryPage
                     revisionStart,
                     revisionEnd,
                     stopOnCopy,
-                    limit + 1,
+                    HistoryFetchLimit.withLookahead(entriesToFetch),
                     tagManager,
                     includeMergedRevisions);
           } catch (TeamException e) {
@@ -2862,7 +2862,7 @@ public class SVNHistoryPage extends HistoryPage
                       revisionStart,
                       revisionEnd,
                       stopOnCopy,
-                      limit + 1,
+                      HistoryFetchLimit.withLookahead(entriesToFetch),
                       tagManager,
                       includeMergedRevisions);
             } else {
@@ -2943,7 +2943,7 @@ public class SVNHistoryPage extends HistoryPage
                   revisionStart,
                   revisionEnd,
                   stopOnCopy,
-                  limit + 1,
+                  HistoryFetchLimit.withLookahead(entriesToFetch),
                   tagManager,
                   includeMergedRevisions);
           long entriesLength = nextEntries.length;

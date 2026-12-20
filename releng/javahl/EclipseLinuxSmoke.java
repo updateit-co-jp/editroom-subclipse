@@ -18,6 +18,8 @@ import org.eclipse.swt.widgets.Composite;
 import org.eclipse.swt.widgets.Control;
 import org.eclipse.swt.widgets.Display;
 import org.eclipse.swt.widgets.Shell;
+import org.eclipse.swt.widgets.Label;
+import org.eclipse.swt.widgets.Text;
 import org.eclipse.ui.PlatformUI;
 import org.eclipse.ui.application.WorkbenchAdvisor;
 import org.osgi.framework.Bundle;
@@ -29,6 +31,7 @@ import org.tigris.subversion.subclipse.core.SVNProviderPlugin;
 import org.tigris.subversion.subclipse.ui.ISVNUIConstants;
 import org.tigris.subversion.subclipse.ui.Policy;
 import org.tigris.subversion.subclipse.ui.SVNUIPlugin;
+import org.tigris.subversion.subclipse.ui.history.HistoryFetchLimit;
 import org.tigris.subversion.subclipse.ui.preferences.SVNPreferencesPage;
 import org.tigris.subversion.svnclientadapter.ISVNClientAdapter;
 import org.tigris.subversion.svnclientadapter.SVNRevision;
@@ -207,6 +210,7 @@ public final class EclipseLinuxSmoke implements IApplication {
       require("svnkit".equals(preferences.get("pref_svninterface", "")), "legacy preference was changed");
       // The workbench may query availability while opening Team > SVN.
       // Saving a setting must not create a client on the preference thread.
+      checkHistoryLimit(page);
       require(getAdapterCalls == beforeCreation, "saving preferences attempted to create a JavaHL client");
       System.out.println("PASS Team > SVN saved and reopened preferences: " + mode);
     } finally {
@@ -244,15 +248,19 @@ public final class EclipseLinuxSmoke implements IApplication {
     ui.setValue(tags, !defaultTags);
     core.setValue(nested, !defaultNested);
     legacyUi.setValue(skipWarning, !defaultSkip);
-    ui.setValue(limit, 137);
+    // Older releases could persist a negative count. Recovery must not require
+    // overwriting that value when the user only previews defaults and cancels.
+    int invalidLegacy = -1;
+    ui.setValue(limit, invalidLegacy);
     ui.setValue(onError, otherError);
-    require(defaultLimit != 137, "test history limit equals default");
+    require(defaultLimit >= 0, "invalid default history limit");
     for (boolean save : new boolean[] {false, true}) {
       var page = new SVNPreferencesPage();
       try {
         page.init(PlatformUI.getWorkbench());
         page.createControl(shell);
         require(tagsCheckbox(page).getSelection() != defaultTags, "opening did not load saved settings");
+        require(!page.isValid(), "existing negative history limit was treated as valid");
         var controls = (Composite) page.getControl();
         Button defaults = findPushButton(controls, org.eclipse.jface.resource.JFaceResources.getString("defaults"));
         require(defaults != null && defaults.isEnabled(), "JFace Restore Defaults button unavailable");
@@ -264,7 +272,7 @@ public final class EclipseLinuxSmoke implements IApplication {
             "Restore Defaults inverted tag warning");
         require(page.isValid(), "defaults failed validation");
         require(ui.getBoolean(tags) != defaultTags && core.getBoolean(nested) != defaultNested
-            && legacyUi.getBoolean(skipWarning) != defaultSkip && ui.getInt(limit) == 137
+            && legacyUi.getBoolean(skipWarning) != defaultSkip && ui.getInt(limit) == invalidLegacy
             && otherError.equals(ui.getString(onError)), "Restore Defaults wrote preferences before OK");
         if (save) {
           require(page.performOk(), "could not save restored defaults");
@@ -302,6 +310,47 @@ public final class EclipseLinuxSmoke implements IApplication {
           "expected JavaHL diagnostic, got: " + message);
       System.out.println("Unavailable as expected: " + message);
     }
+  }
+
+  private static Text findHistoryLimit(Composite parent) {
+    Control[] children = parent.getChildren();
+    for (int i = 0; i < children.length; i++) {
+      if (children[i] instanceof Label label
+          && label.getText().equals(Policy.bind("SVNPreferencePage.logEntriesToFetch"))
+          && i + 1 < children.length && children[i + 1] instanceof Text limit) return limit;
+      if (children[i] instanceof Composite composite) {
+        Text match = findHistoryLimit(composite);
+        if (match != null) return match;
+      }
+    }
+    return null;
+  }
+
+  private static void checkHistoryLimit(SVNPreferencesPage page) {
+    var ui = SVNUIPlugin.getPlugin().getPreferenceStore();
+    String key = ISVNUIConstants.PREF_LOG_ENTRIES_TO_FETCH;
+    int saved = ui.getInt(key);
+    var limit = findHistoryLimit((Composite) page.getControl());
+    require(limit != null, "history limit field missing");
+    Button tags = tagsCheckbox(page);
+    boolean savedTags = ui.getBoolean(ISVNUIConstants.PREF_SHOW_TAGS_IN_REMOTE);
+    tags.setSelection(!savedTags);
+    for (String invalid : new String[] {"", "-1", "abc", "2147483648"}) {
+      limit.setText(invalid);
+      require(!page.isValid() && page.getErrorMessage() != null, "accepted invalid history limit: " + invalid);
+      require(!page.performOk(), "saved invalid history limit: " + invalid);
+      require(ui.getInt(key) == saved && ui.getBoolean(ISVNUIConstants.PREF_SHOW_TAGS_IN_REMOTE) == savedTags,
+          "invalid page partially changed saved settings");
+    }
+    for (String valid : new String[] {"0", " 25 ", "2147483647"}) {
+      limit.setText(valid);
+      require(page.isValid() && page.getErrorMessage() == null, "rejected valid history limit: " + valid);
+      require(page.performOk() && ui.getInt(key) == Integer.parseInt(valid.trim()), "did not save valid limit");
+    }
+    limit.setText(Integer.toString(saved));
+    tags.setSelection(savedTags);
+    require(page.performOk(), "could not restore original test settings");
+    System.out.println("PASS Team > SVN history input boundaries and atomic saving");
   }
 
   private static void testLocalRepository(String mode, Path root, String version, boolean migrateSvnKit) throws Exception {
@@ -364,6 +413,13 @@ public final class EclipseLinuxSmoke implements IApplication {
       System.out.println("Actual Subclipse client: " + impl);
       if (mode.equals("fresh")) {
         seed(client, root, "fresh repo");
+        require(HistoryFetchLimit.withLookahead(25) == 26, "lost ordinary history lookahead");
+        int maxLimit = HistoryFetchLimit.withLookahead(Integer.MAX_VALUE);
+        require(maxLimit == Integer.MAX_VALUE, "history lookahead overflowed");
+        require(client.getLogMessages(url(root.resolve("fresh repo")), SVNRevision.HEAD, SVNRevision.HEAD,
+            new SVNRevision.Number(0), false, false, maxLimit, false).length > 0,
+            "actual JavaHL failed to retrieve history at the largest accepted preference");
+        System.out.println("PASS JavaHL log with maximum history preference");
         if (!migrateSvnKit) {
           seed(client, root, "migration repo");
           Path existing = root.resolve("existing WC");

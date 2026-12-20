@@ -65,6 +65,7 @@ public class SVNPreferencesPage extends PreferencePage implements IWorkbenchPref
   private Button defaultConfigLocationRadio;
   private Button useDirectoryLocationRadio;
   private Text directoryLocationText;
+  private String configError;
   private Button browseConfigDirButton;
   private Button commitOnlyChangesetResources;
 
@@ -303,6 +304,7 @@ public class SVNPreferencesPage extends PreferencePage implements IWorkbenchPref
           }
         };
     logEntriesToFetchText.addFocusListener(focusListener);
+    logEntriesToFetchText.addModifyListener(event -> updateValidationMessage());
 
     PlatformUI.getWorkbench()
         .getHelpSystem()
@@ -372,6 +374,8 @@ public class SVNPreferencesPage extends PreferencePage implements IWorkbenchPref
    * @return whether it is okay to close the preference page
    */
   public boolean performOk() {
+    verifyValidation();
+    if (!isValid()) return false;
     final IPreferenceStore store = getPreferenceStore();
     // save show compare revision in dialog pref
     store.setValue(
@@ -465,13 +469,7 @@ public class SVNPreferencesPage extends PreferencePage implements IWorkbenchPref
           ISVNUIConstants.PREF_ALLOW_COMMIT_WITH_WARNINGS, MessageDialogWithToggle.PROMPT);
     }
 
-    int entriesToFetch = store.getInt(ISVNUIConstants.PREF_LOG_ENTRIES_TO_FETCH);
-    try {
-      entriesToFetch = Integer.parseInt(logEntriesToFetchText.getText().trim());
-    } catch (Exception e) {
-    }
-
-    store.setValue(ISVNUIConstants.PREF_LOG_ENTRIES_TO_FETCH, entriesToFetch);
+    store.setValue(ISVNUIConstants.PREF_LOG_ENTRIES_TO_FETCH, historyLimit());
 
     //		HistoryView historyView = HistoryView.getView();
     //		if (historyView != null) {
@@ -512,23 +510,41 @@ public class SVNPreferencesPage extends PreferencePage implements IWorkbenchPref
     return SVNUIPlugin.getPlugin().getPreferenceStore();
   }
 
-  /** Verify the selection of the interface method */
+  private int historyLimit() {
+    try {
+      return Integer.parseInt(logEntriesToFetchText.getText().trim());
+    } catch (NumberFormatException invalid) {
+      return -1;
+    }
+  }
+
+  /** Validate both the history limit and the optional SVN configuration directory. */
   private void verifyValidation() {
-    setErrorMessage(null);
+    configError = null;
 
     if (useDirectoryLocationRadio.getSelection()) {
       File configDir = new File(directoryLocationText.getText());
       if (!configDir.exists()) {
-        setErrorMessage(Policy.bind("SVNPreferencePage.svnConfigDirDoesNotExist")); // $NON-NLS-1$
+        configError = Policy.bind("SVNPreferencePage.svnConfigDirDoesNotExist"); // $NON-NLS-1$
       } else {
         File serversFile = new File(configDir, "servers"); // $NON-NLS-1$
         File configFile = new File(configDir, "config"); // $NON-NLS-1$
         if (!serversFile.exists() && !configFile.exists()) {
-          setErrorMessage(Policy.bind("SVNPreferencePage.isNotSvnConfigDir")); // $NON-NLS-1$
+          configError = Policy.bind("SVNPreferencePage.isNotSvnConfigDir"); // $NON-NLS-1$
         }
       }
     }
 
-    setValid(getErrorMessage() == null);
+    updateValidationMessage();
+  }
+
+  private void updateValidationMessage() {
+    // Do not stat a possibly remote configuration directory on every history-field keystroke.
+    String message = configError;
+    if (message == null && historyLimit() < 0) {
+      message = Policy.bind("SVNPreferencePage.invalidHistoryLimit"); // $NON-NLS-1$
+    }
+    setErrorMessage(message);
+    setValid(message == null);
   }
 }
