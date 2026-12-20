@@ -287,6 +287,24 @@ class Runner:
                  os.pathsep.join((str(classes), str(jna))),
                  "org.tigris.subversion.clientadapter.javahl.WindowsNativeLibrariesTest"])
 
+    def execute_runtime_diagnosis(self):
+        fresh = self.unpack_sdk(self.root / "fresh")
+        self.director("fresh-install", fresh, "-repository", p2_location(self.args.site),
+                      "-installIU", CORE_IU + "," + self.args.feature)
+        self.verify_windows_runtime_diagnosis(fresh)
+        jar = self.build_probe(fresh)
+        self.probe("fresh", fresh, jar, self.root / "fresh-workspace")
+        broken = self.copy_installed(fresh, self.root / "broken")
+        _, fragment = self.bundle(broken, self.fragment_name)
+        native = fragment / "native"
+        alternative = self.root / "available-alternative"
+        shutil.copytree(native, alternative)
+        # The VC++ runtime remains available on the runner. A missing sibling
+        # must still stop JavaHL rather than being treated as an alternative runtime.
+        self.client_library(native).unlink()
+        self.probe("broken", broken, jar, self.root / "broken-workspace", alternative)
+        print("PASS: real Eclipse Windows p2 install and missing-sibling no-fallback probe", flush=True)
+
     def execute(self):
         fresh = self.unpack_sdk(self.root / "fresh")
         candidate = p2_location(self.args.site)
@@ -338,10 +356,15 @@ def main():
     parser.add_argument("--https-tools", type=Path)
     parser.add_argument("--feature", required=True)
     parser.add_argument("--version", required=True)
+    parser.add_argument("--runtime-diagnosis-only", action="store_true")
     args = parser.parse_args()
     require(sys.platform == "win32" and os.environ.get("PROCESSOR_ARCHITECTURE") == "AMD64",
             "Windows x64 test runner required")
-    Runner(args).execute()
+    runner = Runner(args)
+    if args.runtime_diagnosis_only:
+        runner.execute_runtime_diagnosis()
+    else:
+        runner.execute()
 
 
 if __name__ == "__main__":
