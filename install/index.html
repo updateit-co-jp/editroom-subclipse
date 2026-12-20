@@ -33,7 +33,7 @@
     </section>
     <section class="wrap row" id="before">
       <div><p class="kicker">01 / 準備</p><h2>始める前に</h2></div>
-      <div><p><strong>Eclipse 4.36（2025-06）以降を Java 21 以上で起動</strong>してください。これは Eclipse 自体の要件です。開発中のプロジェクトの Java 設定を変更する必要はありません。</p>
+      <div><p><strong>Eclipse 4.36（2025-06）以降を Java 21 以上で起動</strong>してください。このフォークで必要なのは Eclipse の起動に使う Java です。ワークスペース内のプロジェクトの Java 設定は変更不要です。</p>
       <p class="fine">レビューでは本番とは別の Eclipse とワークスペースを推奨します。既存の作業コピーに未コミットの変更があれば、更新・移行の前にバックアップを取ってください。</p></div>
     </section>
     <section class="wrap section" id="sources">
@@ -45,11 +45,11 @@
           <p>Subclipse 本体と、Apache Subversion 1.15.0 の JavaHL アダプター・JNI・libsvn を組み合わせた配布です。APR、APR-util、Serf、OpenSSL、SQLite など、JNI が依存する共有ライブラリは OS 側に必要です。</p>
           <p class="url-label">Eclipse に貼り付ける更新サイト URL</p>
           <code class="repo-url" id="url-linux">https://updateit-co-jp.github.io/udi-subclipse/updates/v5.0.0-dev4/linux-x86_64/</code>
-          <p class="fine">本体と「udi-subclipse JavaHL (Linux x86_64)」を選びます。Graph・Mylyn も使う場合は、標準版の更新サイトから追加してください。</p>
+          <p class="fine">本体と「udi-subclipse JavaHL (Linux x86_64)」を選びます。他の JavaHL アダプターと重ねて入れないでください。Graph・Mylyn を使う場合は、標準版の更新サイトから追加できます。</p>
         </section>
         <section class="panel">
           <p class="small-label">対応する JavaHL を別途用意できる環境</p><h3>標準版</h3>
-          <p>Subclipse 本体と、任意の Graph・Mylyn 連携を配布します。<strong>JavaHL アダプターと OS・CPU に合うネイティブライブラリは含みません。</strong>プラグインをインストールしただけでは SVN 操作を開始できません。</p>
+          <p>Subclipse 本体と、任意の Graph・Mylyn 連携を配布します。<strong>JavaHL アダプターと OS・CPU に合うネイティブライブラリは含みません。</strong>別途、両方が同じ Eclipse から使える状態にしてください。<code>svn</code> コマンドが動くことだけでは確認できません。</p>
           <p class="url-label">Eclipse に貼り付ける更新サイト URL</p>
           <code class="repo-url" id="url-standard">https://updateit-co-jp.github.io/udi-subclipse/updates/v5.0.0-dev4/standard/</code>
           <p class="fine">Windows・macOS 用の JavaHL 同梱版は dev4 にはありません。外部 JavaHL を用意できない場合、この環境を dev4 に更新しないでください。</p>
@@ -76,7 +76,7 @@
       </dl>
       <p>ダウンロード後、ZIP の SHA-256 が一致することを確認します。標準版なら、Linux では同じディレクトリで次のコマンドを実行します。</p>
       <pre><code>sha256sum -c subclipse-v5.0.0-dev4.zip.sha256</code></pre>
-      <p>macOS では <code>shasum -a 256</code>、Windows PowerShell では <code>Get-FileHash -Algorithm SHA256</code> に ZIP 名を渡し、同梱ではなく別途入手した <code>.sha256</code> の値と照合できます。これは内容が一致するかの検査で、発行者の署名ではありません。</p>
+      <p>macOS では <code>shasum -a 256</code>、Windows PowerShell では <code>Get-FileHash -Algorithm SHA256</code> に ZIP 名を渡し、ダウンロードした <code>.sha256</code> の値と照合できます。これは内容が一致するかの検査で、発行者の署名ではありません。</p>
       <p class="release-note"><strong>標準版・Linux 同梱版：</strong> ZIP は展開せず、Eclipse の「新規ソフトウェアのインストール → 追加 → アーカイブ」（Archive…）で選択します。以降は<a href="#steps">更新サイトからの手順</a>の 3 から同じです。</p>
       <p class="fine"><strong>Dropins のみ：</strong> Eclipse を終了し、ZIP 内の <code>subclipse/</code> ディレクトリを Eclipse の <code>dropins/</code> 直下に展開します（<code>dropins/subclipse/eclipse/plugins/</code> という並び）。本体用で、Graph・Mylyn・JavaHL は付きません。p2 版と同じ Eclipse に重ねて入れないでください。</p></div>
     </section>
