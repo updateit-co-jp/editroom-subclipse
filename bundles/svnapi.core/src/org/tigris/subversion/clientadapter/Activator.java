@@ -9,6 +9,7 @@ import org.eclipse.core.runtime.IStatus;
 import org.eclipse.core.runtime.Platform;
 import org.eclipse.core.runtime.Plugin;
 import org.eclipse.core.runtime.Status;
+import org.osgi.framework.Bundle;
 import org.osgi.framework.BundleContext;
 import org.tigris.subversion.svnclientadapter.ISVNClientAdapter;
 
@@ -31,7 +32,7 @@ public class Activator extends Plugin {
   // cache of available wrappers
   private Map<String, ISVNClientWrapper> wrappers;
 
-  private ILoadErrorHandler[] loadErrorHandlers;
+  private volatile ILoadErrorHandler[] loadErrorHandlers;
 
   /** The constructor */
   public Activator() {}
@@ -121,9 +122,24 @@ public class Activator extends Plugin {
     }
   }
 
+  public void notifyMissingWindowsRuntime() {
+    // Avoid activating any UI extensions in a headless Eclipse application.
+    // The handler checks that the workbench is still running before showing anything.
+    Bundle workbench = Platform.getBundle("org.eclipse.ui.workbench");
+    if (workbench == null || workbench.getState() != Bundle.ACTIVE) return;
+    try {
+      for (ILoadErrorHandler handler : getLoadErrorHandlers()) {
+        handler.missingWindowsRuntime();
+      }
+    } catch (Exception e) {
+      getLog().log(new Status(IStatus.WARNING, PLUGIN_ID,
+          "Unable to notify the workbench about the Windows JavaHL runtime", e));
+    }
+  }
+
   private ILoadErrorHandler[] getLoadErrorHandlers() throws Exception {
     if (loadErrorHandlers == null) {
-      List handlerList = new ArrayList();
+      List<ILoadErrorHandler> handlerList = new ArrayList<>();
       IExtensionRegistry extensionRegistry = Platform.getExtensionRegistry();
       IConfigurationElement[] configurationElements =
           extensionRegistry.getConfigurationElementsFor(LOAD_ERROR_HANDLERS);
@@ -134,8 +150,7 @@ public class Activator extends Plugin {
                 configurationElement.createExecutableExtension("class"); // $NON-NLS-1$
         handlerList.add(handler);
       }
-      loadErrorHandlers = new ILoadErrorHandler[handlerList.size()];
-      handlerList.toArray(loadErrorHandlers);
+      loadErrorHandlers = handlerList.toArray(ILoadErrorHandler[]::new);
     }
     return loadErrorHandlers;
   }
