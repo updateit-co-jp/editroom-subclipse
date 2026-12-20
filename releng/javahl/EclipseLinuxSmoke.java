@@ -23,6 +23,7 @@ import org.eclipse.ui.application.WorkbenchAdvisor;
 import org.osgi.framework.Bundle;
 import org.tigris.subversion.clientadapter.Activator;
 import org.tigris.subversion.clientadapter.ISVNClientWrapper;
+import org.tigris.subversion.subclipse.core.ISVNCoreConstants;
 import org.tigris.subversion.subclipse.core.SVNException;
 import org.tigris.subversion.subclipse.core.SVNProviderPlugin;
 import org.tigris.subversion.subclipse.ui.ISVNUIConstants;
@@ -55,11 +56,12 @@ public final class EclipseLinuxSmoke implements IApplication {
     @Override public String getLoadErrors() { return "Test JavaHL unavailable"; }
     @Override public boolean isAvailable() {
       if (Thread.currentThread() == fixtureThread) availabilityCalls++;
-      return !wrapperCase.equals("preferences-unavailable");
+      // OSGi can query the fixture before IApplication.start has selected a test mode.
+      return wrapperCase != null && !wrapperCase.equals("preferences-unavailable");
     }
     @Override public ISVNClientAdapter getAdapter() {
       if (Thread.currentThread() == fixtureThread) getAdapterCalls++;
-      if (wrapperCase.equals("preferences-linkage")) throw new UnsatisfiedLinkError("Test-only JavaHL failure");
+      if ("preferences-linkage".equals(wrapperCase)) throw new UnsatisfiedLinkError("Test-only JavaHL failure");
       return null;
     }
   }
@@ -201,6 +203,7 @@ public final class EclipseLinuxSmoke implements IApplication {
       } finally {
         reopened.dispose();
       }
+      testRestoreDefaults(shell);
       require("svnkit".equals(preferences.get("pref_svninterface", "")), "legacy preference was changed");
       // The workbench may query availability while opening Team > SVN.
       // Saving a setting must not create a client on the preference thread.
@@ -210,6 +213,72 @@ public final class EclipseLinuxSmoke implements IApplication {
       page.dispose();
       shell.dispose();
     }
+  }
+
+  private static Button findPushButton(Composite parent, String label) {
+    for (Control child : parent.getChildren()) {
+      if (child instanceof Button b && (b.getStyle() & SWT.PUSH) != 0 && b.getText().equals(label)) return b;
+      if (child instanceof Composite nested) {
+        Button match = findPushButton(nested, label);
+        if (match != null) return match;
+      }
+    }
+    return null;
+  }
+
+  private static void testRestoreDefaults(Shell shell) {
+    var ui = SVNUIPlugin.getPlugin().getPreferenceStore();
+    var core = SVNProviderPlugin.getPlugin().getPluginPreferences();
+    var legacyUi = SVNUIPlugin.getPlugin().getPluginPreferences();
+    String tags = ISVNUIConstants.PREF_SHOW_TAGS_IN_REMOTE;
+    String nested = ISVNCoreConstants.PREF_SHARE_NESTED_PROJECTS;
+    String skipWarning = ISVNUIConstants.PREF_COMMIT_TO_TAGS_PATH_WITHOUT_WARNING;
+    String limit = ISVNUIConstants.PREF_LOG_ENTRIES_TO_FETCH;
+    String onError = ISVNUIConstants.PREF_ALLOW_COMMIT_WITH_ERRORS;
+    boolean defaultTags = ui.getDefaultBoolean(tags);
+    boolean defaultNested = core.getDefaultBoolean(nested);
+    boolean defaultSkip = legacyUi.getDefaultBoolean(skipWarning);
+    int defaultLimit = ui.getDefaultInt(limit);
+    String defaultError = ui.getDefaultString(onError);
+    String otherError = "always".equals(defaultError) ? "never" : "always";
+    ui.setValue(tags, !defaultTags);
+    core.setValue(nested, !defaultNested);
+    legacyUi.setValue(skipWarning, !defaultSkip);
+    ui.setValue(limit, 137);
+    ui.setValue(onError, otherError);
+    require(defaultLimit != 137, "test history limit equals default");
+    for (boolean save : new boolean[] {false, true}) {
+      var page = new SVNPreferencesPage();
+      try {
+        page.init(PlatformUI.getWorkbench());
+        page.createControl(shell);
+        require(tagsCheckbox(page).getSelection() != defaultTags, "opening did not load saved settings");
+        var controls = (Composite) page.getControl();
+        Button defaults = findPushButton(controls, org.eclipse.jface.resource.JFaceResources.getString("defaults"));
+        require(defaults != null && defaults.isEnabled(), "JFace Restore Defaults button unavailable");
+        defaults.notifyListeners(SWT.Selection, new org.eclipse.swt.widgets.Event());
+        require(tagsCheckbox(page).getSelection() == defaultTags, "Restore Defaults did not reset UI checkbox");
+        require(findCheck(controls, Policy.bind("SVNPreferencePage.shareNestedProjects")).getSelection() == defaultNested,
+            "Restore Defaults did not reset core checkbox");
+        require(findCheck(controls, Policy.bind("SVNPreferencePage.warnOnCommitToTagPath")).getSelection() != defaultSkip,
+            "Restore Defaults inverted tag warning");
+        require(page.isValid(), "defaults failed validation");
+        require(ui.getBoolean(tags) != defaultTags && core.getBoolean(nested) != defaultNested
+            && legacyUi.getBoolean(skipWarning) != defaultSkip && ui.getInt(limit) == 137
+            && otherError.equals(ui.getString(onError)), "Restore Defaults wrote preferences before OK");
+        if (save) {
+          require(page.performOk(), "could not save restored defaults");
+        } else {
+          require(page.performCancel(), "could not cancel restored defaults");
+        }
+      } finally {
+        page.dispose();
+      }
+    }
+    require(ui.getBoolean(tags) == defaultTags && core.getBoolean(nested) == defaultNested
+        && legacyUi.getBoolean(skipWarning) == defaultSkip && ui.getInt(limit) == defaultLimit
+        && defaultError.equals(ui.getString(onError)), "OK did not persist the restored settings");
+    System.out.println("PASS Team > SVN Restore Defaults, Cancel, reopen and OK");
   }
 
   private static void testMissingLibrary() throws Exception {
