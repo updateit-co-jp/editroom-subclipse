@@ -168,3 +168,36 @@ footer { border-bottom: 0; color: var(--muted); font-size: .875rem; padding-bloc
   .button { padding-inline: .85rem; }
   .links { display: grid; }
 }
+
+/* Fork comparison and install guide */
+.section { padding-block: clamp(2.4rem, 5vw, 4rem); border-bottom:1px solid var(--line); }
+.kicker, .small-label { font-weight:700; color:var(--link); }
+.kicker { font-size:.82rem; letter-spacing:.075em; margin-bottom:.4rem; }
+.small-label { font-size:.85rem; }
+.summary { margin-top:.75rem; max-width:52rem; }
+.comparison { display:grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap:1.25rem; margin:1.5rem 0 .75rem; }
+.panel { padding:clamp(1.15rem,2.4vw,1.75rem); border:1px solid var(--line); border-radius:.45rem; }
+.panel.primary { background:var(--wash); border-color:var(--link); }
+.panel h3 { margin:.25rem 0 .95rem; font-size:1.4rem; }
+.panel dt:not(:first-child) { margin-top:.75rem; }
+.panel > dl + a { display:inline-block; margin-top:.9rem; }
+.fine { color:var(--muted); font-size:.94rem; margin-top:1.15rem; }
+.row > div > p + p { margin-top:.85rem; }
+.guide-head { padding-block:clamp(2rem,5vw,3.5rem); }
+.crumb { margin-bottom:1.5rem; color:var(--muted); font-size:.9rem; }
+.contents { margin-top:1rem; justify-content:flex-start; }
+.contents a { text-decoration:underline; }
+.repo-url, pre { display:block; border:1px solid var(--line); background:var(--paper); border-radius:.3rem; padding:.7rem .85rem; margin:.3rem 0 .6rem; font-size:.91rem; line-height:1.5; }
+.repo-url { user-select:all; word-break:break-all; }
+.url-label { font-size:.94rem; font-weight:700; margin-top:1rem; }
+pre { overflow:auto; white-space:pre-wrap; }
+code { font-family:ui-monospace,monospace; }
+.steps { padding-left:1.5rem; }
+.steps li { padding:0 0 .85rem .2rem; }
+.steps li:last-child { padding-bottom:0; }
+.steps li::marker { font-weight:700; color:var(--link); }
+.downloads { margin:1rem 0; }
+.downloads > div { padding:.65rem 0; border-bottom:1px solid var(--line); }
+#development { display:block; }
+@media (max-width:48rem) { .comparison { grid-template-columns:1fr; } }
+@media (max-width:42rem) { .intro .graph { display:none; } .features br,.row h2 br { display:none; } }
