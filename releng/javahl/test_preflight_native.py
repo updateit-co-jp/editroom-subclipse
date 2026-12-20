@@ -122,6 +122,30 @@ class PreflightTest(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, jni):
                     verify(target, self.folder)
 
+    def test_mac_portable_dependency_closure(self):
+        jni = self.folder / "libsvnjavahl-1.dylib"
+        client = self.folder / "libsvn_client-1.0.dylib"
+        apr = self.folder / "libapr-1.0.dylib"
+        for target, cpu in (("macosx-x86_64", 0x01000007), ("macosx-aarch64", 0x0100000C)):
+            with self.subTest(target=target):
+                def make(path, *deps):
+                    path.write_bytes(dylib(cpu, [(0xD, "@loader_path/" + path.name), *deps]))
+                make(jni, (0xC, "@loader_path/" + client.name))
+                make(client, (0xC, "@loader_path/" + apr.name))
+                apr.unlink(missing_ok=True)
+                with self.assertRaisesRegex(ValueError, "missing sibling"):
+                    verify(target, self.folder, portable_macos=True)
+                make(apr, (0xC, "/usr/lib/libSystem.B.dylib"))
+                self.assertEqual(verify(target, self.folder, portable_macos=True), 3)
+                for external in ("/opt/homebrew/opt/apr/lib/libapr-1.0.dylib", "/usr/lib/libnot-reviewed.dylib"):
+                    make(apr, (0xC, external))
+                    with self.assertRaisesRegex(ValueError, "non-bundled macOS dependency"):
+                        verify(target, self.folder, portable_macos=True)
+                make(apr, (0xC, "/usr/lib/libSystem.B.dylib"))
+                make(client, (0x8000001C, "@loader_path"), (0xC, "@rpath/" + apr.name))
+                with self.assertRaisesRegex(ValueError, "must use @loader_path"):
+                    verify(target, self.folder, portable_macos=True)
+
     def test_mac_install_name_identifies_the_staged_library(self):
         for target, cpu in (("macosx-x86_64", 0x01000007), ("macosx-aarch64", 0x0100000C)):
             with self.subTest(target=target):
