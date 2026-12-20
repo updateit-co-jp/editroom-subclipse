@@ -207,8 +207,8 @@ public final class EclipseLinuxSmoke implements IApplication {
       require("svnkit".equals(preferences.get("pref_svninterface", "")), "legacy preference was changed");
       // The workbench may query availability while opening Team > SVN.
       // Saving a setting must not create a client on the preference thread.
-      require(getAdapterCalls == beforeCreation, "saving preferences attempted to create a JavaHL client");
       checkHistoryLimit(page);
+      require(getAdapterCalls == beforeCreation, "saving preferences attempted to create a JavaHL client");
       System.out.println("PASS Team > SVN saved and reopened preferences: " + mode);
     } finally {
       page.dispose();

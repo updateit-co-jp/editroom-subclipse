@@ -63,6 +63,7 @@ public class SVNPreferencesPage extends PreferencePage implements IWorkbenchPref
   private Button defaultConfigLocationRadio;
   private Button useDirectoryLocationRadio;
   private Text directoryLocationText;
+  private String configError;
   private Button browseConfigDirButton;
   private Button commitOnlyChangesetResources;
 
@@ -301,7 +302,7 @@ public class SVNPreferencesPage extends PreferencePage implements IWorkbenchPref
           }
         };
     logEntriesToFetchText.addFocusListener(focusListener);
-    logEntriesToFetchText.addModifyListener(event -> verifyValidation());
+    logEntriesToFetchText.addModifyListener(event -> updateValidationMessage());
 
     PlatformUI.getWorkbench()
         .getHelpSystem()
@@ -560,24 +561,31 @@ public class SVNPreferencesPage extends PreferencePage implements IWorkbenchPref
 
   /** Validate both the history limit and the optional SVN configuration directory. */
   private void verifyValidation() {
-    setErrorMessage(null);
+    configError = null;
 
     if (useDirectoryLocationRadio.getSelection()) {
       File configDir = new File(directoryLocationText.getText());
       if (!configDir.exists()) {
-        setErrorMessage(Policy.bind("SVNPreferencePage.svnConfigDirDoesNotExist")); // $NON-NLS-1$
+        configError = Policy.bind("SVNPreferencePage.svnConfigDirDoesNotExist"); // $NON-NLS-1$
       } else {
         File serversFile = new File(configDir, "servers"); // $NON-NLS-1$
         File configFile = new File(configDir, "config"); // $NON-NLS-1$
         if (!serversFile.exists() && !configFile.exists()) {
-          setErrorMessage(Policy.bind("SVNPreferencePage.isNotSvnConfigDir")); // $NON-NLS-1$
+          configError = Policy.bind("SVNPreferencePage.isNotSvnConfigDir"); // $NON-NLS-1$
         }
       }
     }
 
-    if (getErrorMessage() == null && historyLimit() < 0) {
-      setErrorMessage(Policy.bind("SVNPreferencePage.invalidHistoryLimit")); // $NON-NLS-1$
+    updateValidationMessage();
+  }
+
+  private void updateValidationMessage() {
+    // Do not stat a possibly remote configuration directory on every history-field keystroke.
+    String message = configError;
+    if (message == null && historyLimit() < 0) {
+      message = Policy.bind("SVNPreferencePage.invalidHistoryLimit"); // $NON-NLS-1$
     }
-    setValid(getErrorMessage() == null);
+    setErrorMessage(message);
+    setValid(message == null);
   }
 }
