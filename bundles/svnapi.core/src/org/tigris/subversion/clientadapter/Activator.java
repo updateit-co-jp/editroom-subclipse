@@ -9,6 +9,7 @@ import org.eclipse.core.runtime.IStatus;
 import org.eclipse.core.runtime.Platform;
 import org.eclipse.core.runtime.Plugin;
 import org.eclipse.core.runtime.Status;
+import org.osgi.framework.Bundle;
 import org.osgi.framework.BundleContext;
 import org.tigris.subversion.svnclientadapter.ISVNClientAdapter;
 
@@ -122,6 +123,10 @@ public class Activator extends Plugin {
   }
 
   public void notifyMissingWindowsRuntime() {
+    // Avoid activating any UI extensions in a headless Eclipse application.
+    // The handler checks that the workbench is still running before showing anything.
+    Bundle workbench = Platform.getBundle("org.eclipse.ui.workbench");
+    if (workbench == null || workbench.getState() != Bundle.ACTIVE) return;
     try {
       for (ILoadErrorHandler handler : getLoadErrorHandlers()) {
         handler.missingWindowsRuntime();
