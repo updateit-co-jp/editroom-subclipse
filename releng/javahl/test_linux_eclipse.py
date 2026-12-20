@@ -119,7 +119,8 @@ class Runner:
             "Bundle-RequiredExecutionEnvironment: JavaSE-21\n"
             "Require-Bundle: org.eclipse.core.runtime,org.eclipse.equinox.app,\n"
             " org.eclipse.equinox.preferences,org.tigris.subversion.clientadapter,\n"
-            " org.tigris.subversion.subclipse.core\n"
+            " org.tigris.subversion.subclipse.core,org.tigris.subversion.subclipse.ui,\n"
+            " org.eclipse.swt,org.eclipse.jface,org.eclipse.ui\n"
             "Import-Package: org.osgi.framework,org.osgi.service.prefs\n\n", encoding="ascii")
         plugin = output / "plugin.xml"
         plugin.write_text(
@@ -140,7 +141,19 @@ class Runner:
         jar = output / (PROBE + "_1.0.0.jar")
         self.run("probe-jar", [str(self.jdk_bin / "jar"), "cfm", str(jar), str(manifest),
                               "-C", str(output), plugin.name, "-C", str(classes), "."])
-        return jar
+        stub = output / "fixture" / jar.name
+        stub.parent.mkdir()
+        extension = (
+            '<extension point="org.tigris.subversion.clientadapter.wrapper">'
+            f'<svnclient class="{PROBE}.EclipseLinuxSmoke$FixtureJavaHL" '
+            'id="jp.updateit.subclipse.javahl.client" name="Test JavaHL"/>'
+            '</extension>'
+        )
+        plugin.write_text(plugin.read_text(encoding="utf-8").replace("</plugin>", extension + "</plugin>"),
+                          encoding="utf-8")
+        self.run("probe-jar-fixture", [str(self.jdk_bin / "jar"), "cfm", str(stub), str(manifest),
+                                      "-C", str(output), plugin.name, "-C", str(classes), "."])
+        return jar, stub
 
     fragment_name = "jp.updateit.subclipse.javahl.linux.x86_64"
     platform_label = "Linux x86_64"
@@ -191,7 +204,7 @@ class Runner:
             mode, str(self.fixture), self.args.version, core_version,
             str(installed_svnkit).lower(),
         ]
-        if mode == "legacy":
+        if mode == "legacy" or mode.startswith("preferences-"):
             raw = self.run(label, command, cwd=eclipse)
         else:
             # A fresh process is needed: native-loaded classes cache success or failure.
@@ -288,14 +301,28 @@ class Runner:
                     if error_log.is_file():
                         print(error_log.read_text(encoding="utf-8", errors="replace")[-5000:], flush=True)
 
+    def verify_preference_failures(self, fresh, jar, stub):
+        eclipse = self.copy_installed(fresh, self.root / "preferences-fixture")
+        # Only the isolated test copy loses the real JavaHL extension.
+        cfg = self.bundle_cfg(eclipse)
+        rows = cfg.read_text(encoding="utf-8").splitlines()
+        excluded = {"jp.updateit.subclipse.javahl", self.fragment_name}
+        require(excluded <= {row.split(",", 1)[0] for row in rows}, "missing test fixture inputs")
+        cfg.write_text("\n".join(row for row in rows if row.split(",", 1)[0] not in excluded) + "\n",
+                       encoding="utf-8")
+        self.probe("preferences-empty", eclipse, jar, self.root / "preferences-empty-workspace")
+        for mode in ("preferences-unavailable", "preferences-null", "preferences-linkage"):
+            self.probe(mode, eclipse, stub, self.root / (mode + "-workspace"))
+
     def execute(self):
         fresh = self.unpack_sdk(self.root / "fresh")
         candidate = p2_location(self.args.site)
         self.director("fresh-install", fresh, "-repository", candidate,
                       "-installIU", CORE_IU + "," + self.args.feature)
         fresh_version = self.installed_root("fresh-list", fresh, CORE_IU)
-        jar = self.build_probe(fresh)
+        jar, stub = self.build_probe(fresh)
         self.probe("fresh", fresh, jar, self.root / "fresh-workspace")
+        self.verify_preference_failures(fresh, jar, stub)
         self.upgrade(candidate, fresh_version, jar)
         if self.args.legacy_svnkit:
             # No fixture files (including the working copy) carry over from the JavaHL seed.

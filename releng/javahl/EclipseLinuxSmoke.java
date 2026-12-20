@@ -11,10 +11,21 @@ import org.eclipse.core.runtime.Platform;
 import org.eclipse.core.runtime.preferences.InstanceScope;
 import org.eclipse.equinox.app.IApplication;
 import org.eclipse.equinox.app.IApplicationContext;
+import org.eclipse.swt.SWT;
+import org.eclipse.swt.widgets.Button;
+import org.eclipse.swt.widgets.Composite;
+import org.eclipse.swt.widgets.Control;
+import org.eclipse.swt.widgets.Display;
+import org.eclipse.swt.widgets.Shell;
 import org.osgi.framework.Bundle;
 import org.tigris.subversion.clientadapter.Activator;
+import org.tigris.subversion.clientadapter.ISVNClientWrapper;
 import org.tigris.subversion.subclipse.core.SVNException;
 import org.tigris.subversion.subclipse.core.SVNProviderPlugin;
+import org.tigris.subversion.subclipse.ui.ISVNUIConstants;
+import org.tigris.subversion.subclipse.ui.Policy;
+import org.tigris.subversion.subclipse.ui.SVNUIPlugin;
+import org.tigris.subversion.subclipse.ui.preferences.SVNPreferencesPage;
 import org.tigris.subversion.svnclientadapter.ISVNClientAdapter;
 import org.tigris.subversion.svnclientadapter.SVNRevision;
 import org.tigris.subversion.svnclientadapter.SVNUrl;
@@ -26,6 +37,28 @@ public final class EclipseLinuxSmoke implements IApplication {
   private static final String ORIGINAL = "repository original\n";
   private static final String CHANGED = "this text came from the existing working copy\n";
   private static final String NATIVE = "jp.updateit.subclipse.javahl";
+  private static final String UI = "org.tigris.subversion.subclipse.ui";
+  private static String wrapperCase;
+  private static int availabilityCalls;
+  private static int getAdapterCalls;
+
+  /** Registered only in the isolated broken-provider fixture, never in a product bundle. */
+  public static final class FixtureJavaHL implements ISVNClientWrapper {
+    @Override public String getAdapterID() { return "javahl"; }
+    @Override public void setDisplayName(String name) {}
+    @Override public String getDisplayName() { return "Test JavaHL"; }
+    @Override public String getVersionString() { return ""; }
+    @Override public String getLoadErrors() { return "Test JavaHL unavailable"; }
+    @Override public boolean isAvailable() {
+      availabilityCalls++;
+      return !wrapperCase.equals("preferences-unavailable");
+    }
+    @Override public ISVNClientAdapter getAdapter() {
+      getAdapterCalls++;
+      if (wrapperCase.equals("preferences-linkage")) throw new UnsatisfiedLinkError("Test-only JavaHL failure");
+      return null;
+    }
+  }
 
   @Override
   public Object start(IApplicationContext context) throws Exception {
@@ -34,6 +67,7 @@ public final class EclipseLinuxSmoke implements IApplication {
     String mode = args[0];
     Path root = Path.of(args[1]).toRealPath();
     String version = args[2];
+    if (mode.startsWith("preferences-")) wrapperCase = mode;
     require(
         Platform.getBundle(SVNProviderPlugin.ID).getVersion().toString().equals(args[3]),
         "unexpected Subclipse core version");
@@ -46,11 +80,23 @@ public final class EclipseLinuxSmoke implements IApplication {
       startup.getClass().getMethod("earlyStartup").invoke(startup);
       // Regular core operations below will still initialize JavaHL and use the same owner.
     }
-    if (mode.equals("broken")) {
+    if (mode.startsWith("preferences-")) {
+      require(Platform.getBundle(NATIVE) == null, "isolated preference test includes the production JavaHL host");
+      testPreferenceSaving(mode);
+      expectNoClient();
+      int expected = mode.equals("preferences-null") || mode.equals("preferences-linkage") ? 1 : 0;
+      require(getAdapterCalls == expected, "unexpected creation attempts: " + getAdapterCalls);
+      require((availabilityCalls == 0) == mode.equals("preferences-empty"), "unexpected provider lookup");
+      require(Activator.getDefault().getClientAdapter("svnkit") == null, "unexpected fallback");
+      System.out.println("PASS SUBCLIPSE_ECLIPSE " + mode);
+      return EXIT_OK;
+    } else if (mode.equals("broken")) {
+      testPreferenceSaving(mode);
       testMissingLibrary();
     } else {
       require(mode.equals("fresh") || mode.equals("legacy") || mode.equals("upgrade"), "mode");
       testLocalRepository(mode, root, version, Boolean.parseBoolean(args[4]));
+      if (mode.equals("fresh")) testPreferenceSaving(mode);
     }
     // The runner records actual modules while this exact JVM is still alive.
     if (!mode.equals("legacy")) {
@@ -68,8 +114,74 @@ public final class EclipseLinuxSmoke implements IApplication {
   @Override
   public void stop() {}
 
+  private static Button findCheck(Composite parent, String label) {
+    for (Control child : parent.getChildren()) {
+      if (child instanceof Button button
+          && (button.getStyle() & SWT.CHECK) != 0
+          && button.getText().equals(label)) return button;
+      if (child instanceof Composite composite) {
+        Button match = findCheck(composite, label);
+        if (match != null) return match;
+      }
+    }
+    return null;
+  }
+
+  private static Button tagsCheckbox(SVNPreferencesPage page) {
+    Button control = findCheck((Composite) page.getControl(), Policy.bind("SVNPreferencePage.showTags"));
+    require(control != null, "show-tags setting is missing from Team > SVN");
+    return control;
+  }
+
+  private static void testPreferenceSaving(String mode) throws Exception {
+    var preferences = InstanceScope.INSTANCE.getNode(UI);
+    preferences.put("pref_svninterface", "svnkit");  // Existing setting from a dev1/dev2 profile.
+    preferences.flush();
+    Display current = Display.getCurrent();
+    Display display = current != null ? current : new Display();
+    Shell shell = new Shell(display);
+    try {
+      var page = new SVNPreferencesPage();
+      try {
+        page.createControl(shell);
+        Button tags = tagsCheckbox(page);
+        boolean expected = !tags.getSelection();
+        tags.setSelection(expected);
+        require(page.performOk(), "Team > SVN refused to save");
+        require(SVNUIPlugin.getPlugin().getPreferenceStore()
+            .getBoolean(ISVNUIConstants.PREF_SHOW_TAGS_IN_REMOTE) == expected, "preference was not stored");
+        require(preferences.getBoolean(ISVNUIConstants.PREF_SHOW_TAGS_IN_REMOTE, !expected) == expected,
+            "preference was not written to workspace scope");
+        var reopened = new SVNPreferencesPage();
+        try {
+          reopened.createControl(shell);
+          require(tagsCheckbox(reopened).getSelection() == expected, "reopened preference lost selected value");
+        } finally {
+          reopened.getControl().dispose();
+          reopened.dispose();
+        }
+        require("svnkit".equals(preferences.get("pref_svninterface", "")), "legacy preference was changed");
+        require(availabilityCalls == 0 && getAdapterCalls == 0, "saving preferences attempted to use JavaHL");
+        System.out.println("PASS Team > SVN saved and reopened preferences: " + mode);
+      } finally {
+        if (page.getControl() != null) page.getControl().dispose();
+        page.dispose();
+      }
+    } finally {
+      shell.dispose();
+      if (current == null) display.dispose();
+    }
+  }
+
   private static void testMissingLibrary() throws Exception {
     require(Platform.getBundle(NATIVE) != null, "JavaHL host omitted from missing native library test");
+    expectNoClient();
+    require(Activator.getDefault().getClientAdapter("svnkit") == null, "SVNKit fallback");
+    require(Activator.getDefault().getClientAdapter("commandline") == null, "command-line fallback");
+    require(Activator.getDefault().getClientAdapter("javahl") == null, "JavaHL fallback");
+  }
+
+  private static void expectNoClient() throws Exception {
     var manager = SVNProviderPlugin.getPlugin().getSVNClientManager();
     try {
       ISVNClientAdapter selected = manager.getSVNClient();
@@ -82,9 +194,6 @@ public final class EclipseLinuxSmoke implements IApplication {
           "expected JavaHL diagnostic, got: " + message);
       System.out.println("Unavailable as expected: " + message);
     }
-    require(Activator.getDefault().getClientAdapter("svnkit") == null, "SVNKit fallback");
-    require(Activator.getDefault().getClientAdapter("commandline") == null, "command-line fallback");
-    require(Activator.getDefault().getClientAdapter("javahl") == null, "JavaHL fallback");
   }
 
   private static void testLocalRepository(String mode, Path root, String version, boolean migrateSvnKit) throws Exception {
