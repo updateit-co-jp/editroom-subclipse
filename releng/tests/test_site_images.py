@@ -126,10 +126,39 @@ class ImageInventory(unittest.TestCase):
         self.save(prefix + "ATTRIBUTION.txt", origin.encode(), self.new)
         self.save(prefix + "LICENSE.lucide", b"ISC", self.new)
         self.save(prefix + "LICENSE.feather", b"MIT", self.new)
-        self.files["about.html"] = " ".join(self.files).encode()
-        self.assertEqual(self.rows()[-1][-1], "matched")
-        del self.files[prefix + "LICENSE.feather"]
-        self.assertEqual(self.rows()[-1][-1], "notice-gap")
+        names = ("ATTRIBUTION.txt", "LICENSE.lucide", "LICENSE.feather")
+        notice_files = {name: self.files[prefix + name] for name in names}
+        for folder in (prefix, "about_files/lucide/"):
+            with self.subTest(folder=folder):
+                self.files.update({folder + name: data for name, data in notice_files.items()})
+                links = [f'<a href="{folder}{name}">{name}</a>' for name in names]
+                self.files["about.html"] = "".join(links).encode()
+                self.assertEqual(self.rows()[-1][-1], "matched")
+                for i, name in enumerate(names):
+                    for fake in (folder + name, "<!--" + links[i] + "-->",
+                                 f'<a href="https://example.invalid/{folder}{name}">elsewhere</a>',
+                                 f'<span data-path="{folder}{name}">not a link</span>'):
+                        with self.subTest(name=name, fake=fake):
+                            self.files["about.html"] = "".join(links[:i] + [fake] + links[i+1:]).encode()
+                            self.assertEqual(self.rows()[-1][-1], "notice-gap")
+                self.files["about.html"] = "".join(links).encode()
+                del self.files[folder + "LICENSE.feather"]
+                self.assertEqual(self.rows()[-1][-1], "notice-gap")
+
+    def test_subversive_notice_must_be_linked_in_same_jar(self):
+        upstream = images.ROOT / "bundles/subclipse.ui"
+        entry = "icons/full/subversive/annotate.gif"
+        self.save(entry, (upstream / entry).read_bytes())
+        for name in images.SUBVERSIVE_NOTICES:
+            self.files[name] = (upstream / name).read_bytes()
+        table = "about_files/subversive/ATTRIBUTION.html"
+        link = f'<a href="{table}">Source and license</a>'
+        for about, expected in ((link, "matched"), (table, "notice-gap"),
+                                ("<!--" + link + "-->", "notice-gap"),
+                                (f'<a href="elsewhere">{table}</a>', "notice-gap")):
+            with self.subTest(about=about):
+                self.files["about.html"] = about.encode()
+                self.assertEqual(self.rows()[-1][-1], expected)
 
     def test_duplicate_entry_is_not_merged(self):
         site = BytesIO()

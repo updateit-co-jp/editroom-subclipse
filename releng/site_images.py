@@ -68,6 +68,13 @@ class Anchors(HTMLParser):
             self.hrefs.add(dict(attrs).get("href"))
 
 
+def notice_links(about):
+    anchors = Anchors()
+    anchors.feed(about.decode("utf-8", errors="replace"))
+    anchors.close()
+    return anchors.hrefs
+
+
 def classify(jar, path, data, source, original, replacement):
     name = PurePosixPath(path)
     about = jar.read("about.html") if "about.html" in jar.namelist() else b""
@@ -76,14 +83,17 @@ def classify(jar, path, data, source, original, replacement):
         origin = f"https://github.com/lucide-icons/lucide/blob/{LUCIDE}/icons/{name.stem}.svg"
         files = ["ATTRIBUTION.txt", "LICENSE.lucide", "LICENSE.feather"]
         folder = "about_files/lucide/"
-        if (folder + files[0]).encode() not in about:
-            folder = path.split("/", 2)[2].rsplit("/", 1)[0] + "/"
+        links = notice_links(about)
+        old_folder = path.split("/", 2)[2].rsplit("/", 1)[0] + "/"
+        # Older releases linked the notices in the icon directory itself.
+        if not any(folder + f in links for f in files) and any(old_folder + f in links for f in files):
+            folder = old_folder
         evidence = [folder + f for f in files]
         names = jar.namelist()
         status = "notice-gap"
         if not (source / svg).is_file() or blob((source / svg).read_bytes()) != replacement.get(svg):
             status = "source-gap"
-        elif all(f in names and f.encode() in about and
+        elif all(f in names and f in links and
                  blob(jar.read(f)) == replacement.get(str(name.parent / PurePosixPath(f).name))
                  for f in evidence) and origin.encode() in jar.read(evidence[0]):
             status = "matched"
@@ -98,18 +108,15 @@ def classify(jar, path, data, source, original, replacement):
                                            origin.encode(), name.name.encode()))
         evidence = "about.html"
         if path == "bundles/subclipse.graph/icons/chart_organisation.png":
-            anchors = Anchors()
-            anchors.feed(about.decode("utf-8", errors="replace"))
-            anchors.close()
             evidence += ";" + GRAPH_SILK_NOTICE
-            ok = (ok and GRAPH_SILK_NOTICE in anchors.hrefs
+            ok = (ok and GRAPH_SILK_NOTICE in notice_links(about)
                   and GRAPH_SILK_NOTICE in jar.namelist()
                   and sha256(jar.read(GRAPH_SILK_NOTICE)).hexdigest() == GRAPH_SILK_NOTICE_SHA256)
         return origin, "unchanged", "CC BY 2.5", evidence, "matched" if ok else "notice-gap"
 
     if name.parent.name == "subversive":
         table = "about_files/subversive/ATTRIBUTION.html"
-        ok = (table.encode() in about
+        ok = (table in notice_links(about)
               and all(f in jar.namelist() and sha256(jar.read(f)).hexdigest() == expected
                       for f, expected in SUBVERSIVE_NOTICES.items())
               and sha256(data).hexdigest().encode() in jar.read(table))
