@@ -32,6 +32,8 @@ python3 -B releng/javahl/verify_windows_site.py
 
 ## 起動時の確認と対象機での試験
 
+Windows で同梱版 JavaHL の読み込みが失敗し、実際に必要な VC++ DLL の不足を確認できた場合だけ、最初の失敗時に Eclipse の画面に一度案内します。案内から Microsoft の公式手順を開き、x64 版を手動で導入して Eclipse を再起動します。自動ダウンロード・インストールは行いません。別の DLL の破損・不足や不明な失敗は従来どおりエラー・ログを確認してください。
+
 Eclipse への導入後は、インストール詳細の「プラグイン」で
 `jp.updateit.subclipse.javahl.win32.x86_64` を選び、プラグイン情報から
 `LICENSE`、`NOTICE`、`PROVENANCE.md`、`SHA256SUMS` をオフラインで開けることも確認します。

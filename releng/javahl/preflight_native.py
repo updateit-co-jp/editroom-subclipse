@@ -60,6 +60,7 @@ def check_dll(data, names, *, reject_bundled_delay=False):
         raise ValueError("truncated PE data directories")
 
     # IMAGE_IMPORT_DESCRIPTOR and ImgDelayDescr (RVA-based PE32+).
+    eager = set()
     for index, stride, name_offset in ((1, 20, 12), (13, 32, 4)):
         if index >= directories:
             continue
@@ -78,6 +79,8 @@ def check_dll(data, names, *, reject_bundled_delay=False):
             if nul <= begin:
                 raise ValueError("missing or unterminated DLL name")
             name = data[begin:nul].decode("ascii").lower()
+            if index == 1:
+                eager.add(name)
             if not name.endswith(".dll") or any(c in name for c in "\\/:"):
                 raise ValueError(f"unexpected DLL import name: {name}")
             if reject_bundled_delay and index == 13 and name in names:
@@ -91,6 +94,7 @@ def check_dll(data, names, *, reject_bundled_delay=False):
                 raise ValueError(f"missing {kind}: {name}")
         else:
             raise ValueError("unterminated DLL import table")
+    return eager
 
 
 def check_dylib(data, target, names, *, portable_imports=None):

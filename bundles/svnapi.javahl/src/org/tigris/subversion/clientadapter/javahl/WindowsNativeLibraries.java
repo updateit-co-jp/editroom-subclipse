@@ -21,7 +21,58 @@ final class WindowsNativeLibraries {
   private static final int LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR = 0x100;
   private static final int LOAD_LIBRARY_SEARCH_SYSTEM32 = 0x800;
 
+  private static final int ERROR_FILE_NOT_FOUND = 2;
+  private static final int ERROR_MOD_NOT_FOUND = 126;
+  private static final int INVALID_FILE_ATTRIBUTES = -1;
+  // Direct, eager imports of the pinned JavaHL JNI DLL, checked when staging it.
+  private static final List<String> VC_RUNTIME =
+      List.of("msvcp140.dll", "vcruntime140.dll", "vcruntime140_1.dll");
+
   private WindowsNativeLibraries() {}
+
+  static final class ModuleLoadException extends IOException {
+    private static final long serialVersionUID = 1L;
+    final Path jni;
+    final int code;
+
+    ModuleLoadException(Path jni, int code) {
+      super("LoadLibraryEx failed (Windows error " + code + ").");
+      this.jni = jni;
+      this.code = code;
+    }
+  }
+
+  interface RuntimeProbe {
+    Path systemDirectory() throws IOException;
+    boolean alreadyLoaded(String name);
+    boolean fileNotFound(Path path);
+  }
+
+  static boolean needsRuntimeCheck(ModuleLoadException error) {
+    return error.code == ERROR_MOD_NOT_FOUND;
+  }
+
+  static List<String> missingRuntime(ModuleLoadException error) throws IOException {
+    return needsRuntimeCheck(error) ? missingRuntime(error, new Win32()) : List.of();
+  }
+
+  static List<String> missingRuntime(ModuleLoadException error, RuntimeProbe probe) throws IOException {
+    if (!needsRuntimeCheck(error)) return List.of();
+    Path system = probe.systemDirectory();
+    if (!system.isAbsolute() || !error.jni.isAbsolute()) return List.of();
+    var missing = new ArrayList<String>();
+    for (String name : VC_RUNTIME) {
+      // The JVM or another module may already provide this DLL (e.g. from the
+      // JDK). Probe only the exact paths allowed by LoadLibraryEx; access
+      // errors, bad images, missing transitive DLLs etc. are not absence.
+      if (!probe.alreadyLoaded(name) && probe.fileNotFound(system.resolve(name))
+          && probe.fileNotFound(error.jni.resolveSibling(name))
+          && !probe.alreadyLoaded(name)) {
+        missing.add(name);
+      }
+    }
+    return List.copyOf(missing);
+  }
 
   static void load(Path jni) throws IOException {
     load(jni, new Win32(), System::load);
@@ -75,16 +126,22 @@ final class WindowsNativeLibraries {
     int GetModuleFileNameW(Pointer module, char[] name, int size);
     Pointer LoadLibraryExW(WString path, Pointer file, int flags);
     boolean FreeLibrary(Pointer module);
+    int GetSystemDirectoryW(char[] directory, int size);
+    int GetFileAttributesW(WString path);
+    Pointer GetModuleHandleW(WString name);
   }
 
-  private static final class Win32 implements Access {
+  private static final class Win32 implements Access, RuntimeProbe {
     private final Kernel kernel = Native.load("kernel32", Kernel.class);
     private final Pointer self = kernel.GetCurrentProcess();
 
     @Override
     public Closeable retain(String path, int flags) throws IOException {
       Pointer library = kernel.LoadLibraryExW(new WString(path), null, flags);
-      if (library == null) throw error("LoadLibraryEx");
+      if (library == null) {
+        int code = Native.getLastError();
+        throw new ModuleLoadException(Path.of(path), code);
+      }
       return () -> {
         if (!kernel.FreeLibrary(library)) throw error("FreeLibrary");
       };
@@ -103,6 +160,26 @@ final class WindowsNativeLibraries {
     @Override
     public int name(Pointer module, char[] name) {
       return kernel.GetModuleFileNameW(module, name, name.length);
+    }
+
+    @Override
+    public Path systemDirectory() throws IOException {
+      char[] directory = new char[32768];
+      int length = kernel.GetSystemDirectoryW(directory, directory.length);
+      if (length <= 0 || length >= directory.length) throw error("GetSystemDirectory");
+      return Path.of(new String(directory, 0, length));
+    }
+
+    @Override
+    public boolean alreadyLoaded(String name) {
+      // Borrow only; do not change the module reference count.
+      return kernel.GetModuleHandleW(new WString(name)) != null;
+    }
+
+    @Override
+    public boolean fileNotFound(Path path) {
+      return kernel.GetFileAttributesW(new WString(path.toString())) == INVALID_FILE_ATTRIBUTES
+          && Native.getLastError() == ERROR_FILE_NOT_FOUND;
     }
 
     private IOException error(String operation) {

@@ -9,7 +9,9 @@ import java.io.Closeable;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 /** Exercise the Java logic only. Never load a candidate Windows DLL. */
 public final class WindowsNativeLibrariesTest {
@@ -59,6 +61,58 @@ public final class WindowsNativeLibrariesTest {
     } catch (IOException expected) {
       // An incomplete list cannot establish where JavaHL is running.
     }
+  }
+
+  static class RuntimeStub implements WindowsNativeLibraries.RuntimeProbe {
+    static final Path SYSTEM = Path.of("trusted system directory").toAbsolutePath();
+    final Set<Path> absent = new HashSet<>();
+    final Set<String> loaded = new HashSet<>();
+    int probes;
+
+    @Override
+    public Path systemDirectory() {
+      probes++;
+      return SYSTEM;
+    }
+
+    @Override
+    public boolean alreadyLoaded(String name) {
+      return loaded.contains(name);
+    }
+
+    @Override
+    public boolean fileNotFound(Path path) {
+      return absent.contains(path);
+    }
+  }
+
+  private static void verifyRuntimeCheck() throws Exception {
+    var probe = new RuntimeStub();
+    var status126 = new WindowsNativeLibraries.ModuleLoadException(DLL, 126);
+    String runtime = "msvcp140.dll";
+    Path systemFile = RuntimeStub.SYSTEM.resolve(runtime);
+    Path sibling = DLL.resolveSibling(runtime);
+
+    // Error 126 alone is not evidence: an unrelated module may be missing.
+    require(WindowsNativeLibraries.missingRuntime(status126, probe).isEmpty());
+    probe.absent.add(sibling);
+    // A System32 DLL exists, or its status is otherwise inconclusive.
+    require(WindowsNativeLibraries.missingRuntime(status126, probe).isEmpty());
+    probe.absent.add(systemFile);
+    require(WindowsNativeLibraries.missingRuntime(status126, probe).equals(List.of(runtime)));
+    probe.loaded.add(runtime); // An already-loaded copy (e.g. the JDK's) may satisfy the import.
+    require(WindowsNativeLibraries.missingRuntime(status126, probe).isEmpty());
+    probe.loaded.clear();
+    probe.absent.remove(sibling);
+    require(WindowsNativeLibraries.missingRuntime(status126, probe).isEmpty()); // local DLL exists
+    probe.absent.add(sibling);
+    int previous = probe.probes;
+    for (int error : new int[] {5, 127, 193}) {
+      require(WindowsNativeLibraries.missingRuntime(
+          new WindowsNativeLibraries.ModuleLoadException(DLL, error), probe).isEmpty());
+    }
+    require(probe.probes == previous); // Access denied, missing symbol, wrong architecture.
+    System.out.println("PASS Windows VC++ runtime diagnosis (absent, found, loaded and other errors)");
   }
 
   public static void main(String[] args) throws Exception {
@@ -113,6 +167,7 @@ public final class WindowsNativeLibrariesTest {
     } catch (IOException expected) {
       require(stub.events.isEmpty());
     }
+    verifyRuntimeCheck();
     System.out.println("PASS Windows JavaHL loader, reference lifetime and inventory (stub)");
   }
 }
