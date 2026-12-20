@@ -56,8 +56,7 @@ public final class EclipseLinuxSmoke implements IApplication {
     @Override public String getLoadErrors() { return "Test JavaHL unavailable"; }
     @Override public boolean isAvailable() {
       if (Thread.currentThread() == fixtureThread) availabilityCalls++;
-      // Loading the test PreferencePage subclass can activate the UI bundle before
-      // IApplication.start initializes this fixture. Do not advertise a client then.
+      // OSGi can query the fixture before IApplication.start has selected a test mode.
       return wrapperCase != null && !wrapperCase.equals("preferences-unavailable");
     }
     @Override public ISVNClientAdapter getAdapter() {
@@ -216,9 +215,15 @@ public final class EclipseLinuxSmoke implements IApplication {
     }
   }
 
-  /** Exercise the same protected callback as the JFace Restore Defaults button. */
-  private static final class TestPreferencePage extends SVNPreferencesPage {
-    void restoreDefaults() { performDefaults(); }
+  private static Button findPushButton(Composite parent, String label) {
+    for (Control child : parent.getChildren()) {
+      if (child instanceof Button b && (b.getStyle() & SWT.PUSH) != 0 && b.getText().equals(label)) return b;
+      if (child instanceof Composite nested) {
+        Button match = findPushButton(nested, label);
+        if (match != null) return match;
+      }
+    }
+    return null;
   }
 
   private static void testRestoreDefaults(Shell shell) {
@@ -243,13 +248,15 @@ public final class EclipseLinuxSmoke implements IApplication {
     ui.setValue(onError, otherError);
     require(defaultLimit != 137, "test history limit equals default");
     for (boolean save : new boolean[] {false, true}) {
-      var page = new TestPreferencePage();
+      var page = new SVNPreferencesPage();
       try {
         page.init(PlatformUI.getWorkbench());
         page.createControl(shell);
         require(tagsCheckbox(page).getSelection() != defaultTags, "opening did not load saved settings");
-        page.restoreDefaults();
         var controls = (Composite) page.getControl();
+        Button defaults = findPushButton(controls, org.eclipse.jface.resource.JFaceResources.getString("defaults"));
+        require(defaults != null && defaults.isEnabled(), "JFace Restore Defaults button unavailable");
+        defaults.notifyListeners(SWT.Selection, new org.eclipse.swt.widgets.Event());
         require(tagsCheckbox(page).getSelection() == defaultTags, "Restore Defaults did not reset UI checkbox");
         require(findCheck(controls, Policy.bind("SVNPreferencePage.shareNestedProjects")).getSelection() == defaultNested,
             "Restore Defaults did not reset core checkbox");
