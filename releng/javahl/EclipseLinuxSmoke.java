@@ -56,11 +56,13 @@ public final class EclipseLinuxSmoke implements IApplication {
     @Override public String getLoadErrors() { return "Test JavaHL unavailable"; }
     @Override public boolean isAvailable() {
       if (Thread.currentThread() == fixtureThread) availabilityCalls++;
-      return !wrapperCase.equals("preferences-unavailable");
+      // Loading the test PreferencePage subclass can activate the UI bundle before
+      // IApplication.start initializes this fixture. Do not advertise a client then.
+      return wrapperCase != null && !wrapperCase.equals("preferences-unavailable");
     }
     @Override public ISVNClientAdapter getAdapter() {
       if (Thread.currentThread() == fixtureThread) getAdapterCalls++;
-      if (wrapperCase.equals("preferences-linkage")) throw new UnsatisfiedLinkError("Test-only JavaHL failure");
+      if ("preferences-linkage".equals(wrapperCase)) throw new UnsatisfiedLinkError("Test-only JavaHL failure");
       return null;
     }
   }
