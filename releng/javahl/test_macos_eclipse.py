@@ -50,24 +50,36 @@ class CocoaRunner(Runner):
                                 env=self.env, text=True, capture_output=True, check=True, timeout=15)
         rows = result.stdout.splitlines()
         require("Dynamic libraries:" in rows, "missing VM.dynlibs inventory")
-        names = []
+        expected = {p.name for p in native.glob("*.dylib")}
+        require(expected, "no dylibs found in the p2 fragment")
+        mapped = set()
+        forbidden = ("/opt/homebrew/", "/opt/local/", "/usr/local/Cellar/",
+                     "/usr/local/opt/", "/usr/local/lib/")
         for line in rows[rows.index("Dynamic libraries:") + 1:]:
             if not line.strip():
                 continue
             _, sep, value = line.partition("\t")
             require(sep and value.strip() and "\t" not in value, "unrecognized VM.dynlibs record")
             path = Path(value.strip())
-            if (path.name.startswith(("libsvn", "liblibsvnjavahl", "svnjavahl")) and
-                    path.suffix in (".dylib", ".jnilib")):
+            require(not str(path).startswith(forbidden), f"Homebrew/MacPorts runtime loaded: {path}")
+            # SWT can load Apple SQLite separately from the JavaHL copy. Its path
+            # is in the dyld shared cache and may not exist as a standalone file.
+            # It never satisfies the requirement to map the fragment's own SQLite.
+            if path == Path("/usr/lib/libsqlite3.dylib"):
+                print("Mapped Apple shared-cache SQLite (not a JavaHL dependency)", flush=True)
+                continue
+            is_svn = path.name.startswith(("libsvn", "liblibsvnjavahl", "svnjavahl"))
+            if path.name in expected or (is_svn and path.suffix in (".dylib", ".jnilib")):
                 path = path.resolve(strict=True)
-                require(path.parent == native, f"external JavaHL/libsvn: {path}")
-                names.append(path.name)
+                require(path.parent == native, f"external JavaHL dependency: {path}")
+                mapped.add(path.name)
                 print(f"Mapped {path}", flush=True)
         if mode == "broken":
-            require(not names, f"unexpected fallback after missing client: {names}")
+            require(not mapped, f"unexpected fallback after missing client: {mapped}")
         else:
-            require("libsvnjavahl-1.dylib" in names and self.client_library(native).name in names,
-                    f"JNI/libsvn_client not both mapped from p2 fragment: {names}")
+            require(expected == mapped, f"missing dylibs from p2 fragment: {sorted(expected - mapped)}")
+            print(f"PASS: all {len(mapped)} bundled dylibs loaded from p2; no Homebrew/MacPorts runtime",
+                  flush=True)
 
 
 def main():
@@ -75,6 +87,8 @@ def main():
     for key in ("site", "work", "legacy", "eclipse"):
         p.add_argument("--" + key, type=Path, required=True)
     p.add_argument("--legacy-svnkit", type=Path)
+    p.add_argument("--legacy-dev2", type=Path)
+    p.add_argument("--legacy-dev3", type=Path)
     p.add_argument("--arch", choices=("aarch64", "x86_64"), required=True)
     args = p.parse_args()
     machine = {"aarch64": "arm64", "x86_64": "x86_64"}[args.arch]

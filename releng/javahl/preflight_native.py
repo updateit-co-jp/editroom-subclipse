@@ -17,6 +17,21 @@ WINDOWS_SYSTEM = {
 WINDOWS_REDISTRIBUTABLE = {"msvcp140.dll", "vcruntime140.dll", "vcruntime140_1.dll"}
 
 
+# System-provided Mach-O imports declared by the pinned 1.15.0 payloads. Apple
+# may supply these via the dyld cache; do not require separate files on disk.
+APPLE_SHARED_RUNTIME = {
+    "/System/Library/Frameworks/CoreFoundation.framework/Versions/A/CoreFoundation",
+    "/System/Library/Frameworks/CoreServices.framework/Versions/A/CoreServices",
+    "/System/Library/Frameworks/Security.framework/Versions/A/Security",
+    "/usr/lib/libSystem.B.dylib",
+    "/usr/lib/libc++.1.dylib",
+    "/usr/lib/libexpat.1.dylib",
+    "/usr/lib/libiconv.2.dylib",
+    "/usr/lib/libsasl2.2.dylib",
+    "/usr/lib/libz.1.dylib",
+}
+
+
 def check_dll(data, names, *, reject_bundled_delay=False):
     # PE signature, COFF machine & DLL flag and PE32+ optional header.
     offset, = struct.unpack_from("<I", data, 0x3C)
@@ -82,7 +97,7 @@ def check_dll(data, names, *, reject_bundled_delay=False):
     return eager
 
 
-def check_dylib(data, target, names):
+def check_dylib(data, target, names, *, portable_imports=None):
     # One CPU per fragment. Walk only the Mach-O load commands, not strings
     # embedded in debug info. Darwin's LC_REQ_DYLD is a flag, not a command.
     magic, cpu, _, kind, count, size = struct.unpack_from("<6I", data)
@@ -108,6 +123,14 @@ def check_dylib(data, target, names):
             if not name or not nul:
                 raise ValueError("invalid Mach-O path")
             path = name.decode("utf-8")
+            if portable_imports is not None and cmd != 0xD:
+                # A candidate must not borrow an executable or global rpath.
+                if cmd == 0x1C or path.startswith("@rpath/"):
+                    raise ValueError(f"portable macOS candidate must use @loader_path, not {path}")
+                if not path.startswith("@loader_path/") and path not in APPLE_SHARED_RUNTIME:
+                    raise ValueError(f"unexpected non-bundled macOS dependency: {path}")
+                if path.startswith("@loader_path/"):
+                    portable_imports.add(path.removeprefix("@loader_path/"))
             if cmd == 0xD:
                 if install_name is not None:
                     raise ValueError("duplicate LC_ID_DYLIB")
@@ -135,11 +158,12 @@ def check_dylib(data, target, names):
     return install_name.split("/", 1)[1]
 
 
-def verify(target, directory, *, reject_bundled_delay=False):
+def verify(target, directory, *, reject_bundled_delay=False, portable_macos=False):
     paths = sorted(p for p in directory.iterdir()
                    if p.suffix.lower() in (".dll", ".dylib", ".jnilib", ".so"))
     names = {p.name for p in paths}
     win_names = {name.lower() for name in names} if target == WINDOWS else set()
+    graph = {}
     for path in paths:
         try:
             if path.is_symlink() or not path.is_file():
@@ -148,7 +172,10 @@ def verify(target, directory, *, reject_bundled_delay=False):
                 check_dll(path.read_bytes(), win_names, reject_bundled_delay=reject_bundled_delay)
             elif target in MAC_CPU and path.suffix in (".dylib", ".jnilib"):
                 data = path.read_bytes()
-                identity = check_dylib(data, target, names)
+                references = set() if portable_macos else None
+                identity = check_dylib(data, target, names, portable_imports=references)
+                if portable_macos:
+                    graph[path.name] = references
                 if identity != path.name:
                     # Allow a versioned file and its unversioned regular-file alias,
                     # but not a distinct library accidentally given the same identity.
@@ -171,6 +198,20 @@ def verify(target, directory, *, reject_bundled_delay=False):
             raise ValueError("missing JavaHL JNI library")
         if not any(n.startswith("libsvn_client-1.") and n.endswith(".dylib") for n in names):
             raise ValueError("missing libsvn_client dylib")
+        if portable_macos:
+            # The expected payload is one closed graph beginning at the actual JNI.
+            pending = ["libsvnjavahl-1.dylib"]
+            if pending[0] not in graph:
+                raise ValueError("missing portable macOS JavaHL JNI entry point")
+            reachable = set()
+            while pending:
+                library = pending.pop()
+                if library not in reachable:
+                    reachable.add(library)
+                    pending.extend(graph[library] - reachable)
+            if len(reachable) != len(graph):
+                raise ValueError("unused native libraries in portable macOS candidate: "
+                                 + ", ".join(sorted(set(graph) - reachable)))
     return len(paths)
 
 

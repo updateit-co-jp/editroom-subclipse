@@ -11,7 +11,7 @@ JNI = "libsvnjavahl-1.dylib"
 
 def check(arch, native):
     from preflight_native import verify
-    verify(f"macosx-{arch}", native)
+    verify(f"macosx-{arch}", native, portable_macos=True)
 
 
 def stage(root, api, arm, intel):
