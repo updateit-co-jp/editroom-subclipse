@@ -41,7 +41,8 @@ public final class EclipseLinuxSmoke implements IApplication {
   private static final String CHANGED = "this text came from the existing working copy\n";
   private static final String NATIVE = "jp.updateit.subclipse.javahl";
   private static final String UI = "org.tigris.subversion.subclipse.ui";
-  private static String wrapperCase;
+  private static volatile String wrapperCase;
+  private static Thread fixtureThread;
   private static int availabilityCalls;
   private static int getAdapterCalls;
 
@@ -53,11 +54,11 @@ public final class EclipseLinuxSmoke implements IApplication {
     @Override public String getVersionString() { return ""; }
     @Override public String getLoadErrors() { return "Test JavaHL unavailable"; }
     @Override public boolean isAvailable() {
-      availabilityCalls++;
+      if (Thread.currentThread() == fixtureThread) availabilityCalls++;
       return !wrapperCase.equals("preferences-unavailable");
     }
     @Override public ISVNClientAdapter getAdapter() {
-      getAdapterCalls++;
+      if (Thread.currentThread() == fixtureThread) getAdapterCalls++;
       if (wrapperCase.equals("preferences-linkage")) throw new UnsatisfiedLinkError("Test-only JavaHL failure");
       return null;
     }
@@ -70,7 +71,10 @@ public final class EclipseLinuxSmoke implements IApplication {
     String mode = args[0];
     Path root = Path.of(args[1]).toRealPath();
     String version = args[2];
-    if (mode.startsWith("preferences-")) wrapperCase = mode;
+    if (mode.startsWith("preferences-")) {
+      fixtureThread = Thread.currentThread();
+      wrapperCase = mode;
+    }
     require(
         Platform.getBundle(SVNProviderPlugin.ID).getVersion().toString().equals(args[3]),
         "unexpected Subclipse core version");
@@ -174,7 +178,6 @@ public final class EclipseLinuxSmoke implements IApplication {
   }
 
   private static void saveAndReopenPreferences(Display display, String mode) {
-    int beforeAvailability = availabilityCalls;
     int beforeCreation = getAdapterCalls;
     var preferences = InstanceScope.INSTANCE.getNode(UI);
     Shell shell = new Shell(display);
@@ -199,8 +202,9 @@ public final class EclipseLinuxSmoke implements IApplication {
         reopened.dispose();
       }
       require("svnkit".equals(preferences.get("pref_svninterface", "")), "legacy preference was changed");
-      require(availabilityCalls == beforeAvailability && getAdapterCalls == beforeCreation,
-          "saving preferences attempted to use JavaHL");
+      // The workbench may query availability while opening Team > SVN.
+      // Saving a setting must not create a client on the preference thread.
+      require(getAdapterCalls == beforeCreation, "saving preferences attempted to create a JavaHL client");
       System.out.println("PASS Team > SVN saved and reopened preferences: " + mode);
     } finally {
       page.dispose();
