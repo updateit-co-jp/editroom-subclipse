@@ -253,6 +253,41 @@ class Runner:
                     f"p2 did not preserve the independent {release} SVNKit root")
         self.probe("upgrade", upgrade, jar, workspace, installed_svnkit=bool(legacy_svnkit), variant=variant)
 
+    def verify_startup_diagnostic(self, eclipse, missing_library):
+        workspace = self.root / "dependency-workbench"
+        error_log = workspace / ".metadata" / ".log"
+        command = self.java_args(eclipse) + [
+            "-clean", "-data", str(workspace), "-application", "org.eclipse.ui.ide.workbench",
+        ]
+        evidence = "Install the runtime package that provides this library"
+        output = self.logs / "dependency-workbench.log"
+        with output.open("wb") as out:
+            with subprocess.Popen(command, cwd=eclipse, env=self.env, stdout=out,
+                                  stderr=subprocess.STDOUT) as child:
+                try:
+                    until = time.monotonic() + 90
+                    while child.poll() is None and time.monotonic() < until:
+                        if error_log.is_file():
+                            log = error_log.read_text(encoding="utf-8", errors="replace")
+                            if all(marker in log for marker in (missing_library, evidence,
+                                                               "LinuxJavaHLStartup.earlyStartup")):
+                                print("PASS: actual Eclipse startup reported the missing Linux JNI dependency",
+                                      flush=True)
+                                return
+                        time.sleep(0.2)
+                    raise RuntimeError("Workbench did not report the expected startup dependency error")
+                finally:
+                    if child.poll() is None:
+                        child.terminate()
+                        try:
+                            child.wait(timeout=15)
+                        except subprocess.TimeoutExpired:
+                            child.kill()
+                            child.wait()
+                    print(output.read_text(encoding="utf-8", errors="replace")[-5000:], flush=True)
+                    if error_log.is_file():
+                        print(error_log.read_text(encoding="utf-8", errors="replace")[-5000:], flush=True)
+
     def execute(self):
         fresh = self.unpack_sdk(self.root / "fresh")
         candidate = p2_location(self.args.site)
@@ -285,6 +320,19 @@ class Runner:
         shutil.copytree(native, alternative)
         self.client_library(native).unlink()
         self.probe("broken", broken, jar, self.root / "broken-workspace", alternative)
+        # Make the real Linux dynamic loader report a missing dependency without
+        # changing system packages. These changes apply only to an isolated copy.
+        missing = "libudi_test_missing_apr.so.0"
+        dependency = self.copy_installed(fresh, self.root / "missing-dependency")
+        _, fragment = self.bundle(dependency, self.fragment_name)
+        jni = fragment / "native" / "libsvnjavahl-1.so"
+        self.run("make-missing-dependency",
+                 ["patchelf", "--replace-needed", "libapr-1.so.0", missing, str(jni)])
+        self.verify_startup_diagnostic(dependency, missing)
+        self.fixture = self.root / "fixture-missing-dependency"
+        self.fixture.mkdir()
+        self.probe("broken", dependency, jar, self.root / "missing-dependency-workspace", alternative,
+                   variant="-missing-dependency")
         print(f"PASS: {self.platform_label} Eclipse p2 install, dev1 replacement, JavaHL operations and no fallback")
 
 

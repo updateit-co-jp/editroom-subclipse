@@ -8,4 +8,7 @@
             name="JavaHL (udi-subclipse)">
       </svnclient>
    </extension>
+   <extension id="linuxJavaHLStartup" point="org.eclipse.ui.startup">
+      <startup class="org.tigris.subversion.clientadapter.javahl.LinuxJavaHLStartup"/>
+   </extension>
 </plugin>
