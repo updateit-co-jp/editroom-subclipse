@@ -5,7 +5,7 @@ Eclipse 用の Subversion チームプロバイダーです。[Subclipse](https:
 ## 開発方針
 
 - **上流とは独立して開発します。** GitHub 上の「N commits ahead of subclipse/subclipse:master」や Contribute ボタンは、フォーク関係が登録されているために表示されるものです。上流へ Pull Request を送ることは想定していません。
-- **SVN クライアントは JavaHL を直接使う方針です。** SVNKit への依存は段階的に取り除きます。
+- **SVN クライアントは JavaHL のみです。** v5.0.0-dev3 以降、プラグインには SVNKit を同梱せず、JavaHL を読み込めない場合にも SVNKit に切り替えません。
 - 不具合報告と要望は、このリポジトリの [Issues](https://github.com/updateit-co-jp/udi-subclipse/issues) へお寄せください。このフォークの問題を上流の Subclipse へ問い合わせないでください。
 
 ## 動作要件
@@ -34,7 +34,7 @@ Eclipse 用の Subversion チームプロバイダーです。[Subclipse](https:
 - `subclipse-dropins-<tag>.zip` は管理者が Eclipse の `dropins/` に展開する本体用 ZIP です。Graph、Mylyn 連携、SVN クライアントアダプターは収録しません。SVN を使う場合は対応する JavaHL アダプターとネイティブライブラリを別途導入してください。
 - ZIP に対応する `.zip.sha256` がある場合は、同じディレクトリに保存し、`sha256sum -c <ファイル名>.zip.sha256` で照合できます。
 
-この更新サイトは、旧環境に別途インストールされた SVNKit を自動で削除しません。既存の Eclipse を更新する場合は、必要な JavaHL が利用できることを先に確認してください。
+この更新サイトは、旧環境に別途インストールされた SVNKit を自動で削除しません。既存の Eclipse を更新する場合は、必要な JavaHL が利用できることを先に確認してください。プレリリースを既存環境と比較する手順は[動作レビューのチェックリスト](docs/prerelease-review.md)を参照してください。
 
 ## ビルド
 
