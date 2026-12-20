@@ -37,6 +37,15 @@ public final class EclipseLinuxSmoke implements IApplication {
     require(
         Platform.getBundle(SVNProviderPlugin.ID).getVersion().toString().equals(args[3]),
         "unexpected Subclipse core version");
+    if (mode.equals("fresh")) {
+      var elements = Platform.getExtensionRegistry().getConfigurationElementsFor("org.eclipse.ui.startup");
+      var element = Arrays.stream(elements)
+          .filter(it -> (NATIVE + ".linuxJavaHLStartup").equals(it.getDeclaringExtension().getUniqueIdentifier()))
+          .findFirst().orElseThrow(() -> new AssertionError("missing Linux JavaHL startup extension"));
+      Object startup = element.createExecutableExtension("class");
+      startup.getClass().getMethod("earlyStartup").invoke(startup);
+      // Regular core operations below will still initialize JavaHL and use the same owner.
+    }
     if (mode.equals("broken")) {
       testMissingLibrary();
     } else {

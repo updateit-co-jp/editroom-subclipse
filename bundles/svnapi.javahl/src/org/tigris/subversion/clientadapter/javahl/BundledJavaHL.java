@@ -10,6 +10,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.HashSet;
 import java.util.Set;
+import java.util.regex.Pattern;
 import org.apache.subversion.javahl.NativeResources;
 import org.apache.subversion.javahl.types.Version;
 import org.eclipse.core.runtime.FileLocator;
@@ -25,6 +26,10 @@ public final class BundledJavaHL implements ISVNClientWrapper {
   private static final String NATIVE_ID = "jp.updateit.subclipse.javahl.linux.x86_64";
   private static final String NATIVE_PROPERTY = "subversion.native.library";
   private static final String EXPECTED = "1.15.0";
+  private static final Pattern MISSING_SHARED_LIBRARY = Pattern.compile(
+      "(?:^|: )([A-Za-z0-9_.+-]+[.]so(?:[.][A-Za-z0-9_+-]+)*): "
+          + "cannot open shared object file: No such file or directory");
+  private static NativeFiles preloaded;
   private static String loadError;
   private static boolean checked;
   private String displayName = "JavaHL (udi-subclipse)";
@@ -65,29 +70,66 @@ public final class BundledJavaHL implements ISVNClientWrapper {
     return error == null ? "" : error;
   }
 
-  private static String loadError() {
-    Throwable failure = null;
-    synchronized (BundledJavaHL.class) {
-      if (checked) return loadError;
-      try {
-        load();
-      } catch (IOException | URISyntaxException | RuntimeException | LinkageError e) {
-        failure = e;
-        loadError = "Bundled JavaHL is unavailable: " + e.getMessage()
-            + "\nCheck the Linux x86_64 JavaHL feature and its native dependencies, then restart Eclipse.";
-      }
-      checked = true;
-    }
-    // An unavailable wrapper may be omitted from the UI. Report its cause once,
-    // outside the initialization lock: log listeners can query adapter state too.
-    if (failure != null) {
-      Platform.getLog(BundledJavaHL.class).error(loadError, failure);
-    }
-    return loadError;
+  private record NativeFiles(Path directory, Path jni) {}
+
+  private static boolean isLinuxX86_64() {
+    return Platform.OS_LINUX.equals(Platform.getOS()) && Platform.ARCH_X86_64.equals(Platform.getOSArch());
   }
 
-  private static void load() throws IOException, URISyntaxException {
-    if (!Platform.OS_LINUX.equals(Platform.getOS()) || !Platform.ARCH_X86_64.equals(Platform.getOSArch())) {
+  static void checkDependenciesAtStartup() {
+    // The standard site, external JavaHL and other platforms are not probed.
+    if (isLinuxX86_64() && Platform.getBundle(NATIVE_ID) != null) {
+      initialize(false);
+    }
+  }
+
+  private static String loadError() {
+    return initialize(true);
+  }
+
+  private static String initialize(boolean enableAdapter) {
+    Throwable failure = null;
+    String result;
+    synchronized (BundledJavaHL.class) {
+      if (checked || (!enableAdapter && preloaded != null)) return loadError;
+      try {
+        // The startup check and first SVN use share this exact loader and state.
+        if (preloaded == null) preloaded = preload();
+        if (enableAdapter) {
+          load(preloaded);
+          checked = true;
+        }
+      } catch (IOException | URISyntaxException | RuntimeException | LinkageError e) {
+        failure = e;
+        loadError = diagnostic(e);
+        checked = true;
+      }
+      result = loadError;
+    }
+    // Log outside the initialization lock: log listeners can query adapter state too.
+    if (failure != null) {
+      Platform.getLog(BundledJavaHL.class).error(result, failure);
+    }
+    return result;
+  }
+
+  private static String diagnostic(Throwable failure) {
+    String details = failure.getMessage();
+    String hint = "Check the Linux x86_64 JavaHL feature and its native dependencies, then restart Eclipse.";
+    if (failure instanceof UnsatisfiedLinkError && details != null) {
+      var dependency = MISSING_SHARED_LIBRARY.matcher(details);
+      if (dependency.find()) {
+        hint = "The Linux loader could not resolve " + dependency.group(1)
+            + ". Install the runtime package that provides this library in the environment running Eclipse,"
+            + " then restart Eclipse.";
+      }
+    }
+    return "Bundled JavaHL is unavailable: " + (details == null ? failure.getClass().getSimpleName() : details)
+        + "\n" + hint;
+  }
+
+  private static NativeFiles preload() throws IOException, URISyntaxException {
+    if (!isLinuxX86_64()) {
       throw new IllegalStateException("The JavaHL fragment requires Linux x86_64.");
     }
     Bundle fragment = Platform.getBundle(NATIVE_ID);
@@ -101,19 +143,35 @@ public final class BundledJavaHL implements ISVNClientWrapper {
     }
     // Do not let the OS loader reuse libsvn that was already loaded by a different plug-in.
     checkNativePaths(dir, jni, false);
+    rejectConflictingOverride(jni);
+    // Let the OS resolve dependencies of this exact file; file existence alone is not enough.
+    // Keep the load in the bundle that owns JavaHL. Do not create an SVN client at startup.
+    System.load(jni.toString());
+    checkNativePaths(dir, jni, true);
+    return new NativeFiles(dir, jni);
+  }
+
+  private static String rejectConflictingOverride(Path jni) {
+    String external = System.getProperty(NATIVE_PROPERTY);
+    if (external != null && !jni.toString().equals(external)) {
+      throw new IllegalStateException("Remove -D" + NATIVE_PROPERTY
+          + " from the Eclipse launch options to use the bundled JavaHL.");
+    }
+    return external;
+  }
+
+  private static void load(NativeFiles files) throws IOException {
+    Path dir = files.directory();
+    Path jni = files.jni();
+    // Another plug-in could have loaded a conflicting SVN library after the startup check.
+    checkNativePaths(dir, jni, true);
     synchronized (NativeResources.class) {
-      String external = System.getProperty(NATIVE_PROPERTY);
-      if (external != null && !jni.toString().equals(external)) {
-        throw new IllegalStateException("Remove -D" + NATIVE_PROPERTY
-            + " from the Eclipse launch options to use the bundled JavaHL.");
-      }
+      String external = rejectConflictingOverride(jni);
       // Limit the setting to initialization and restore it even when JavaHL fails to load.
       System.setProperty(NATIVE_PROPERTY, jni.toString());
       try {
-        // JavaHL retries by library name if loading the specified path fails. Load it
-        // first in this bundle's class loader so a missing dependency stops here.
-        System.load(jni.toString());
-        checkNativePaths(dir, jni, true);
+        // Only initialize the JavaHL API after the absolute path loaded successfully.
+        // In particular, do not get here when its native dependencies are missing.
         NativeResources.loadNativeLibrary();
       } finally {
         if (external == null) {
