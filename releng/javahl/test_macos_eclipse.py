@@ -62,6 +62,12 @@ class CocoaRunner(Runner):
             require(sep and value.strip() and "\t" not in value, "unrecognized VM.dynlibs record")
             path = Path(value.strip())
             require(not str(path).startswith(forbidden), f"Homebrew/MacPorts runtime loaded: {path}")
+            # SWT can load Apple SQLite separately from the JavaHL copy. Its path
+            # is in the dyld shared cache and may not exist as a standalone file.
+            # It never satisfies the requirement to map the fragment's own SQLite.
+            if path == Path("/usr/lib/libsqlite3.dylib"):
+                print("Mapped Apple shared-cache SQLite (not a JavaHL dependency)", flush=True)
+                continue
             is_svn = path.name.startswith(("libsvn", "liblibsvnjavahl", "svnjavahl"))
             if path.name in expected or (is_svn and path.suffix in (".dylib", ".jnilib")):
                 path = path.resolve(strict=True)
