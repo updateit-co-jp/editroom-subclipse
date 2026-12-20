@@ -60,6 +60,8 @@ jobs:
         if ($LASTEXITCODE -ne 0) { throw 'Windows input and approval tests' }
         python -B releng/javahl/test_stage_windows.py
         if ($LASTEXITCODE -ne 0) { throw 'Windows staging tests' }
+        python -B releng/javahl/test_verify_native_about.py
+        if ($LASTEXITCODE -ne 0) { throw 'Native p2 About tests' }
         python -B releng/javahl/test_smoke_platform.py
         if ($LASTEXITCODE -ne 0) { throw 'Platform smoke regression tests' }
         $inventory = Join-Path $env:RUNNER_TEMP 'windows-javahl-inventory-test'

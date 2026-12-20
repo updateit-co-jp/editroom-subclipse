@@ -58,6 +58,7 @@ jobs:
           set -euo pipefail
           ./mvnw -B -ntp -Pjavahl-macos clean verify
           python -B releng/verify-site.py
+          python -B releng/javahl/test_verify_native_about.py
           python -B releng/javahl/verify_macos_site.py
           sites=(releng/javahl-macos-site/target/*.zip)
           test "${#sites[@]}" = 1
