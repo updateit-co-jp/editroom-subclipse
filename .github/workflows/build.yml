@@ -101,6 +101,9 @@ jobs:
         bash releng/javahl/stage-linux.sh --run-smoke "$d/lib/svn-javahl.jar" "$d/native" "$d/native/libsvnjavahl-1.so" \
           "$d/LICENSE" "$d/NOTICE" "$d/PROVENANCE.md"
 
+    - name: Test release-image inventory
+      run: python3 -B releng/tests/test_site_images.py
+
     - name: Build with Maven
       run: |
         profile=()
