@@ -1,4 +1,8 @@
 name: Subclipse Build
+run-name: >-
+  ${{ github.event_name == 'workflow_dispatch' && inputs.tag == ''
+      && format('Linux release preflight (no publication): {0}', github.ref_name)
+      || format('Subclipse Build: {0}', inputs.tag || github.event.release.tag_name || github.ref_name) }}
 
 on:
   pull_request:
@@ -14,8 +18,8 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: Existing release tag to build and prepare for review
-        required: true
+        description: Existing release tag to prepare; leave empty for verification without publication
+        required: false
         type: string
 
 permissions:
@@ -31,24 +35,28 @@ jobs:
       !contains(github.event.release.assets.*.name, format('subclipse-dropins-{0}.zip.sha256', github.event.release.tag_name)))
     runs-on: ubuntu-latest
     env:
-      # PRs exercise the same JavaHL packaging path as releases.
+      # PRs, tags and manual checks exercise the Linux JavaHL packaging path.
       WITH_JAVAHL: ${{ github.event_name != 'push' || github.ref_type == 'tag' }}
     outputs:
       site-id: ${{ steps.archive.outputs.artifact-id }}
       javahl-site-id: ${{ steps.archive-javahl.outputs.artifact-id }}
       dropins-id: ${{ steps.archive-dropins.outputs.artifact-id }}
       prerelease: ${{ steps.release-tag.outputs.prerelease }}
+      verified-source: ${{ steps.verified-archives.outputs.source }}
+      verified-standard: ${{ steps.verified-archives.outputs.standard }}
+      verified-linux: ${{ steps.verified-archives.outputs.linux }}
+      verified-dropins: ${{ steps.verified-archives.outputs.dropins }}
 
     steps:
     - uses: actions/checkout@v5
       with:
-        ref: ${{ github.event_name == 'workflow_dispatch' && format('refs/tags/{0}', inputs.tag) || '' }}
+        ref: ${{ github.event_name == 'workflow_dispatch' && inputs.tag != '' && format('refs/tags/{0}', inputs.tag) || '' }}
         persist-credentials: false
-        fetch-depth: ${{ (github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref_type == 'tag')) && '0' || '1' }}
+        fetch-depth: ${{ ((github.event_name == 'workflow_dispatch' && inputs.tag != '') || (github.event_name == 'push' && github.ref_type == 'tag')) && '0' || '1' }}
 
     - name: Validate release tag
       id: release-tag
-      if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref_type == 'tag')
+      if: (github.event_name == 'workflow_dispatch' && inputs.tag != '') || (github.event_name == 'push' && github.ref_type == 'tag')
       env:
         RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
         DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
@@ -147,8 +155,9 @@ jobs:
           python3 -B releng/verify-adapter-notices.py --javahl "$JAVAHL_PATHNAME"
         fi
 
+    # Run against the actual Linux release ZIP before artifacts can reach the release job.
     - name: Exercise Linux Eclipse fresh installation and no fallback
-      if: github.event_name == 'pull_request' && env.WITH_JAVAHL == 'true'
+      if: env.WITH_JAVAHL == 'true'
       run: |
         set -euo pipefail
         sudo apt-get install -y xvfb
@@ -159,6 +168,22 @@ jobs:
         xvfb-run -a python3 -B "$GITHUB_WORKSPACE/releng/javahl/test_linux_eclipse.py" \
           --eclipse "$eclipse" --site "$JAVAHL_PATHNAME" \
           --work "$PWD/linux-p2-test"
+
+    - name: Record verified source and archives
+      id: verified-archives
+      if: env.WITH_JAVAHL == 'true'
+      run: |
+        set -euo pipefail
+        printf 'source=%s\n' "$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+        record() {
+          local role=$1 archive=$2 digest
+          unzip -tq "$archive"
+          digest=$(sha256sum -- "$archive")
+          printf '%s=%s\n' "$role" "${digest%% *}" >> "$GITHUB_OUTPUT"
+        }
+        record standard "$ARTIFACT_PATHNAME"
+        record linux "$JAVAHL_PATHNAME"
+        record dropins release-assets/dropins.zip
 
     - name: Archive Update Site
       id: archive
@@ -188,7 +213,11 @@ jobs:
   attach-release:
     if: >-
       !cancelled() && needs.build.result == 'success' &&
-      (github.event_name == 'release' || needs.build.outputs.prerelease != '')
+      needs.build.outputs.verified-source != '' &&
+      (github.event_name == 'release' ||
+        (needs.build.outputs.prerelease != '' &&
+          ((github.event_name == 'push' && github.ref_type == 'tag') ||
+           (github.event_name == 'workflow_dispatch' && inputs.tag != ''))))
     needs: [build]
     runs-on: ubuntu-latest
     permissions:
@@ -221,6 +250,35 @@ jobs:
         artifact-ids: ${{ needs.build.outputs.dropins-id }}
         merge-multiple: true
         path: dropins
+
+    - name: Match tag and archives to the verified build
+      env:
+        RELEASE_TAG: ${{ inputs.tag || github.event.release.tag_name || github.ref_name }}
+        VERIFIED_SOURCE: ${{ needs.build.outputs.verified-source }}
+        VERIFIED_STANDARD: ${{ needs.build.outputs.verified-standard }}
+        VERIFIED_LINUX: ${{ needs.build.outputs.verified-linux }}
+        VERIFIED_DROPINS: ${{ needs.build.outputs.verified-dropins }}
+      run: |
+        set -euo pipefail
+        ref="refs/tags/$RELEASE_TAG"
+        refs=$(git ls-remote "https://github.com/$GITHUB_REPOSITORY.git" "$ref" "$ref^{}")
+        commit=$(awk -v tag="$ref" '$2 == tag { direct = $1 }
+          $2 == tag "^{}" { peeled = $1 }
+          END { print (peeled == "" ? direct : peeled) }' <<< "$refs")
+        if [[ ! "$VERIFIED_SOURCE" =~ ^[a-f0-9]{40}$ || "$commit" != "$VERIFIED_SOURCE" ]]; then
+          echo "::error::The tag no longer identifies the tested commit"
+          exit 1
+        fi
+        shopt -s nullglob
+        standard=(site/*.zip)
+        linux=(site-javahl/*.zip)
+        if (( ${#standard[@]} != 1 || ${#linux[@]} != 1 )); then
+          echo "::error::Expected one tested archive per p2 site"
+          exit 1
+        fi
+        printf '%s  %s\n' "$VERIFIED_STANDARD" "${standard[0]}" \
+          "$VERIFIED_LINUX" "${linux[0]}" "$VERIFIED_DROPINS" dropins/dropins.zip | sha256sum --strict -c -
+        echo "The three downloaded archives match the build tested at $VERIFIED_SOURCE."
 
     - name: Prepare Draft Release with Zipped Site
       env:
@@ -259,7 +317,12 @@ jobs:
             release=$(gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json assets)
             for asset in "${assets[@]}"; do
               if jq -e --arg name "$asset" 'any(.assets[]; .name == $name)' <<< "$release" > /dev/null; then
-                gh release download "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --pattern "$asset" --clobber
+                digest=$(sha256sum -- "$asset")
+                if ! jq -e --arg name "$asset" --arg digest "sha256:${digest%% *}" \
+                    'any(.assets[]; .name == $name and .digest == $digest)' <<< "$release" > /dev/null; then
+                  echo "::error::Already published asset $asset differs from the tested archive; leaving the release untouched"
+                  exit 1
+                fi
               fi
             done
           fi
@@ -289,10 +352,11 @@ jobs:
             gh release upload --repo "$GITHUB_REPOSITORY" --clobber -- "$RELEASE_TAG" "${assets[@]}"
           else
             for asset in "${assets[@]}"; do
-              if ! jq -e --arg name "$asset" --argjson prerelease "$PRERELEASE" \
-                  '.isPrerelease == $prerelease and any(.assets[]; .name == $name and .size > 0)' \
+              digest=$(sha256sum -- "$asset")
+              if ! jq -e --arg name "$asset" --argjson prerelease "$PRERELEASE" --arg digest "sha256:${digest%% *}" \
+                  '.isPrerelease == $prerelease and any(.assets[]; .name == $name and .digest == $digest)' \
                   <<< "$release" > /dev/null; then
-                echo "::error::The published release does not have the expected type and asset $asset"
+                echo "::error::Published release type or asset $asset does not match; leaving it untouched"
                 exit 1
               fi
             done

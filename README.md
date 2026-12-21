@@ -47,6 +47,7 @@ python3 releng/verify-site.py
 
 - Windows では `mvnw.cmd` を使用してください。
 - 生成物は `releng/update-site/target/*.zip` です。
+- タグを切る前の非公開ビルドと、タグ付きビルドの出荷条件は[リリース前の検証手順](docs/release-validation.md)を参照してください。
 - [ビルド用 Maven Wrapper の変更点とライセンス](.mvn/wrapper/README.md)は、配布するプラグインの案内と分けて記載しています。
 - Linux x86_64 の CI ではさらに `bash releng/verify-platform.sh` を実行します。公式の Eclipse Platform を一時展開し、同じ Java 21 で本体の ZIP を 4.35 で拒否、4.36 で導入できることを p2 director で確認します。既存の Eclipse には触れません。
 
