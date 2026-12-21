@@ -122,7 +122,8 @@ class Runner:
             " org.eclipse.equinox.preferences,org.tigris.subversion.clientadapter,\n"
             f" {CORE_BUNDLE},{UI_BUNDLE},\n"
             " org.eclipse.swt,org.eclipse.jface,org.eclipse.ui\n"
-            "Import-Package: org.osgi.framework,org.osgi.service.prefs\n\n", encoding="ascii")
+            "Import-Package: org.eclipse.core.resources,org.eclipse.team.core,\n"
+            " org.osgi.framework,org.osgi.service.prefs\n\n", encoding="ascii")
         plugin = output / "plugin.xml"
         plugin.write_text(
             '<?xml version="1.0" encoding="UTF-8"?>\n<plugin>'
@@ -140,6 +141,7 @@ class Runner:
         classes = output / "classes"
         classes.mkdir()
         self.run("probe-compile", [str(self.jdk_bin / "javac"), "--release", "21", "-proc:none",
+                                  str(HERE / "KeepLocalWorkbenchTest.java"),
                                   "-cp", os.pathsep.join([str(api), str(eclipse / "plugins" / "*")]),
                                   "-d", str(classes), str(HERE / "EclipseLinuxSmoke.java")])
         jar = output / (PROBE + "_1.0.0.jar")

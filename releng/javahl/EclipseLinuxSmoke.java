@@ -109,7 +109,7 @@ public final class EclipseLinuxSmoke implements IApplication {
     }
     if (mode.startsWith("preferences-")) {
       require(Platform.getBundle(NATIVE) == null, "isolated preference test includes the production JavaHL host");
-      testPreferenceSaving(mode);
+      testPreferenceSaving(mode, root);
       int beforeCreation = getAdapterCalls;
       int beforeLookup = availabilityCalls;
       expectNoClient();
@@ -120,12 +120,12 @@ public final class EclipseLinuxSmoke implements IApplication {
       System.out.println("PASS SUBCLIPSE_ECLIPSE " + mode);
       return EXIT_OK;
     } else if (mode.equals("broken")) {
-      testPreferenceSaving(mode);
+      testPreferenceSaving(mode, root);
       testMissingLibrary();
     } else {
       require(mode.equals("fresh"), "mode");
       testLocalRepository(root, version);
-      testPreferenceSaving(mode);
+      testPreferenceSaving(mode, root);
     }
     // The runner records actual modules while this exact JVM is still alive.
     Path ready = root.resolve(mode + ".ready");
@@ -161,7 +161,7 @@ public final class EclipseLinuxSmoke implements IApplication {
     return control;
   }
 
-  private static void testPreferenceSaving(String mode) throws Exception {
+  private static void testPreferenceSaving(String mode, Path root) throws Exception {
     var preferences = InstanceScope.INSTANCE.getNode(UI);
     preferences.put("pref_svninterface", "svnkit");  // A third-party adapter preference must not select SVNKit.
     preferences.flush();
@@ -179,6 +179,8 @@ public final class EclipseLinuxSmoke implements IApplication {
         public void postStartup() {
           display.asyncExec(() -> {
             try {
+              if (mode.equals("fresh") && Platform.OS_LINUX.equals(Platform.getOS()))
+                KeepLocalWorkbenchTest.run(display, root);
               saveAndReopenPreferences(display, mode);
               completed.set(true);
             } catch (Throwable error) {

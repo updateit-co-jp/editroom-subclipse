@@ -22,12 +22,13 @@ import org.eclipse.core.runtime.jobs.Job;
 import org.osgi.framework.Bundle;
 import org.tigris.subversion.clientadapter.Activator;
 import org.tigris.subversion.clientadapter.ISVNClientWrapper;
+import org.tigris.subversion.clientadapter.KeepLocalSupport;
 import org.tigris.subversion.svnclientadapter.ISVNClientAdapter;
 import org.tigris.subversion.svnclientadapter.javahl.JhlClientAdapter;
 import org.tigris.subversion.svnclientadapter.javahl.JhlClientAdapterFactory;
 
 /** JavaHL implementation managed by this site's platform-specific fragments. */
-public final class BundledJavaHL implements ISVNClientWrapper {
+public final class BundledJavaHL implements ISVNClientWrapper, KeepLocalSupport {
   private static final String NATIVE_PREFIX = "jp.updateit.subclipse.javahl.";
   private static final String NATIVE_ID = "jp.updateit.subclipse.javahl.linux.x86_64";
   private static final String NATIVE_PROPERTY = "subversion.native.library";
@@ -39,6 +40,12 @@ public final class BundledJavaHL implements ISVNClientWrapper {
   private static String loadError;
   private static boolean checked;
   private String displayName = "JavaHL (udi-subclipse)";
+
+  @Override
+  public KeepLocalSupport.Prepared prepareKeepLocal(Path path) throws IOException {
+    if (!isAvailable()) throw new IOException(getLoadErrors());
+    return KeepLocalFolder.prepare(path);
+  }
 
   @Override
   public ISVNClientAdapter getAdapter() {
