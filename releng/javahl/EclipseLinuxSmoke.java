@@ -42,6 +42,7 @@ public final class EclipseLinuxSmoke implements IApplication {
   private static final String LEGACY = "org.tigris.subversion.clientadapter.svnkit";
   private static final String SAMPLE = "file with space.txt";
   private static final String ORIGINAL = "repository original\n";
+  private static final String CHANGED = "edited by the JavaHL test\n";
   private static final String NATIVE = "jp.updateit.subclipse.javahl";
   private static final String UI = "jp.updateit.subclipse.ui";
   private static volatile String wrapperCase;
@@ -375,7 +376,7 @@ public final class EclipseLinuxSmoke implements IApplication {
           "actual JavaHL failed to retrieve history at the largest accepted preference");
       System.out.println("PASS JavaHL log with maximum history preference");
       exercise(client, url(root.resolve("fresh repo")),
-          root.resolve("fresh wc"), root.resolve("fresh observer"), ORIGINAL);
+          root.resolve("fresh wc"), root.resolve("fresh observer"));
       require(legacy == null || legacy.getState() != Bundle.ACTIVE, "independent SVNKit adapter was activated");
       if (independentSvnKit) System.out.println("PASS independent SVNKit remains unused");
     } finally {
@@ -396,14 +397,14 @@ public final class EclipseLinuxSmoke implements IApplication {
   }
 
   private static void exercise(
-      ISVNClientAdapter client, SVNUrl repo, Path first, Path second, String before) throws Exception {
-    if (!Files.exists(first)) client.checkout(repo, first.toFile(), SVNRevision.HEAD, true);
+      ISVNClientAdapter client, SVNUrl repo, Path first, Path second) throws Exception {
+    client.checkout(repo, first.toFile(), SVNRevision.HEAD, true);
     Path changed = first.resolve(SAMPLE);
     Path observed = second.resolve(SAMPLE);
-    require(Files.readString(changed).equals(before), "first working-copy content");
+    require(Files.readString(changed).equals(ORIGINAL), "first working-copy content");
     client.checkout(repo, second.toFile(), SVNRevision.HEAD, true);
     require(Files.readString(observed).equals(ORIGINAL), "observer's r1 content");
-    if (before.equals(ORIGINAL)) Files.writeString(changed, CHANGED);
+    Files.writeString(changed, CHANGED);
     require(client.commit(new java.io.File[] {changed.toFile()}, "test r2", false) == 2, "commit r2");
     require(client.update(second.toFile(), SVNRevision.HEAD, true) == 2, "update to r2");
     require(Files.readString(observed).equals(CHANGED), "observer recovered the committed content");
