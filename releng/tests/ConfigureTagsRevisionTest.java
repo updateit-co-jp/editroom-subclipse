@@ -3,7 +3,8 @@
  * terms of the Eclipse Public License v1.0 which accompanies this distribution,
  * and is available at https://www.eclipse.org/legal/epl-v10.html
  *******************************************************************************/
-package org.tigris.subversion.subclipse.ui.wizards.dialogs;
+
+package jp.updateit.subclipse.ui.wizards.dialogs;
 
 import java.lang.reflect.Field;
 import java.util.Arrays;
@@ -16,10 +17,10 @@ import org.eclipse.swt.widgets.Composite;
 import org.eclipse.swt.widgets.Event;
 import org.eclipse.swt.widgets.Shell;
 import org.eclipse.swt.widgets.Text;
-import org.tigris.subversion.subclipse.core.ISVNLocalResource;
-import org.tigris.subversion.subclipse.core.history.Alias;
-import org.tigris.subversion.subclipse.core.history.AliasManager;
-import org.tigris.subversion.subclipse.core.history.Tags;
+import jp.updateit.subclipse.core.ISVNLocalResource;
+import jp.updateit.subclipse.core.history.Alias;
+import jp.updateit.subclipse.core.history.AliasManager;
+import jp.updateit.subclipse.core.history.Tags;
 
 /** Run on the Eclipse UI thread with a disposable JavaHL WC containing exactly FIXTURE. */
 public final class ConfigureTagsRevisionTest {

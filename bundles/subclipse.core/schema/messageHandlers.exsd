@@ -25,7 +25,7 @@
                   
                </documentation>
                <appInfo>
-                  <meta.attribute kind="java" basedOn="org.tigris.subversion.subclipse.core.IMessageHandler"/>
+                  <meta.attribute kind="java" basedOn="jp.updateit.subclipse.core.IMessageHandler"/>
                </appInfo>
             </annotation>
          </attribute>              

@@ -2,14 +2,15 @@
  * Copyright (c) 2026 udi-subclipse contributors.
  * SPDX-License-Identifier: EPL-1.0
  */
-package org.tigris.subversion.subclipse.core;
+
+package jp.updateit.subclipse.core;
 
 import java.lang.reflect.Proxy;
 import java.util.concurrent.atomic.AtomicBoolean;
 import org.eclipse.core.resources.IProject;
 import org.eclipse.core.runtime.NullProgressMonitor;
-import org.tigris.subversion.subclipse.core.SVNTeamProviderType.AutoShareJob;
-import org.tigris.subversion.subclipse.core.resources.SVNWorkspaceRoot;
+import jp.updateit.subclipse.core.SVNTeamProviderType.AutoShareJob;
+import jp.updateit.subclipse.core.resources.SVNWorkspaceRoot;
 
 /** Standalone test with the built Core and Eclipse dependencies on the classpath. */
 public final class AutoShareUpgradeTest {

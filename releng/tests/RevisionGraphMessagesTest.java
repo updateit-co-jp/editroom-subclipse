@@ -3,7 +3,8 @@
  * terms of the Eclipse Public License v1.0 which accompanies this distribution,
  * and is available at https://www.eclipse.org/legal/epl-v10.html
  *******************************************************************************/
-package org.tigris.subversion.subclipse.ui;
+
+package jp.updateit.subclipse.ui;
 
 import java.text.MessageFormat;
 import java.util.Locale;
@@ -14,7 +15,7 @@ public class RevisionGraphMessagesTest {
   public static void main(String[] args) {
     for (Locale locale : new Locale[] {Locale.ROOT, Locale.JAPAN}) {
       ResourceBundle ui =
-          ResourceBundle.getBundle("org.tigris.subversion.subclipse.ui.messages", locale);
+          ResourceBundle.getBundle("jp.updateit.subclipse.ui.messages", locale);
       checkLabels(
           ui,
           locale,

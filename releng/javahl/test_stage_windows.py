@@ -1,3 +1,9 @@
+# Copyright (c) 2026 update it, Inc. All rights reserved.
+#
+# This program and the accompanying materials are made available under the
+# terms of the Eclipse Public License v1.0 which accompanies this distribution,
+# and is available at http://www.eclipse.org/legal/epl-v10.html
+
 """Use #57's non-executable PE test fixtures. No candidate DLL is loaded."""
 import os
 import tempfile

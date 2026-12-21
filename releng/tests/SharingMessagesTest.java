@@ -3,7 +3,8 @@
  * terms of the Eclipse Public License v1.0 which accompanies this distribution,
  * and is available at https://www.eclipse.org/legal/epl-v10.html
  *******************************************************************************/
-package org.tigris.subversion.subclipse.ui;
+
+package jp.updateit.subclipse.ui;
 
 import java.util.Locale;
 import java.util.ResourceBundle;
@@ -11,7 +12,7 @@ import java.util.ResourceBundle;
 /** Standalone check with bundles/subclipse.ui/src on the class path. */
 public class SharingMessagesTest {
   public static void main(String[] args) {
-    String bundle = "org.tigris.subversion.subclipse.ui.messages";
+    String bundle = "jp.updateit.subclipse.ui.messages";
     for (Locale locale : new Locale[] {Locale.ROOT, Locale.JAPAN}) {
       ResourceBundle messages = ResourceBundle.getBundle(bundle, locale);
       // The question is read with Policy.bind(key) without a substitution argument.

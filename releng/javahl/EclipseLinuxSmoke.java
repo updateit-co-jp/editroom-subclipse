@@ -2,6 +2,7 @@
  * Copyright (c) 2026 udi-subclipse contributors.
  * SPDX-License-Identifier: EPL-1.0
  */
+
 package jp.updateit.subclipse.p2smoke;
 
 import java.nio.file.Files;
@@ -25,14 +26,14 @@ import org.eclipse.ui.application.WorkbenchAdvisor;
 import org.osgi.framework.Bundle;
 import org.tigris.subversion.clientadapter.Activator;
 import org.tigris.subversion.clientadapter.ISVNClientWrapper;
-import org.tigris.subversion.subclipse.core.ISVNCoreConstants;
-import org.tigris.subversion.subclipse.core.SVNException;
-import org.tigris.subversion.subclipse.core.SVNProviderPlugin;
-import org.tigris.subversion.subclipse.ui.ISVNUIConstants;
-import org.tigris.subversion.subclipse.ui.Policy;
-import org.tigris.subversion.subclipse.ui.SVNUIPlugin;
-import org.tigris.subversion.subclipse.ui.history.HistoryFetchLimit;
-import org.tigris.subversion.subclipse.ui.preferences.SVNPreferencesPage;
+import jp.updateit.subclipse.core.ISVNCoreConstants;
+import jp.updateit.subclipse.core.SVNException;
+import jp.updateit.subclipse.core.SVNProviderPlugin;
+import jp.updateit.subclipse.ui.ISVNUIConstants;
+import jp.updateit.subclipse.ui.Policy;
+import jp.updateit.subclipse.ui.SVNUIPlugin;
+import jp.updateit.subclipse.ui.history.HistoryFetchLimit;
+import jp.updateit.subclipse.ui.preferences.SVNPreferencesPage;
 import org.tigris.subversion.svnclientadapter.ISVNClientAdapter;
 import org.tigris.subversion.svnclientadapter.SVNRevision;
 import org.tigris.subversion.svnclientadapter.SVNUrl;

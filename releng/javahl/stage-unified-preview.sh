@@ -1,5 +1,12 @@
 #!/usr/bin/env bash
 # Stage the four pinned native fragments and one common API JAR for a preview repository.
+
+# Copyright (c) 2026 update it, Inc. All rights reserved.
+#
+# This program and the accompanying materials are made available under the
+# terms of the Eclipse Public License v1.0 which accompanies this distribution,
+# and is available at http://www.eclipse.org/legal/epl-v10.html
+
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 inputs=$(mktemp -d)

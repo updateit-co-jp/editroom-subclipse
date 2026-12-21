@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: EPL-1.0
-package org.tigris.subversion.subclipse.core.status;
+package jp.updateit.subclipse.core.status;
 
 import java.lang.reflect.Proxy;
 import org.eclipse.core.resources.IFile;
@@ -8,7 +8,7 @@ import org.eclipse.core.resources.IResource;
 import org.eclipse.core.resources.IWorkspaceRoot;
 import org.eclipse.core.runtime.IStatus;
 import org.eclipse.core.runtime.Status;
-import org.tigris.subversion.subclipse.core.SVNException;
+import jp.updateit.subclipse.core.SVNException;
 import org.tigris.subversion.svnclientadapter.ISVNStatus;
 
 /**

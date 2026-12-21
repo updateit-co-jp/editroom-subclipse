@@ -2,7 +2,8 @@
  * Copyright (c) 2026 udi-subclipse contributors.
  * SPDX-License-Identifier: EPL-1.0
  */
-package org.tigris.subversion.subclipse.ui.authentication;
+
+package jp.updateit.subclipse.ui.authentication;
 
 import java.util.Arrays;
 

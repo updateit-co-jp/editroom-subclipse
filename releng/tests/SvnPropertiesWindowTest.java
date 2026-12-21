@@ -5,9 +5,9 @@ import java.lang.reflect.Proxy;
 import org.eclipse.core.resources.ResourcesPlugin;
 import org.eclipse.ui.IWorkbenchPage;
 import org.eclipse.ui.IWorkbenchWindow;
-import org.tigris.subversion.subclipse.core.ISVNLocalResource;
-import org.tigris.subversion.subclipse.core.resources.LocalResourceStatus;
-import org.tigris.subversion.subclipse.ui.svnproperties.SvnPropertiesView;
+import jp.updateit.subclipse.core.ISVNLocalResource;
+import jp.updateit.subclipse.core.resources.LocalResourceStatus;
+import jp.updateit.subclipse.ui.svnproperties.SvnPropertiesView;
 
 /**
  * Invoke run(window) on the UI thread of a disposable Eclipse workbench with a perspective open.

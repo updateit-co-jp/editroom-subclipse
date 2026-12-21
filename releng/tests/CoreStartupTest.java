@@ -2,6 +2,7 @@
  * Copyright (c) 2026 udi-subclipse contributors.
  * SPDX-License-Identifier: EPL-1.0
  */
+
 package startup;
 
 import org.eclipse.core.runtime.Platform;
@@ -31,7 +32,7 @@ public final class CoreStartupTest implements IApplication {
     System.out.println("PASS: Subclipse Core activated without starting the UI bundle");
     // Verify that the source .options file actually enables tracing for the installed ID.
     // Java class names deliberately keep the upstream package names.
-    var policy = core.loadClass("org.tigris.subversion.subclipse.core.Policy");
+    var policy = core.loadClass("jp.updateit.subclipse.core.Policy");
     if (!policy.getField("DEBUG_METAFILE_CHANGES").getBoolean(null)
         || policy.getField("DEBUG_THREADING").getBoolean(null)
         || !policy.getField("DEBUG_STATUS").getBoolean(null)) {

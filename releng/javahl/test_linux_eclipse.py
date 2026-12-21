@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 # Copyright (c) 2026 udi-subclipse contributors.
 # SPDX-License-Identifier: EPL-1.0
+
 """Exercise fresh Linux p2 installations in isolated Eclipse workspaces."""
 
 import argparse

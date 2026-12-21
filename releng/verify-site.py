@@ -1,3 +1,9 @@
+# Copyright (c) 2026 update it, Inc. All rights reserved.
+#
+# This program and the accompanying materials are made available under the
+# terms of the Eclipse Public License v1.0 which accompanies this distribution,
+# and is available at http://www.eclipse.org/legal/epl-v10.html
+
 """Check what p2 will actually ship, not just the build's JDK version."""
 import argparse
 import re
@@ -57,7 +63,7 @@ def check_bundle(jar, name):
 
 def check_context_help(jar):
     # The shipped interface contains the fully qualified Help IDs as String constants.
-    ids = jar.read("org/tigris/subversion/subclipse/ui/IHelpContextIds.class")
+    ids = jar.read("jp/updateit/subclipse/ui/IHelpContextIds.class")
     expected = {s.decode("ascii") for s in re.findall(
         rb"jp\.updateit\.subclipse\.ui\.([a-z0-9_]+_context)", ids)}
     if not expected:

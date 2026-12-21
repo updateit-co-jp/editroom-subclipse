@@ -3,7 +3,7 @@ Bundle-ManifestVersion: 2
 Bundle-Name: Subversion Revision Graph
 Bundle-SymbolicName: jp.updateit.subclipse.graph; singleton:=true
 Bundle-Version: 5.0.0.qualifier
-Bundle-Activator: org.tigris.subversion.subclipse.graph.Activator
+Bundle-Activator: jp.updateit.subclipse.graph.Activator
 Require-Bundle: org.eclipse.ui,
  org.eclipse.core.runtime;bundle-version="3.33.100",
  org.eclipse.core.resources,
@@ -18,7 +18,7 @@ Require-Bundle: org.eclipse.ui,
  org.eclipse.ui.ide,
  org.eclipse.ui.views
 Bundle-ActivationPolicy: lazy
-Export-Package: org.tigris.subversion.subclipse.graph.cache
+Export-Package: jp.updateit.subclipse.graph.cache
 Bundle-ClassPath: .
 Bundle-Vendor: Subclipse
 Bundle-Localization: plugin

@@ -7,6 +7,10 @@
  * <p>Contributors: CollabNet - initial API and implementation
  * ****************************************************************************
  */
+/**
+ * Modifications Copyright (c) 2026 update it, Inc. All rights reserved.
+ * Licensed under the Eclipse Public License v1.0.
+ */
 package com.collabnet.subversion.merge.wizards;
 
 import com.collabnet.subversion.merge.Activator;

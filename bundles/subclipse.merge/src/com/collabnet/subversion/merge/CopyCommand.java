@@ -11,10 +11,10 @@ package com.collabnet.subversion.merge;
 
 import java.io.File;
 import org.eclipse.core.runtime.IProgressMonitor;
-import org.tigris.subversion.subclipse.core.SVNException;
-import org.tigris.subversion.subclipse.core.client.OperationManager;
-import org.tigris.subversion.subclipse.core.commands.ISVNCommand;
-import org.tigris.subversion.subclipse.core.resources.SVNWorkspaceRoot;
+import jp.updateit.subclipse.core.SVNException;
+import jp.updateit.subclipse.core.client.OperationManager;
+import jp.updateit.subclipse.core.commands.ISVNCommand;
+import jp.updateit.subclipse.core.resources.SVNWorkspaceRoot;
 import org.tigris.subversion.svnclientadapter.ISVNClientAdapter;
 import org.tigris.subversion.svnclientadapter.SVNClientException;
 import org.tigris.subversion.svnclientadapter.SVNRevision;

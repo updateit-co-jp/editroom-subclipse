@@ -40,8 +40,8 @@ import org.eclipse.swt.events.DisposeListener;
 import org.eclipse.swt.widgets.Composite;
 import org.eclipse.swt.widgets.Control;
 import org.eclipse.swt.widgets.Display;
-import org.tigris.subversion.subclipse.core.util.File2Resource;
-import org.tigris.subversion.subclipse.ui.compare.internal.Utilities;
+import jp.updateit.subclipse.core.util.File2Resource;
+import jp.updateit.subclipse.ui.compare.internal.Utilities;
 import org.tigris.subversion.svnclientadapter.ISVNConflictResolver;
 import org.tigris.subversion.svnclientadapter.SVNConflictDescriptor;
 

@@ -3,7 +3,8 @@
  * terms of the Eclipse Public License v1.0 which accompanies this distribution,
  * and are available at https://www.eclipse.org/legal/epl-v10.html
  *******************************************************************************/
-package org.tigris.subversion.subclipse.core.commands;
+
+package jp.updateit.subclipse.core.commands;
 
 import java.util.HashSet;
 import java.util.Set;

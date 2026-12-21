@@ -25,7 +25,7 @@
                 
                </documentation>
                <appInfo>
-                  <meta.attribute kind="java" basedOn="org.tigris.subversion.subclipse.ui.ISVNRepositorySourceProvider"/>
+                  <meta.attribute kind="java" basedOn="jp.updateit.subclipse.ui.ISVNRepositorySourceProvider"/>
                </appInfo>
             </annotation>
          </attribute>

@@ -15,10 +15,10 @@ import org.eclipse.core.resources.IContainer;
 import org.eclipse.core.resources.IResource;
 import org.eclipse.core.runtime.IProgressMonitor;
 import org.eclipse.ui.IWorkbenchPart;
-import org.tigris.subversion.subclipse.core.SVNException;
-import org.tigris.subversion.subclipse.core.SVNTeamProvider;
-import org.tigris.subversion.subclipse.ui.Policy;
-import org.tigris.subversion.subclipse.ui.operations.RepositoryProviderOperation;
+import jp.updateit.subclipse.core.SVNException;
+import jp.updateit.subclipse.core.SVNTeamProvider;
+import jp.updateit.subclipse.ui.Policy;
+import jp.updateit.subclipse.ui.operations.RepositoryProviderOperation;
 import org.tigris.subversion.svnclientadapter.SVNRevision;
 import org.tigris.subversion.svnclientadapter.SVNUrl;
 

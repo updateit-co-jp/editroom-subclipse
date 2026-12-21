@@ -15,12 +15,12 @@ import java.lang.reflect.InvocationTargetException;
 import org.eclipse.core.resources.IResource;
 import org.eclipse.jface.action.IAction;
 import org.eclipse.jface.wizard.WizardDialog;
-import org.tigris.subversion.subclipse.core.ISVNLocalResource;
-import org.tigris.subversion.subclipse.core.ISVNRepositoryLocation;
-import org.tigris.subversion.subclipse.core.resources.LocalResourceStatus;
-import org.tigris.subversion.subclipse.core.resources.SVNWorkspaceRoot;
-import org.tigris.subversion.subclipse.ui.ISVNUIConstants;
-import org.tigris.subversion.subclipse.ui.actions.WorkbenchWindowAction;
+import jp.updateit.subclipse.core.ISVNLocalResource;
+import jp.updateit.subclipse.core.ISVNRepositoryLocation;
+import jp.updateit.subclipse.core.resources.LocalResourceStatus;
+import jp.updateit.subclipse.core.resources.SVNWorkspaceRoot;
+import jp.updateit.subclipse.ui.ISVNUIConstants;
+import jp.updateit.subclipse.ui.actions.WorkbenchWindowAction;
 
 // public class MergeAction extends WorkspaceAction {
 public class MergeAction extends WorkbenchWindowAction {
@@ -38,7 +38,7 @@ public class MergeAction extends WorkbenchWindowAction {
 
   /*
    * (non-Javadoc)
-   * @see org.tigris.subversion.subclipse.ui.actions.WorkspaceAction#isEnabledForManagedResources()
+   * @see jp.updateit.subclipse.ui.actions.WorkspaceAction#isEnabledForManagedResources()
    */
   protected boolean isEnabledForManagedResources() {
     return true;
@@ -46,7 +46,7 @@ public class MergeAction extends WorkbenchWindowAction {
 
   /*
    * (non-Javadoc)
-   * @see org.tigris.subversion.subclipse.ui.actions.WorkspaceAction#isEnabledForUnmanagedResources()
+   * @see jp.updateit.subclipse.ui.actions.WorkspaceAction#isEnabledForUnmanagedResources()
    */
   protected boolean isEnabledForUnmanagedResources() {
     return false;
@@ -54,7 +54,7 @@ public class MergeAction extends WorkbenchWindowAction {
 
   /*
    * (non-Javadoc)
-   * @see org.tigris.subversion.subclipse.ui.actions.WorkspaceAction#isEnabledForMultipleResources()
+   * @see jp.updateit.subclipse.ui.actions.WorkspaceAction#isEnabledForMultipleResources()
    */
   protected boolean isEnabledForMultipleResources() {
     try {
@@ -86,7 +86,7 @@ public class MergeAction extends WorkbenchWindowAction {
   }
 
   /*
-   * @see org.tigris.subversion.subclipse.ui.actions.ReplaceableIconAction#getImageId()
+   * @see jp.updateit.subclipse.ui.actions.ReplaceableIconAction#getImageId()
    */
   protected String getImageId() {
     return ISVNUIConstants.IMG_MENU_MERGE;

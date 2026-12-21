@@ -10,7 +10,7 @@
    <extension
          point="jp.updateit.subclipse.core.messageHandlers">
       <messageHandler
-            class="org.tigris.subversion.subclipse.ui.MessageHandler"
+            class="jp.updateit.subclipse.ui.MessageHandler"
             id="jp.updateit.subclipse.ui.MessageHandler">
       </messageHandler>                   
    </extension>
@@ -18,7 +18,7 @@
    <extension
          point="org.tigris.subversion.clientadapter.loadErrorHandlers">
       <loadErrorHandler
-            class="org.tigris.subversion.subclipse.ui.LoadErrorHandler"
+            class="jp.updateit.subclipse.ui.LoadErrorHandler"
             id="jp.updateit.subclipse.ui.LoadErrorHandler">
       </loadErrorHandler>                   
    </extension>
@@ -27,7 +27,7 @@
          point="jp.updateit.subclipse.ui.mergeProviders">
       <mergeInput
             name="Default (Subclipse)"
-            class="org.tigris.subversion.subclipse.ui.actions.MergeAction"
+            class="jp.updateit.subclipse.ui.actions.MergeAction"
             id="jp.updateit.subclipse.ui.actions.MergeAction">
       </mergeInput>  
    </extension>
@@ -42,35 +42,35 @@
             name="%repositoryView.name"
             icon="icons/full/cview16/repo_rep.gif"
             category="jp.updateit.subclipse"
-            class="org.tigris.subversion.subclipse.ui.repository.RepositoriesView"
+            class="jp.updateit.subclipse.ui.repository.RepositoriesView"
             id="jp.updateit.subclipse.ui.repository.RepositoriesView">
       </view>
       <view
             name="%SvnPropertiesView.name"
             icon="icons/full/cview16/props_view.gif"
             category="jp.updateit.subclipse"
-            class="org.tigris.subversion.subclipse.ui.svnproperties.SvnPropertiesView"
+            class="jp.updateit.subclipse.ui.svnproperties.SvnPropertiesView"
             id="jp.updateit.subclipse.ui.svnproperties.SvnPropertiesView">
       </view>
       <view
             name="%SvnRevPropertiesView.name"
             icon="icons/full/cview16/props_view.gif"
             category="jp.updateit.subclipse"
-            class="org.tigris.subversion.subclipse.ui.svnproperties.SvnRevPropertiesView"
+            class="jp.updateit.subclipse.ui.svnproperties.SvnRevPropertiesView"
             id="jp.updateit.subclipse.ui.svnproperties.SvnRevPropertiesView">
       </view>
       <view
             name="%AnnotateView.name"
             icon="icons/full/cview16/annotate_view.gif"
             category="jp.updateit.subclipse"
-            class="org.tigris.subversion.subclipse.ui.annotations.AnnotateView"
+            class="jp.updateit.subclipse.ui.annotations.AnnotateView"
             id="jp.updateit.subclipse.ui.annotations.AnnotateView">
       </view>
       <view
             name="%TreeConflictsView.name"
             icon="icons/full/cview16/tree_conflicts_view.gif"
             category="jp.updateit.subclipse"
-            class="org.tigris.subversion.subclipse.ui.conflicts.TreeConflictsView"
+            class="jp.updateit.subclipse.ui.conflicts.TreeConflictsView"
             id="jp.updateit.subclipse.ui.conflicts.TreeConflictsView">
       </view>      
    </extension>
@@ -79,7 +79,7 @@
       <perspective
             name="%SVNRepositoryExploring"
             icon="icons/full/cview16/svn_persp.gif"
-            class="org.tigris.subversion.subclipse.ui.SVNPerspective"
+            class="jp.updateit.subclipse.ui.SVNPerspective"
             id="jp.updateit.subclipse.ui.svnPerspective">
       </perspective>
    </extension>
@@ -146,7 +146,7 @@
 	 	<wizard
            id = "jp.updateit.subclipse.ui.wizards.CheckoutWizard"
 	      	   name = "%CheckoutWizard.name"
-		   class="org.tigris.subversion.subclipse.ui.wizards.CheckoutWizard"
+		   class="jp.updateit.subclipse.ui.wizards.CheckoutWizard"
            category="jp.updateit.subclipse.ui.svn"
 		   project="true"
 		   icon="icons/full/wizards/newconnect_wiz.gif">
@@ -163,7 +163,7 @@
 	 	<wizard
            id = "jp.updateit.subclipse.ui.wizards.import.CheckoutWizard"
 	      	   name = "%CheckoutWizard.name"
-		   class="org.tigris.subversion.subclipse.ui.wizards.CheckoutWizard"
+		   class="jp.updateit.subclipse.ui.wizards.CheckoutWizard"
            category="jp.updateit.subclipse.ui.svn"
 		   icon="icons/full/wizards/newconnect_wiz.gif">
 	    	   <description>%CheckoutWizard.desc</description>
@@ -173,7 +173,7 @@
    <extension
          point="org.eclipse.ui.popupMenus">
       <objectContribution
-            objectClass="org.tigris.subversion.subclipse.core.ISVNRepositoryLocation"
+            objectClass="jp.updateit.subclipse.core.ISVNRepositoryLocation"
             adaptable="true"
             id="jp.updateit.subclipse.ui.RepositoryLocationContributions">
          <action
@@ -181,7 +181,7 @@
                icon="icons/full/wizards/newfolder_wiz.gif"
                helpContextId="jp.updateit.subclipse.ui.create_remote_folder_action_context"
                tooltip="%CreateRemoteFolderAction.tooltip"
-               class="org.tigris.subversion.subclipse.ui.actions.CreateRemoteFolderAction"
+               class="jp.updateit.subclipse.ui.actions.CreateRemoteFolderAction"
                menubarPath="group.add/additions"
                id="jp.updateit.subclipse.ui.createRemoteFolder">
          </action>
@@ -189,25 +189,25 @@
                label="%CheckoutAsAction.label"
                helpContextId="jp.updateit.subclipse.ui.checkout_as_action_context"
                tooltip="%CheckoutAsAction.tooltip"
-               class="org.tigris.subversion.subclipse.ui.actions.CheckoutAsAction"
+               class="jp.updateit.subclipse.ui.actions.CheckoutAsAction"
                menubarPath="checkoutGroup"
                id="jp.updateit.subclipse.ui.checkoutAs">
          </action> 
          <action
                label="%RelocateAction.label"
-               class="org.tigris.subversion.subclipse.ui.actions.RelocateAction"
+               class="jp.updateit.subclipse.ui.actions.RelocateAction"
                id="jp.updateit.subclipse.ui.relocate">
          </action>                              
          <action
                label="%ShowHistoryAction.label"
                helpContextId="jp.updateit.subclipse.ui.show_in_history_action_context"
-               class="org.tigris.subversion.subclipse.ui.actions.ShowHistoryAction"
+               class="jp.updateit.subclipse.ui.actions.ShowHistoryAction"
                tooltip="%ShowHistoryAction.tooltip"
                id="jp.updateit.subclipse.ui.showHistory">
          </action>         
       </objectContribution>
       <objectContribution
-            objectClass="org.tigris.subversion.subclipse.core.ISVNRemoteResource"
+            objectClass="jp.updateit.subclipse.core.ISVNRemoteResource"
             adaptable = "true"
             id="jp.updateit.subclipse.ui.RemoteResourceContributions">
          <action
@@ -215,39 +215,39 @@
                icon="icons/full/wizards/newfolder_wiz.gif"
                helpContextId="jp.updateit.subclipse.ui.create_remote_folder_action_context"
                tooltip="%CreateRemoteFolderAction.tooltip"
-               class="org.tigris.subversion.subclipse.ui.actions.CreateRemoteFolderAction"
+               class="jp.updateit.subclipse.ui.actions.CreateRemoteFolderAction"
                menubarPath="group.add/additions"
                id="jp.updateit.subclipse.ui.createRemoteFolder">
          </action>
          <action
                label="%CompareSvnPropertiesAction.label"
-               class="org.tigris.subversion.subclipse.ui.actions.CompareSvnPropertiesAction"
+               class="jp.updateit.subclipse.ui.actions.CompareSvnPropertiesAction"
                menubarPath="historyGroup"
                id="jp.updateit.subclipse.ui.actions.CompareSvnPropertiesAction">
          </action>                
          <action
                label="%ShowDifferencesAsUnifiedDiffAction.label"
-               class="org.tigris.subversion.subclipse.ui.actions.ShowDifferencesAsUnifiedDiffAction"
+               class="jp.updateit.subclipse.ui.actions.ShowDifferencesAsUnifiedDiffAction"
                menubarPath="historyGroup"
                id="jp.updateit.subclipse.ui.showDifferencesAsUnifiedDiff">
          </action>               
          <action
                label="%ShowHistoryAction.label"
                helpContextId="jp.updateit.subclipse.ui.show_in_history_action_context"
-               class="org.tigris.subversion.subclipse.ui.actions.ShowHistoryAction"
+               class="jp.updateit.subclipse.ui.actions.ShowHistoryAction"
                menubarPath="historyGroup"
                tooltip="%ShowHistoryAction.tooltip"
                id="jp.updateit.subclipse.ui.showHistory">
          </action>         
          <action
                label="%ExportRemoteFolderAction.label"
-               class="org.tigris.subversion.subclipse.ui.actions.ExportRemoteFolderAction"
+               class="jp.updateit.subclipse.ui.actions.ExportRemoteFolderAction"
                menubarPath="exportImportGroup"
                id="jp.updateit.subclipse.ui.ExportRemoteFolder">
          </action>         
          <action
                label="%CopyUrlToClipboardAction.label"
-               class="org.tigris.subversion.subclipse.ui.actions.CopyUrlToClipboardAction"
+               class="jp.updateit.subclipse.ui.actions.CopyUrlToClipboardAction"
                menubarPath="miscGroup"
                id="jp.updateit.subclipse.ui.copyUrlToClipboard">
          </action>       
@@ -255,7 +255,7 @@
                label="%DeleteRemoteAction.label"
                helpContextId="jp.updateit.subclipse.ui.delete_remote_resource_action_context"
                tooltip="%DeleteRemoteAction.tooltip"
-               class="org.tigris.subversion.subclipse.ui.actions.DeleteRemoteResourceAction"
+               class="jp.updateit.subclipse.ui.actions.DeleteRemoteResourceAction"
                menubarPath="miscGroup"
                id="jp.updateit.subclipse.ui.deleteRemoteResource">
          </action>
@@ -264,7 +264,7 @@
                icon="icons/full/ctool16/paste_edit.gif"
                helpContextId="jp.updateit.subclipse.ui.paste_remote_resource_action_context"
                tooltip="%PasteRemoteAction.tooltip"
-               class="org.tigris.subversion.subclipse.ui.actions.PasteRemoteResourceAction"
+               class="jp.updateit.subclipse.ui.actions.PasteRemoteResourceAction"
                menubarPath="miscGroup"
                id="jp.updateit.subclipse.ui.pasteRemoteResource">
          </action>
@@ -272,50 +272,50 @@
                label="%CopyRemoteAction.label"
                helpContextId="jp.updateit.subclipse.ui.copy_remote_resource_action_context"
                tooltip="%CopyRemoteAction.tooltip"
-               class="org.tigris.subversion.subclipse.ui.actions.CopyRemoteResourceAction"
+               class="jp.updateit.subclipse.ui.actions.CopyRemoteResourceAction"
                menubarPath="miscGroup"
                id="jp.updateit.subclipse.ui.copyRemoteResource">
          </action>
          <action
                label="%BranchTagAction.label"
-               class="org.tigris.subversion.subclipse.ui.actions.RepositoryBranchTagAction"
+               class="jp.updateit.subclipse.ui.actions.RepositoryBranchTagAction"
                menubarPath="miscGroup"
                id="jp.updateit.subclipse.ui.repositoryBranchTag">
          </action>                                         
          <action
                label="%MoveRemoteAction.label"
                helpContextId="jp.updateit.subclipse.ui.move_remote_resource_action_context"
-               class="org.tigris.subversion.subclipse.ui.actions.MoveRemoteResourceAction"
+               class="jp.updateit.subclipse.ui.actions.MoveRemoteResourceAction"
                menubarPath="miscGroup"
                tooltip="%MoveRemoteAction.tooltip"
                id="jp.updateit.subclipse.ui.moveRemoteResource">
          </action>
          <action
                label="%RemoteResourcePropertiesAction.label"
-               class="org.tigris.subversion.subclipse.ui.actions.RemoteResourcePropertiesAction"
+               class="jp.updateit.subclipse.ui.actions.RemoteResourcePropertiesAction"
                id="jp.updateit.subclipse.ui.remoteResourceProperties">
          </action>
       </objectContribution>
       <objectContribution
-            objectClass="org.tigris.subversion.subclipse.core.history.ILogEntry"
+            objectClass="jp.updateit.subclipse.core.history.ILogEntry"
             adaptable="true"
             id="jp.updateit.subclipse.core.history.ILogEntryContributions">
           
          <action
                label="%ExportRemoteFolderAction.label"
-               class="org.tigris.subversion.subclipse.ui.actions.ExportRemoteFolderAction"
+               class="jp.updateit.subclipse.ui.actions.ExportRemoteFolderAction"
                menubarPath="exportImportGroup"
                id="jp.updateit.subclipse.ui.ExportRemoteFolder">
          </action>         
             
       </objectContribution>
       <objectContribution
-            objectClass="org.tigris.subversion.subclipse.core.ISVNRemoteFile"
+            objectClass="jp.updateit.subclipse.core.ISVNRemoteFile"
             adaptable="true"
             id="jp.updateit.subclipse.ui.RemoteFileContributions">
          <action
                label="%AnnotateAction.label"
-               class="org.tigris.subversion.subclipse.ui.actions.AnnotateAction"
+               class="jp.updateit.subclipse.ui.actions.AnnotateAction"
                menubarPath="historyGroup"
                id="jp.updateit.subclipse.ui.annotate">
          </action>               
@@ -323,55 +323,55 @@
                label="%OpenRemoteFileAction.label"
                helpContextId="jp.updateit.subclipse.ui.open_remote_file_action_context"
                tooltip="%OpenRemoteFileAction.tooltip"
-               class="org.tigris.subversion.subclipse.ui.actions.OpenRemoteFileAction"
+               class="jp.updateit.subclipse.ui.actions.OpenRemoteFileAction"
                menubarPath="group.file"
                id="jp.updateit.subclipse.ui.openRemoteFile">
          </action>
       </objectContribution>
       <objectContribution
-            objectClass="org.tigris.subversion.subclipse.core.ISVNRemoteFolder"
+            objectClass="jp.updateit.subclipse.core.ISVNRemoteFolder"
             adaptable="true"
             id="jp.updateit.subclipse.ui.RemoteFolderContributions">
          <action
                label="%CheckoutAsAction.label"
                helpContextId="jp.updateit.subclipse.ui.checkout_as_action_context"
                tooltip="%CheckoutAsAction.tooltip"
-               class="org.tigris.subversion.subclipse.ui.actions.CheckoutAsAction"
+               class="jp.updateit.subclipse.ui.actions.CheckoutAsAction"
                menubarPath="checkoutGroup"
                id="jp.updateit.subclipse.ui.checkoutAs">
          </action>        
          <action
                label="%ImportFolderAction.label"
-               class="org.tigris.subversion.subclipse.ui.actions.ImportFolderAction"
+               class="jp.updateit.subclipse.ui.actions.ImportFolderAction"
                menubarPath="exportImportGroup"
                id="jp.updateit.subclipse.ui.ImportFolder">
          </action>                 
       </objectContribution>
       <objectContribution
-            objectClass="org.tigris.subversion.subclipse.core.history.LogEntry"
+            objectClass="jp.updateit.subclipse.core.history.LogEntry"
             adaptable="true"
             id="jp.updateit.subclipse.ui.LogEntryContributions">
          <action
                label="%OpenLogEntryAction.label"
                helpContextId="jp.updateit.subclipse.ui.open_remote_file_action_context"
                tooltip="%OpenLogEntryAction.tooltip"
-               class="org.tigris.subversion.subclipse.ui.actions.OpenLogEntryAction"
+               class="jp.updateit.subclipse.ui.actions.OpenLogEntryAction"
                id="jp.updateit.subclipse.ui.openLogEntry">
          </action>
          <action
                label="%CompareRemoteResourcesAction.label"
-               class="org.tigris.subversion.subclipse.ui.actions.ShowDifferencesAsUnifiedDiffAction"             
+               class="jp.updateit.subclipse.ui.actions.ShowDifferencesAsUnifiedDiffAction"
                id="jp.updateit.subclipse.ui.showDifferencesAsUnifiedDiff">
          </action>             
          <action
                label="%ShowAnnotationAction.label"
                helpContextId="jp.updateit.subclipse.ui.get_annotate_action_context"
                tooltip="%ShowAnnotationAction.tooltip"
-               class="org.tigris.subversion.subclipse.ui.actions.ShowAnnotationAction"
+               class="jp.updateit.subclipse.ui.actions.ShowAnnotationAction"
                id="jp.updateit.subclipse.ui.showAnnotation">
          </action>
          <action
-               class="org.tigris.subversion.subclipse.ui.OpenBugUrlAction"
+               class="jp.updateit.subclipse.ui.OpenBugUrlAction"
                id="jp.updateit.subclipse.ui.openBugUrl"
                label="%OpenBugUrlAction.label">
          </action>
@@ -384,7 +384,7 @@
                label="%ModifySVNPropertyAction.label"
                helpContextId="jp.updateit.subclipse.ui.modify_svnProperty_action_context"
                tooltip="%ModifySVNPropertyAction.tooltip"
-               class="org.tigris.subversion.subclipse.ui.actions.SVNPropertyModifyAction"
+               class="jp.updateit.subclipse.ui.actions.SVNPropertyModifyAction"
                enablesFor="1"
                id="jp.updateit.subclipse.ui.modifySVNProperty">
          </action>
@@ -392,14 +392,14 @@
                label="%deletesvnpropertyaction.label"
                helpContextId="jp.updateit.subclipse.ui.delete_svnProperty_action_context"
                tooltip="%deletesvnpropertyaction.tooltip"
-               class="org.tigris.subversion.subclipse.ui.actions.SVNPropertyDeleteAction"
+               class="jp.updateit.subclipse.ui.actions.SVNPropertyDeleteAction"
                id="jp.updateit.subclipse.ui.deleteSVNProperty">
          </action>
          <action
                label="%SaveSVNPropertyAction.label"
                helpContextId="jp.updateit.subclipse.ui.save_svnProperty_action_context"
                tooltip="%SaveSVNPropertyAction.tooltip"
-               class="org.tigris.subversion.subclipse.ui.actions.SVNPropertySaveAction"
+               class="jp.updateit.subclipse.ui.actions.SVNPropertySaveAction"
                id="jp.updateit.subclipse.ui.saveSVNProperty">
          </action>
       </objectContribution>
@@ -415,7 +415,7 @@
                label="%UnmanageFolder.label"
                helpContextId="jp.updateit.subclipse.ui.team_disconnect_action_context"
                tooltip="%UnmanageFolder.tooltip"
-               class="org.tigris.subversion.subclipse.ui.actions.UnmanageAction"
+               class="jp.updateit.subclipse.ui.actions.UnmanageAction"
                menubarPath="team.main/projectGroup"
                id="jp.updateit.subclipse.ui.unmanage">
          </action>
@@ -434,7 +434,7 @@
          <action
                label="%UpgradeAction.label"
                helpContextId="jp.updateit.subclipse.ui.team_upgrade_action_context"
-               class="org.tigris.subversion.subclipse.ui.actions.UpgradeAction"
+               class="jp.updateit.subclipse.ui.actions.UpgradeAction"
                tooltip="%UpgradeAction.tooltip"
                definitionId="jp.updateit.subclipse.ui.upgrade"
                menubarPath="team.main/projectGroup"
@@ -443,7 +443,7 @@
          <action
                label="%RefreshCleanupAction.label"
                helpContextId="jp.updateit.subclipse.ui.team_cleanup_action_context"
-               class="org.tigris.subversion.subclipse.ui.actions.CleanupAction"
+               class="jp.updateit.subclipse.ui.actions.CleanupAction"
                tooltip="%CleanupAction.tooltip"
                definitionId="jp.updateit.subclipse.ui.cleanup"
                menubarPath="team.main/projectGroup"
@@ -451,7 +451,7 @@
          </action>        
          <action
                label="%CompareWithBranchTagAction.label"
-               class="org.tigris.subversion.subclipse.ui.actions.ReplaceWithBranchTagAction"
+               class="jp.updateit.subclipse.ui.actions.ReplaceWithBranchTagAction"
                menubarPath="replaceWithMenu/replaceWithGroup"
                id="jp.updateit.subclipse.ui.replaceWithBranchTag">
          </action>         
@@ -459,7 +459,7 @@
                label="%ReplaceWithAction.label"
                helpContextId="org.eclipse.team.cvs.ui.replace_with_latest_action_context"
                tooltip="%ReplaceWithAction.tooltip"
-               class="org.tigris.subversion.subclipse.ui.actions.ReplaceWithRemoteAction"
+               class="jp.updateit.subclipse.ui.actions.ReplaceWithRemoteAction"
                menubarPath="replaceWithMenu/replaceWithGroup"
                id="jp.updateit.subclipse.ui.replace">
          </action>
@@ -467,19 +467,19 @@
                label="%ReplaceWithBaseAction.label"
                helpContextId="jp.updateit.subclipse.ui.replace_with_base_action_context"
                tooltip="%ReplaceWithBaseAction.tooltip"
-               class="org.tigris.subversion.subclipse.ui.actions.ReplaceWithBaseRevisionAction"
+               class="jp.updateit.subclipse.ui.actions.ReplaceWithBaseRevisionAction"
                menubarPath="replaceWithMenu/replaceWithGroup"
                id="jp.updateit.subclipse.ui.replaceWithBase">
          </action>
         <action
                label="%CompareSvnPropertiesAction.label"
-               class="org.tigris.subversion.subclipse.ui.actions.CompareSvnPropertiesAction"
+               class="jp.updateit.subclipse.ui.actions.CompareSvnPropertiesAction"
                menubarPath="compareWithMenu/compareWithGroup"
                id="jp.updateit.subclipse.ui.actions.CompareSvnPropertiesAction">
          </action>               
          <action
                label="%CompareWithBranchTagAction.label"
-               class="org.tigris.subversion.subclipse.ui.actions.ShowDifferencesAsUnifiedDiffActionWC"
+               class="jp.updateit.subclipse.ui.actions.ShowDifferencesAsUnifiedDiffActionWC"
                enablesFor="1"
                menubarPath="compareWithMenu/compareWithGroup"
                          definitionId="jp.updateit.subclipse.ui.compareWithBranchTag"
@@ -489,7 +489,7 @@
                label="%CompareWithRevisionAction.label"
                helpContextId="jp.updateit.subclipse.ui.compare_with_revision_action_context"
                tooltip="%CompareWithRevisionAction.tooltip"
-               class="org.tigris.subversion.subclipse.ui.actions.CompareWithRevisionAction"
+               class="jp.updateit.subclipse.ui.actions.CompareWithRevisionAction"
                menubarPath="compareWithMenu/compareWithGroup"
                          definitionId="jp.updateit.subclipse.ui.compareWithRevision"
                id="jp.updateit.subclipse.ui.compareWithRevision">
@@ -498,7 +498,7 @@
                label="%CompareWithHeadAction.label"
                helpContextId="jp.updateit.subclipse.ui.compare_with_latest_action_context"
                tooltip="%CompareWithHeadAction.tooltip"
-               class="org.tigris.subversion.subclipse.ui.actions.CompareWithHeadRevisionAction"
+               class="jp.updateit.subclipse.ui.actions.CompareWithHeadRevisionAction"
                menubarPath="compareWithMenu/compareWithGroup"
                          definitionId="jp.updateit.subclipse.ui.compareWithHead"
                id="jp.updateit.subclipse.ui.compareWithHead">
@@ -507,21 +507,21 @@
                label="%CompareWithBaseAction.label"
                helpContextId="jp.updateit.subclipse.ui.compare_with_base_action_context"
                tooltip="%CompareWithBaseAction.tooltip"
-               class="org.tigris.subversion.subclipse.ui.actions.CompareWithBaseRevisionAction"
+               class="jp.updateit.subclipse.ui.actions.CompareWithBaseRevisionAction"
                menubarPath="compareWithMenu/compareWithGroup"
                          definitionId="jp.updateit.subclipse.ui.compareWithBase"
                id="jp.updateit.subclipse.ui.compareWithBase">
          </action>
          <action
                label="%ExportAction.label"
-               class="org.tigris.subversion.subclipse.ui.actions.ExportAction"
+               class="jp.updateit.subclipse.ui.actions.ExportAction"
                menubarPath="team.main/group7"
                definitionId="jp.updateit.subclipse.ui.export"
                id="jp.updateit.subclipse.ui.export">
          </action>
          <action
                label="%CopyAction.label"
-               class="org.tigris.subversion.subclipse.ui.actions.CopyAction"
+               class="jp.updateit.subclipse.ui.actions.CopyAction"
                menubarPath="team.main/group7"
                definitionId="jp.updateit.subclipse.ui.copy"
                id="jp.updateit.subclipse.ui.copy">
@@ -530,20 +530,20 @@
                label="%ResolveAction.label"
                helpContextId="jp.updateit.subclipse.ui.team_resolve_action_context"
                tooltip="%ResolveAction.tooltip"
-               class="org.tigris.subversion.subclipse.ui.actions.ResolveActionWithChoices"
+               class="jp.updateit.subclipse.ui.actions.ResolveActionWithChoices"
                menubarPath="team.main/group6"
                id="jp.updateit.subclipse.ui.resolve">
          </action>
          <action
                label="%EditPropertyConflictsAction.label"
-               class="org.tigris.subversion.subclipse.ui.actions.EditPropertyConflictsAction"
+               class="jp.updateit.subclipse.ui.actions.EditPropertyConflictsAction"
                menubarPath="team.main/group6"
                id="jp.updateit.subclipse.ui.editPropertyConflicts">
          </action>         
          <action
                label="%EditConflictsAction.label"
                helpContextId="jp.updateit.subclipse.ui.team_edit_conflicts_action_context"
-               class="org.tigris.subversion.subclipse.ui.actions.EditConflictsAction"
+               class="jp.updateit.subclipse.ui.actions.EditConflictsAction"
                tooltip="%EditConflictsAction.tooltip"
                menubarPath="team.main/group6"
                id="jp.updateit.subclipse.ui.editConflicts">
@@ -551,7 +551,7 @@
          <action
                label="%RevertAction.label"
                helpContextId="jp.updateit.subclipse.ui.team_revert_action_context"
-               class="org.tigris.subversion.subclipse.ui.actions.RevertAction"
+               class="jp.updateit.subclipse.ui.actions.RevertAction"
                tooltip="%RevertAction.tooltip"
                menubarPath="team.main/group6"
                definitionId="jp.updateit.subclipse.ui.revert"
@@ -560,7 +560,7 @@
          <action
                label="%SetSvnProperty.label"
                helpContextId="jp.updateit.subclipse.ui.team_set_svnpropery_action_context"
-               class="org.tigris.subversion.subclipse.ui.actions.SetSvnPropertyAction"
+               class="jp.updateit.subclipse.ui.actions.SetSvnPropertyAction"
                tooltip="%SetSvnProperty.tooltip"
                menubarPath="team.main/group5"
                definitionId="jp.updateit.subclipse.ui.setsvnproperty"
@@ -570,7 +570,7 @@
         <action
                label="%ShowRevisionPropertiesAction.label"
                helpContextId="jp.updateit.subclipse.ui.rev_properties_view_context"
-               class="org.tigris.subversion.subclipse.ui.actions.ShowSvnRevPropertiesAction"
+               class="jp.updateit.subclipse.ui.actions.ShowSvnRevPropertiesAction"
                tooltip="%ShowRevisionPropertiesAction.tooltip"
                menubarPath="team.main/group4"
                id="jp.updateit.subclipse.ui.showRevisionProperties">
@@ -579,7 +579,7 @@
          <action
                label="%ShowSvnPropertiesAction.label"
                helpContextId="jp.updateit.subclipse.ui.properties_view_context"
-               class="org.tigris.subversion.subclipse.ui.actions.ShowSvnPropertiesAction"
+               class="jp.updateit.subclipse.ui.actions.ShowSvnPropertiesAction"
                tooltip="%ShowSvnPropertiesAction.tooltip"
                menubarPath="team.main/group4"
                definitionId="jp.updateit.subclipse.ui.showsvnproperties"
@@ -588,7 +588,7 @@
          <action
                label="%IgnoreAction.label"
                helpContextId="jp.updateit.subclipse.ui.team_ignore_action_context"
-               class="org.tigris.subversion.subclipse.ui.actions.IgnoreAction"
+               class="jp.updateit.subclipse.ui.actions.IgnoreAction"
                tooltip="%IgnoreAction.tooltip"
                definitionId="jp.updateit.subclipse.ui.ignore"
                menubarPath="team.main/group5"
@@ -597,7 +597,7 @@
          <action
                label="%AddAction.label"
                helpContextId="jp.updateit.subclipse.ui.team_add_action_context"
-               class="org.tigris.subversion.subclipse.ui.actions.AddAction"
+               class="jp.updateit.subclipse.ui.actions.AddAction"
                tooltip="%AddAction.tooltip"
                definitionId="jp.updateit.subclipse.ui.add"
                menubarPath="team.main/group5"
@@ -605,7 +605,7 @@
          </action>
          <action
                label="%ShowTreeConflictsAction.label"
-               class="org.tigris.subversion.subclipse.ui.actions.ShowTreeConflictsAction"
+               class="jp.updateit.subclipse.ui.actions.ShowTreeConflictsAction"
                definitionId="jp.updateit.subclipse.ui.actions.ShowTreeConflictsAction"
                menubarPath="team.main/group4"
                icon="icons/full/cview16/tree_conflicts_view.gif"
@@ -614,7 +614,7 @@
          <action
                label="%ShowHistoryAction.label"
                helpContextId="jp.updateit.subclipse.ui.show_in_history_action_context"
-               class="org.tigris.subversion.subclipse.ui.actions.ShowResourceInHistoryAction"
+               class="jp.updateit.subclipse.ui.actions.ShowResourceInHistoryAction"
                tooltip="%ShowHistoryAction.tooltip"
                definitionId="jp.updateit.subclipse.ui.showresourceinhistoryaction"
                menubarPath="team.main/group4"
@@ -623,7 +623,7 @@
          <action
                label="%SwitchAction.label"
                helpContextId="jp.updateit.subclipse.ui.team_switch_action_context"
-               class="org.tigris.subversion.subclipse.ui.actions.SwitchAction"
+               class="jp.updateit.subclipse.ui.actions.SwitchAction"
                tooltip="%SwitchAction.tooltip"
                menubarPath="team.main/group2"
                enablesFor="1"
@@ -633,7 +633,7 @@
          <action
                label="%MergeAction.label"
                helpContextId="jp.updateit.subclipse.ui.team_merge_action_context"
-               class="org.tigris.subversion.subclipse.ui.actions.ConfigurableMergeAction"
+               class="jp.updateit.subclipse.ui.actions.ConfigurableMergeAction"
                tooltip="%MergeAction.tooltip"
                menubarPath="team.main/group2"
                definitionId="jp.updateit.subclipse.ui.merge"
@@ -643,7 +643,7 @@
          <action
                label="%BranchTagAction.label"
                helpContextId="jp.updateit.subclipse.ui.team_branchtag_action_context"
-               class="org.tigris.subversion.subclipse.ui.actions.BranchTagAction"
+               class="jp.updateit.subclipse.ui.actions.BranchTagAction"
                tooltip="%BranchTagAction.tooltip"
                menubarPath="team.main/group2"
                enablesFor="1"
@@ -653,7 +653,7 @@
          <action
                label="%generatediff.label"
                helpContextId="jp.updateit.subclipse.ui.team_create_patch_action_context"
-               class="org.tigris.subversion.subclipse.ui.actions.GenerateDiffFileAction"
+               class="jp.updateit.subclipse.ui.actions.GenerateDiffFileAction"
                tooltip="%generatediff.tooltip"
                menubarPath="team.main/group1"
                definitionId="jp.updateit.subclipse.ui.GenerateDiff"
@@ -662,7 +662,7 @@
          <action
                label="%UpdateDialogAction.label"
                helpContextId="jp.updateit.subclipse.ui.team_update_action_context"
-               class="org.tigris.subversion.subclipse.ui.actions.UpdateDialogAction"
+               class="jp.updateit.subclipse.ui.actions.UpdateDialogAction"
                tooltip="%UpdateAction.tooltip"
                menubarPath="team.main/group1"
                definitionId="jp.updateit.subclipse.ui.updateDialog"
@@ -671,7 +671,7 @@
          <action
                label="%UpdateAction.label"
                helpContextId="jp.updateit.subclipse.ui.team_update_action_context"
-               class="org.tigris.subversion.subclipse.ui.actions.UpdateAction"
+               class="jp.updateit.subclipse.ui.actions.UpdateAction"
                tooltip="%UpdateAction.tooltip"
                menubarPath="team.main/group1"
                definitionId="jp.updateit.subclipse.ui.update"
@@ -680,7 +680,7 @@
          <action
                label="%CommitAction.label"
                helpContextId="jp.updateit.subclipse.ui.team_commit_action_context"
-               class="org.tigris.subversion.subclipse.ui.actions.CommitAction"
+               class="jp.updateit.subclipse.ui.actions.CommitAction"
                tooltip="%CommitAction.tooltip"
                menubarPath="team.main/group1"
                          definitionId="jp.updateit.subclipse.ui.commit"
@@ -689,7 +689,7 @@
          <action
                label="%SynchronizeAction.label"
                helpContextId="jp.updateit.subclipse.ui.team_synchronize_action_context"
-               class="org.tigris.subversion.subclipse.ui.actions.SynchronizeAction"
+               class="jp.updateit.subclipse.ui.actions.SynchronizeAction"
                tooltip="%SynchronizeAction.tooltip"
                menubarPath="team.main/group1"
                definitionId="jp.updateit.subclipse.ui.synchronize"
@@ -707,7 +707,7 @@
          <action
                label="%ConfigureTagsAction.label"
                icon="icons/full/obj16/versions_rep.gif"
-               class="org.tigris.subversion.subclipse.ui.actions.ConfigureTagsAction"
+               class="jp.updateit.subclipse.ui.actions.ConfigureTagsAction"
                menubarPath="team.main/group7"
                id="jp.updateit.subclipse.ui.configureTags">
          </action>         
@@ -723,7 +723,7 @@
          <action
                label="%UnlockAction.label"
                helpContextId="jp.updateit.subclipse.ui.team_unlock_action_context"
-               class="org.tigris.subversion.subclipse.ui.actions.UnlockAction"
+               class="jp.updateit.subclipse.ui.actions.UnlockAction"
                tooltip="%UnlockAction.tooltip"
                menubarPath="team.main/group6"
                definitionId="jp.updateit.subclipse.ui.unlock"
@@ -732,7 +732,7 @@
          <action
                label="%LockAction.label"
                helpContextId="jp.updateit.subclipse.ui.team_lock_action_context"
-               class="org.tigris.subversion.subclipse.ui.actions.LockAction"
+               class="jp.updateit.subclipse.ui.actions.LockAction"
                tooltip="%LockAction.tooltip"
                menubarPath="team.main/group6"
                definitionId="jp.updateit.subclipse.ui.lock"
@@ -741,7 +741,7 @@
          <action
                label="%ReplaceWithRevisionAction.label"
                helpContextId="jp.updateit.subclipse.ui.replace_with_revision_action_context"
-               class="org.tigris.subversion.subclipse.ui.actions.ReplaceWithRevisionAction"
+               class="jp.updateit.subclipse.ui.actions.ReplaceWithRevisionAction"
                tooltip="%ReplaceWithRevisionAction.tooltip"
                menubarPath="replaceWithMenu/replaceWithGroup"
                id="jp.updateit.subclipse.ui.replaceWithRevision">
@@ -749,7 +749,7 @@
          <action
                label="%ShowAnnotationAction.label"
                helpContextId="jp.updateit.subclipse.ui.get_annotate_action_context"
-               class="org.tigris.subversion.subclipse.ui.actions.ShowAnnotationAction"
+               class="jp.updateit.subclipse.ui.actions.ShowAnnotationAction"
                tooltip="%ShowAnnotationAction.tooltip"
                menubarPath="team.main/group4"
                definitionId="jp.updateit.subclipse.ui.showannotation"
@@ -764,7 +764,7 @@
             adaptable="true"
             label="%DecoratorStandard.name"
             state="true"
-            class="org.tigris.subversion.subclipse.ui.decorator.SVNLightweightDecorator"
+            class="jp.updateit.subclipse.ui.decorator.SVNLightweightDecorator"
             id="jp.updateit.subclipse.ui.decorator">
          <description>
             %DecoratorStandard.desc
@@ -782,7 +782,7 @@
          <action
                label="%SVNActionSet.newLabel"
                icon="icons/full/wizards/newlocation_wiz.gif"
-               class="org.tigris.subversion.subclipse.ui.actions.NewRepositoryAction"
+               class="jp.updateit.subclipse.ui.actions.NewRepositoryAction"
                tooltip="%SVNActionSet.newTooltip"
                toolbarPath="actions"
                id="org.tigris.subversion.ui.actions.NewRepositoryAction">
@@ -794,7 +794,7 @@
       <wizard
             name="%SharingWizard.name"
             icon="icons/full/wizards/newconnect_wiz.gif"
-            class="org.tigris.subversion.subclipse.ui.wizards.sharing.SharingWizard"
+            class="jp.updateit.subclipse.ui.wizards.sharing.SharingWizard"
             id="jp.updateit.subclipse.ui.SharingWizard">
       </wizard>
    </extension>
@@ -809,7 +809,7 @@
       <page
             name="%PreferencePage.name"
             category="org.eclipse.team.ui.TeamPreferences"
-            class="org.tigris.subversion.subclipse.ui.preferences.SVNPreferencesPage"
+            class="jp.updateit.subclipse.ui.preferences.SVNPreferencesPage"
             id="jp.updateit.subclipse.ui.SVNPreferences">
          <keywordReference
                id="jp.updateit.subclipse.ui.svn">
@@ -820,7 +820,7 @@
          point="org.eclipse.ui.preferencePages">
       <page
             category="jp.updateit.subclipse.ui.SVNPreferences"
-            class="org.tigris.subversion.subclipse.ui.preferences.SVNMenuIconsPreferencesPage"
+            class="jp.updateit.subclipse.ui.preferences.SVNMenuIconsPreferencesPage"
             id="jp.updateit.subclipse.ui.SVNMenuIconsPreferences"
             name="%MenuIconsPreferencePage.name">
          <keywordReference
@@ -833,7 +833,7 @@
       <page
             name="%DecoratorPreferencePage.name"
             category="jp.updateit.subclipse.ui.SVNPreferences"
-            class="org.tigris.subversion.subclipse.ui.preferences.SVNDecoratorPreferencesPage"
+            class="jp.updateit.subclipse.ui.preferences.SVNDecoratorPreferencesPage"
             id="jp.updateit.subclipse.ui.SVNDecoratorPreferences">
             <keywordReference id="jp.updateit.subclipse.ui.svn"/>
       </page>
@@ -843,7 +843,7 @@
       <page
             name="%ConsolePreferencePage.name"
             category="jp.updateit.subclipse.ui.SVNPreferences"
-            class="org.tigris.subversion.subclipse.ui.console.ConsolePreferencesPage"
+            class="jp.updateit.subclipse.ui.console.ConsolePreferencesPage"
             id="jp.updateit.subclipse.ui.ConsolePreferences">
          <keywordReference
                id="jp.updateit.subclipse.ui.svn">
@@ -855,7 +855,7 @@
       <page
             name="%UpdateToHeadPreferencePage.name"
             category="jp.updateit.subclipse.ui.SVNPreferences"
-            class="org.tigris.subversion.subclipse.ui.preferences.UpdateToHeadPreferencePage"
+            class="jp.updateit.subclipse.ui.preferences.UpdateToHeadPreferencePage"
             id="jp.updateit.subclipse.ui.preferences.UpdateToHeadPreferencePage">
          <keywordReference
                id="jp.updateit.subclipse.ui.svn">
@@ -867,14 +867,14 @@
       <page
             name="%DiffMergePreferencePage.name"
             category="jp.updateit.subclipse.ui.SVNPreferences"
-            class="org.tigris.subversion.subclipse.ui.conflicts.DiffMergePreferencePage"
+            class="jp.updateit.subclipse.ui.conflicts.DiffMergePreferencePage"
             id="jp.updateit.subclipse.ui.DiffMergePreferences">
             <keywordReference id="jp.updateit.subclipse.ui.svn"/>
       </page>
       <page
             name="%MergeFileAssociationPreferencePage.name"
             category="jp.updateit.subclipse.ui.DiffMergePreferences"
-            class="org.tigris.subversion.subclipse.ui.conflicts.MergeFileAssociationPreferencePage"
+            class="jp.updateit.subclipse.ui.conflicts.MergeFileAssociationPreferencePage"
             id="jp.updateit.subclipse.ui.conflicts.MergeFileAssociationPreferencePage">
             <keywordReference id="jp.updateit.subclipse.ui.svn"/>
       </page>      
@@ -884,7 +884,7 @@
       <page
             name="%CommentsPreferencePage.name"
             category="jp.updateit.subclipse.ui.SVNPreferences"
-            class="org.tigris.subversion.subclipse.ui.comments.CommentTemplatesPreferencePage"
+            class="jp.updateit.subclipse.ui.comments.CommentTemplatesPreferencePage"
             id="jp.updateit.subclipse.ui.CommentTemplatesPreferences">
             <keywordReference id="jp.updateit.subclipse.ui.svn"/>
       </page>
@@ -895,7 +895,7 @@
             objectClass="org.eclipse.core.resources.IResource"
             adaptable="true"
             name="%svnPropertyPage.name"
-            class="org.tigris.subversion.subclipse.ui.properties.SVNPropertyPage"
+            class="jp.updateit.subclipse.ui.properties.SVNPropertyPage"
             id="jp.updateit.subclipse.ui.properties.SVNPropertyPage">
          <filter
                name="projectPersistentProperty"
@@ -903,9 +903,9 @@
          </filter>
       </page>
       <page
-            objectClass="org.tigris.subversion.subclipse.core.ISVNRepositoryLocation"
+            objectClass="jp.updateit.subclipse.core.ISVNRepositoryLocation"
             name="%SVN"
-            class="org.tigris.subversion.subclipse.ui.properties.SVNRepositoryPropertiesPage"
+            class="jp.updateit.subclipse.ui.properties.SVNRepositoryPropertiesPage"
             id="jp.updateit.subclipse.ui.properties.SVNRepositoryPropertiesPage">
       </page>
    </extension>
@@ -915,7 +915,7 @@
             persistent="true"
             name="%SVNWorkspaceParticipant"
             icon="icons/full/cview16/svn_persp.gif"
-            class="org.tigris.subversion.subclipse.ui.subscriber.SVNSynchronizeParticipant"
+            class="jp.updateit.subclipse.ui.subscriber.SVNSynchronizeParticipant"
             id="jp.updateit.subclipse.participant">
       </participant>
    </extension>
@@ -925,7 +925,7 @@
             name="%syncWizard.name"
             icon="icons/full/cview16/svn_persp.gif"
             description="%syncWizard.description"
-            class="org.tigris.subversion.subclipse.ui.SynchronizeWizard"
+            class="jp.updateit.subclipse.ui.SynchronizeWizard"
             id="jp.updateit.subclipse.synchronizeWizard">
       </wizard>
    </extension>
@@ -933,7 +933,7 @@
          point="org.eclipse.ui.workbench.texteditor.quickDiffReferenceProvider">
       <referenceprovider
             label="%svnQuickDiff.label"
-            class="org.tigris.subversion.subclipse.ui.SVNPristineCopyQuickDiffProvider"
+            class="jp.updateit.subclipse.ui.SVNPristineCopyQuickDiffProvider"
             id="jp.updateit.subclipse.quickdiff.providers.SVNReferenceProvider">
       </referenceprovider>
    </extension>
@@ -1018,7 +1018,7 @@
 	<extension
 		point="org.eclipse.ui.ide.markerResolution">
 		<markerResolutionGenerator
-			class="org.tigris.subversion.subclipse.ui.decorator.ConflictResolutionGenerator"
+			class="jp.updateit.subclipse.ui.decorator.ConflictResolutionGenerator"
             markerType="jp.updateit.subclipse.ui.conflictMarker">
 		</markerResolutionGenerator>
 	</extension> 
@@ -1203,7 +1203,7 @@ For example:
                 definitionId="jp.updateit.subclipse.ui.GenerateDiff"
 				label="%generatediff.label"
 				icon="icons/full/empty/empty.gif"
-				class="org.tigris.subversion.subclipse.ui.actions.GenerateDiffFileAction"
+				class="jp.updateit.subclipse.ui.actions.GenerateDiffFileAction"
 				tooltip="%generatediff.tooltip"
                 menubarPath="jp.updateit.subclipse.svnmenu/SVNGroupMenu1"
                 id="jp.updateit.subclipse.ui.GenerateDiff">
@@ -1212,7 +1212,7 @@ For example:
                 definitionId="jp.updateit.subclipse.ui.updateDialog"
                 label="%UpdateDialogAction.label"
                 icon="icons/full/empty/empty.gif"
-                class="org.tigris.subversion.subclipse.ui.actions.UpdateDialogAction"
+                class="jp.updateit.subclipse.ui.actions.UpdateDialogAction"
                 tooltip="%UpdateAction.tooltip"
                 menubarPath="jp.updateit.subclipse.svnmenu/SVNGroupMenu1"
                 id="jp.updateit.subclipse.ui.updateDialog">
@@ -1221,7 +1221,7 @@ For example:
                 definitionId="jp.updateit.subclipse.ui.update"
 				label="%UpdateAction.label"
 				icon="icons/full/empty/empty.gif"
-				class="org.tigris.subversion.subclipse.ui.actions.UpdateAction"
+				class="jp.updateit.subclipse.ui.actions.UpdateAction"
 				tooltip="%UpdateAction.tooltip"
                 menubarPath="jp.updateit.subclipse.svnmenu/SVNGroupMenu1"
                 id="jp.updateit.subclipse.ui.update">
@@ -1232,7 +1232,7 @@ For example:
 				icon="icons/full/empty/empty.gif"
 				allowLabelUpdate="false"
 				retarget="false"
-				class="org.tigris.subversion.subclipse.ui.actions.CommitAction"
+				class="jp.updateit.subclipse.ui.actions.CommitAction"
 				tooltip="%CommitAction.tooltip"
                 menubarPath="jp.updateit.subclipse.svnmenu/SVNGroupMenu1"
                 id="jp.updateit.subclipse.ui.commit">
@@ -1242,7 +1242,7 @@ For example:
 				label="%SynchronizeCommand.label"
 				icon="icons/full/empty/empty.gif"
                 helpContextId="jp.updateit.subclipse.ui.team_synchronize_action_context"
-				class="org.tigris.subversion.subclipse.ui.actions.SynchronizeAction"
+				class="jp.updateit.subclipse.ui.actions.SynchronizeAction"
 				tooltip="%SynchronizeAction.tooltip"
                 menubarPath="jp.updateit.subclipse.svnmenu/SVNGroupMenu1"
                 id="jp.updateit.subclipse.ui.synchronize">
@@ -1252,7 +1252,7 @@ For example:
 				label="%CheckoutWizard.label"
 				icon="icons/full/wizards/newconnect_wiz.gif"
 				tooltip="%CheckoutWizard.tooltip"
-				class="org.tigris.subversion.subclipse.ui.actions.CheckoutWizardAction"
+				class="jp.updateit.subclipse.ui.actions.CheckoutWizardAction"
 				toolbarPath="SVNToolbar"
                 menubarPath="jp.updateit.subclipse.svnmenu/SVNGroupMenu1"
                 id="jp.updateit.subclipse.ui.checkout">
@@ -1263,7 +1263,7 @@ For example:
 				label="%SwitchCommand.label"
 				icon="icons/full/empty/empty.gif"
                 helpContextId="jp.updateit.subclipse.ui.team_switch_action_context"
-				class="org.tigris.subversion.subclipse.ui.actions.SwitchAction"
+				class="jp.updateit.subclipse.ui.actions.SwitchAction"
 				tooltip="%SwitchAction.tooltip"
                 menubarPath="jp.updateit.subclipse.svnmenu/SVNGroupMenu2"
                 id="jp.updateit.subclipse.ui.switch">
@@ -1273,7 +1273,7 @@ For example:
 				label="%MergeAction.label"
 				icon="icons/full/lucide/git-merge.png"
                 helpContextId="jp.updateit.subclipse.ui.team_merge_action_context"
-				class="org.tigris.subversion.subclipse.ui.actions.ConfigurableMergeAction"
+				class="jp.updateit.subclipse.ui.actions.ConfigurableMergeAction"
 				tooltip="%MergeAction.tooltip"
                 menubarPath="jp.updateit.subclipse.svnmenu/SVNGroupMenu2"
                 id="jp.updateit.subclipse.ui.merge">
@@ -1283,7 +1283,7 @@ For example:
 				label="%BranchTagAction.label"
 				icon="icons/full/empty/empty.gif"
                 helpContextId="jp.updateit.subclipse.ui.team_branchtag_action_context"
-				class="org.tigris.subversion.subclipse.ui.actions.BranchTagAction"
+				class="jp.updateit.subclipse.ui.actions.BranchTagAction"
 				tooltip="%BranchTagAction.tooltip"
                 menubarPath="jp.updateit.subclipse.svnmenu/SVNGroupMenu2"
                 id="jp.updateit.subclipse.ui.branchtag">
@@ -1294,7 +1294,7 @@ For example:
 				label="%ShowAnnotationCommand.label"
 				icon="icons/full/cview16/annotate_view.gif"
                 helpContextId="jp.updateit.subclipse.ui.get_annotate_action_context"
-				class="org.tigris.subversion.subclipse.ui.actions.ShowAnnotationAction"
+				class="jp.updateit.subclipse.ui.actions.ShowAnnotationAction"
 				tooltip="%ShowAnnotationAction.tooltip"
                 menubarPath="jp.updateit.subclipse.svnmenu/SVNGroupMenu3"
                 id="jp.updateit.subclipse.ui.showannotation">
@@ -1304,7 +1304,7 @@ For example:
 				label="%ShowSvnPropertiesAction.label"
 				icon="icons/full/cview16/props_view.gif"
                 helpContextId="jp.updateit.subclipse.ui.properties_view_context"
-				class="org.tigris.subversion.subclipse.ui.actions.ShowSvnPropertiesAction"
+				class="jp.updateit.subclipse.ui.actions.ShowSvnPropertiesAction"
 				tooltip="%ShowSvnPropertiesAction.tooltip"
                 menubarPath="jp.updateit.subclipse.svnmenu/SVNGroupMenu3"
                 id="jp.updateit.subclipse.ui.showsvnproperties">
@@ -1313,7 +1313,7 @@ For example:
                 definitionId="jp.updateit.subclipse.ui.actions.ShowTreeConflictsAction"
 				label="%ShowTreeConflictsAction.label"
 				icon="icons/full/cview16/tree_conflicts_view.gif"
-				class="org.tigris.subversion.subclipse.ui.actions.ShowTreeConflictsAction"
+				class="jp.updateit.subclipse.ui.actions.ShowTreeConflictsAction"
                 menubarPath="jp.updateit.subclipse.svnmenu/SVNGroupMenu3"
                 id="jp.updateit.subclipse.ui.actions.ShowTreeConflictsAction">
 			</action>			
@@ -1322,7 +1322,7 @@ For example:
 				label="%ShowHistoryAction.label"
 				icon="icons/full/cview16/history_view.gif"
                 helpContextId="jp.updateit.subclipse.ui.show_in_history_action_context"
-				class="org.tigris.subversion.subclipse.ui.actions.ShowResourceInHistoryAction"
+				class="jp.updateit.subclipse.ui.actions.ShowResourceInHistoryAction"
 				tooltip="%ShowHistoryAction.tooltip"
                 menubarPath="jp.updateit.subclipse.svnmenu/SVNGroupMenu3"
                 id="jp.updateit.subclipse.ui.showresourceinhistoryaction">
@@ -1333,7 +1333,7 @@ For example:
 				label="%SetSvnProperty.label"
 				icon="icons/full/empty/empty.gif"
                 helpContextId="jp.updateit.subclipse.ui.team_set_svnpropery_action_context"
-				class="org.tigris.subversion.subclipse.ui.actions.SetSvnPropertyAction"
+				class="jp.updateit.subclipse.ui.actions.SetSvnPropertyAction"
 				tooltip="%SetSvnProperty.tooltip"
                 menubarPath="jp.updateit.subclipse.svnmenu/SVNGroupMenu4"
                 id="jp.updateit.subclipse.ui.setsvnproperty">
@@ -1343,7 +1343,7 @@ For example:
 				label="%IgnoreAction.label"
 				icon="icons/full/empty/empty.gif"
                 helpContextId="jp.updateit.subclipse.ui.team_ignore_action_context"
-				class="org.tigris.subversion.subclipse.ui.actions.IgnoreAction"
+				class="jp.updateit.subclipse.ui.actions.IgnoreAction"
 				tooltip="%IgnoreAction.tooltip"
                 menubarPath="jp.updateit.subclipse.svnmenu/SVNGroupMenu4"
                 id="jp.updateit.subclipse.ui.ignore">
@@ -1353,7 +1353,7 @@ For example:
 				label="%AddAction.label"
 				icon="icons/full/empty/empty.gif"
                 helpContextId="jp.updateit.subclipse.ui.team_add_action_context"
-				class="org.tigris.subversion.subclipse.ui.actions.AddAction"
+				class="jp.updateit.subclipse.ui.actions.AddAction"
 				tooltip="%AddAction.tooltip"
                 menubarPath="jp.updateit.subclipse.svnmenu/SVNGroupMenu4"
                 id="jp.updateit.subclipse.ui.add">
@@ -1364,7 +1364,7 @@ For example:
 				label="%UnlockAction.label"
 				icon="icons/full/empty/empty.gif"
                 helpContextId="jp.updateit.subclipse.ui.team_unlock_action_context"
-				class="org.tigris.subversion.subclipse.ui.actions.UnlockAction"
+				class="jp.updateit.subclipse.ui.actions.UnlockAction"
 				tooltip="%UnlockAction.tooltip"
                 menubarPath="jp.updateit.subclipse.svnmenu/SVNGroupMenu5"
                 id="jp.updateit.subclipse.ui.unlock">
@@ -1374,7 +1374,7 @@ For example:
 				label="%LockAction.label"
 				icon="icons/full/empty/empty.gif"
                 helpContextId="jp.updateit.subclipse.ui.team_lock_action_context"
-				class="org.tigris.subversion.subclipse.ui.actions.LockAction"
+				class="jp.updateit.subclipse.ui.actions.LockAction"
 				tooltip="%LockAction.tooltip"
                 menubarPath="jp.updateit.subclipse.svnmenu/SVNGroupMenu5"
                 id="jp.updateit.subclipse.ui.lock">
@@ -1383,7 +1383,7 @@ For example:
                 definitionId="jp.updateit.subclipse.ui.resolve"
 				label="%ResolveAction.label"
 				icon="icons/full/empty/empty.gif"
-				class="org.tigris.subversion.subclipse.ui.actions.ResolveActionWithChoices"
+				class="jp.updateit.subclipse.ui.actions.ResolveActionWithChoices"
                 menubarPath="jp.updateit.subclipse.svnmenu/SVNGroupMenu5"
                 id="jp.updateit.subclipse.ui.resolve">
 			</action>				
@@ -1391,7 +1391,7 @@ For example:
                 definitionId="jp.updateit.subclipse.ui.editConflicts"
 				label="%EditConflictsAction.label"
 				icon="icons/full/empty/empty.gif"
-				class="org.tigris.subversion.subclipse.ui.actions.EditConflictsAction"
+				class="jp.updateit.subclipse.ui.actions.EditConflictsAction"
                 menubarPath="jp.updateit.subclipse.svnmenu/SVNGroupMenu5"
                 id="jp.updateit.subclipse.ui.editConflicts">
 			</action>			
@@ -1400,7 +1400,7 @@ For example:
 				label="%RevertAction.label"
 				icon="icons/full/empty/empty.gif"
                 helpContextId="jp.updateit.subclipse.ui.team_revert_action_context"
-				class="org.tigris.subversion.subclipse.ui.actions.RevertAction"
+				class="jp.updateit.subclipse.ui.actions.RevertAction"
 				tooltip="%RevertAction.tooltip"
                 menubarPath="jp.updateit.subclipse.svnmenu/SVNGroupMenu5"
                 id="jp.updateit.subclipse.ui.revert">
@@ -1410,7 +1410,7 @@ For example:
                 definitionId="jp.updateit.subclipse.ui.export"
 				label="%ExportAction.label"
 				icon="icons/full/empty/empty.gif"
-				class="org.tigris.subversion.subclipse.ui.actions.ExportAction"
+				class="jp.updateit.subclipse.ui.actions.ExportAction"
 				tooltip="%ExportAction.tooltip"
                 menubarPath="jp.updateit.subclipse.svnmenu/SVNGroupMenu6"
                 id="jp.updateit.subclipse.ui.export">
@@ -1419,7 +1419,7 @@ For example:
                 definitionId="jp.updateit.subclipse.ui.copy"
 				label="%CopyAction.label"
 				icon="icons/full/empty/empty.gif"
-				class="org.tigris.subversion.subclipse.ui.actions.CopyAction"
+				class="jp.updateit.subclipse.ui.actions.CopyAction"
 				tooltip="%CopyAction.tooltip"
                 menubarPath="jp.updateit.subclipse.svnmenu/SVNGroupMenu6"
                 id="jp.updateit.subclipse.ui.copy">
@@ -1428,7 +1428,7 @@ For example:
 	      label="%UpgradeAction.label"
 	      icon="icons/full/empty/empty.gif"
           helpContextId="jp.updateit.subclipse.ui.team_upgrade_action_context"
-	      class="org.tigris.subversion.subclipse.ui.actions.UpgradeAction"
+	      class="jp.updateit.subclipse.ui.actions.UpgradeAction"
 	      tooltip="%UpgradeAction.tooltip"
               definitionId="jp.updateit.subclipse.ui.upgrade"
                 menubarPath="jp.updateit.subclipse.svnmenu/SVNGroupMenu6"
@@ -1438,7 +1438,7 @@ For example:
 	      label="%RefreshCleanupAction.label"
 	      icon="icons/full/empty/empty.gif"
           helpContextId="jp.updateit.subclipse.ui.team_cleanup_action_context"
-	      class="org.tigris.subversion.subclipse.ui.actions.CleanupAction"
+	      class="jp.updateit.subclipse.ui.actions.CleanupAction"
 	      tooltip="%CleanupAction.tooltip"
               definitionId="jp.updateit.subclipse.ui.cleanup"
                 menubarPath="jp.updateit.subclipse.svnmenu/SVNGroupMenu6"
@@ -1449,7 +1449,7 @@ For example:
                 definitionId="jp.updateit.subclipse.ui.compareWithBranchTag"
 				label="%CompareWithBranchTagCommand.label"
 				icon="icons/full/empty/empty.gif"
-        class="org.tigris.subversion.subclipse.ui.actions.ShowDifferencesAsUnifiedDiffActionWC"
+        class="jp.updateit.subclipse.ui.actions.ShowDifferencesAsUnifiedDiffActionWC"
 				tooltip="%CompareWithBranchTagCommand.label"
                 menubarPath="jp.updateit.subclipse.svnmenu/SVNGroupMenu7"
                 id="jp.updateit.subclipse.ui.compareWithBranchTag">
@@ -1458,7 +1458,7 @@ For example:
                 definitionId="jp.updateit.subclipse.ui.compareWithRevision"
 				label="%CompareWithRevisionAction.tooltip"
 				icon="icons/full/empty/empty.gif"
-        class="org.tigris.subversion.subclipse.ui.actions.CompareWithRevisionAction"
+        class="jp.updateit.subclipse.ui.actions.CompareWithRevisionAction"
 				tooltip="%CompareWithRevisionAction.tooltip"
                 menubarPath="jp.updateit.subclipse.svnmenu/SVNGroupMenu7"
                 id="jp.updateit.subclipse.ui.compareWithRevision">
@@ -1467,7 +1467,7 @@ For example:
                 definitionId="jp.updateit.subclipse.ui.compareWithHead"
 				label="%CompareWithHeadAction.tooltip"
 				icon="icons/full/empty/empty.gif"
-        class="org.tigris.subversion.subclipse.ui.actions.CompareWithHeadRevisionAction"
+        class="jp.updateit.subclipse.ui.actions.CompareWithHeadRevisionAction"
 				tooltip="%CompareWithHeadAction.tooltip"
                 menubarPath="jp.updateit.subclipse.svnmenu/SVNGroupMenu7"
                 id="jp.updateit.subclipse.ui.compareWithHead">
@@ -1476,7 +1476,7 @@ For example:
                 definitionId="jp.updateit.subclipse.ui.compareWithBase"
 				label="%CompareWithBaseAction.tooltip"
 				icon="icons/full/empty/empty.gif"
-        class="org.tigris.subversion.subclipse.ui.actions.CompareWithBaseRevisionAction"
+        class="jp.updateit.subclipse.ui.actions.CompareWithBaseRevisionAction"
 				tooltip="%CompareWithBaseAction.tooltip"
                 menubarPath="jp.updateit.subclipse.svnmenu/SVNGroupMenu7"
                 id="jp.updateit.subclipse.ui.compareWithBase">
@@ -1487,14 +1487,14 @@ For example:
    <extension
          point="org.eclipse.ui.console.consoleFactories">
       <consoleFactory
-            class="org.tigris.subversion.subclipse.ui.console.SVNOutputConsoleFactory"
+            class="jp.updateit.subclipse.ui.console.SVNOutputConsoleFactory"
             icon="/icons/full/cview16/console_view.gif"
             label="%Console.name"/>
    </extension>	  
    <extension
          point="org.eclipse.ui.console.consolePageParticipants">
       <consolePageParticipant
-            class="org.tigris.subversion.subclipse.ui.console.SVNConsolePageParticipant"
+            class="jp.updateit.subclipse.ui.console.SVNConsolePageParticipant"
             id="jp.updateit.subclipse.ui.console.SVNConsolePageParticipant">
          <enablement>
             <instanceof value="jp.updateit.subclipse.ui.console.SVNOutputConsole"/>
@@ -1504,7 +1504,7 @@ For example:
    <extension
          point="org.eclipse.ui.console.consolePatternMatchListeners">
       <consolePatternMatchListener
-            class="org.tigris.subversion.subclipse.ui.console.PathMatcher"
+            class="jp.updateit.subclipse.ui.console.PathMatcher"
             id="ui.consolePatternMatchListener1"
             qualifier=".+"
             regex=".+">
@@ -1520,13 +1520,13 @@ For example:
    <extension
          point="org.eclipse.core.runtime.adapters">
 	  <factory
-            adaptableType="org.tigris.subversion.subclipse.core.SVNTeamProvider"
-            class="org.tigris.subversion.subclipse.ui.repository.model.SVNAdapterFactory">
+            adaptableType="jp.updateit.subclipse.core.SVNTeamProvider"
+            class="jp.updateit.subclipse.ui.repository.model.SVNAdapterFactory">
          <adapter type="org.eclipse.team.ui.history.IHistoryPageSource"/>
       </factory>
 	  <factory
             adaptableType="org.eclipse.team.ui.synchronize.ISynchronizeModelElement"
-            class="org.tigris.subversion.subclipse.ui.repository.model.SVNSyncAdapterFactory">
+            class="jp.updateit.subclipse.ui.repository.model.SVNSyncAdapterFactory">
          <adapter type="org.eclipse.core.resources.IResource"/>
       </factory>      
    </extension>
@@ -1534,7 +1534,7 @@ For example:
    <extension
          point="org.eclipse.ui.dropActions">
       <action
-            class="org.tigris.subversion.subclipse.ui.history.RemoteResourceDropAdapter"
+            class="jp.updateit.subclipse.ui.history.RemoteResourceDropAdapter"
             id="jp.updateit.subclipse.ui.svnRemoteDrop"/>
    </extension>
 
@@ -1679,7 +1679,7 @@ For example:
    </extension>
    <extension
          point="org.eclipse.core.runtime.preferences">
-      <initializer class="org.tigris.subversion.subclipse.ui.SVNUIPreferenceInitializer"/>
+      <initializer class="jp.updateit.subclipse.ui.SVNUIPreferenceInitializer"/>
    </extension>
 
 </plugin>

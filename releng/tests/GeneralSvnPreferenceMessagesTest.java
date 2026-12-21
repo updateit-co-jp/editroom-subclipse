@@ -3,7 +3,8 @@
  * terms of the Eclipse Public License v1.0 which accompanies this distribution,
  * and is available at https://www.eclipse.org/legal/epl-v10.html
  *******************************************************************************/
-package org.tigris.subversion.subclipse.ui;
+
+package jp.updateit.subclipse.ui;
 
 import java.util.List;
 import java.util.Locale;
@@ -12,7 +13,7 @@ import java.util.ResourceBundle;
 /** Verify the messages actually used by the Team > SVN preference page. */
 public final class GeneralSvnPreferenceMessagesTest {
   public static void main(String[] args) {
-    var name = "org.tigris.subversion.subclipse.ui.messages";
+    var name = "jp.updateit.subclipse.ui.messages";
     var en = ResourceBundle.getBundle(name, Locale.ROOT);
     var ja = ResourceBundle.getBundle(name, Locale.JAPAN);
     for (String key : List.of("SVNPreferencePage.useJavaHLCommitHack", "SVNPreferencePage.shareNestedProjects",

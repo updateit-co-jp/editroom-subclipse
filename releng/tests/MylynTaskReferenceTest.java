@@ -3,12 +3,13 @@
  * terms of the Eclipse Public License v1.0 which accompanies this distribution,
  * and is available at https://www.eclipse.org/legal/epl-v10.html
  *******************************************************************************/
-package org.tigris.subversion.subclipse.mylyn.tests;
+
+package jp.updateit.subclipse.mylyn.tests;
 
 import java.util.Objects;
 import org.eclipse.core.runtime.Platform;
 import org.eclipse.mylyn.team.ui.AbstractTaskReference;
-import org.tigris.subversion.subclipse.core.history.LogEntry;
+import jp.updateit.subclipse.core.history.LogEntry;
 
 /**
  * Workbench check for an SVN history row. Compile this class into a test-only copy of the
