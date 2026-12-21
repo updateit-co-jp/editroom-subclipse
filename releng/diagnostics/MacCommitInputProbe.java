@@ -14,7 +14,11 @@ import org.eclipse.equinox.app.IApplicationContext;
 import org.eclipse.jface.action.Action;
 import org.eclipse.jface.viewers.StructuredSelection;
 import org.eclipse.swt.SWT;
+import org.eclipse.swt.custom.ST;
 import org.eclipse.swt.custom.StyledText;
+import org.eclipse.swt.dnd.Clipboard;
+import org.eclipse.swt.dnd.TextTransfer;
+import org.eclipse.swt.dnd.Transfer;
 import org.eclipse.swt.graphics.Point;
 import org.eclipse.swt.widgets.Composite;
 import org.eclipse.swt.widgets.Display;
@@ -39,8 +43,7 @@ public class MacCommitInputProbe implements IApplication {
     private Path fixture;
     private long end;
     private boolean complete;
-    private boolean typedInitially;
-    private int events;
+    private int keyEvents;
 
     @Override public Object start(IApplicationContext context) {
         var args = (String[]) context.getArguments().get(IApplicationContext.APPLICATION_ARGS);
@@ -119,18 +122,15 @@ public class MacCommitInputProbe implements IApplication {
                 wizard = shell;
                 editor = matches.get(0);
                 System.out.println("Actual Team Commit shell: " + shell.getText());
-                editor.addListener(SWT.KeyDown, ev -> {
-                    ++events;
-                    System.out.printf("editor KeyDown=%d key=%d state=%d%n",
-                        (int) ev.character, ev.keyCode, ev.stateMask);
-                });
-                editor.addListener(SWT.Modify, ev ->
-                    System.out.println("editor Modify ("+ editor.getCharCount()+" chars)"));
-                editor.addListener(SWT.Verify, ev ->
-                    System.out.println("editor Verify text length=" + (ev.text == null ? -1 : ev.text.length())));
-                inspect("before-click");
+                editor.addListener(SWT.KeyDown, ev -> keyEvents++);
+                var caret = editor.getLocationAtOffset(0);
+                System.out.printf("Initial comment bounds=%s, caret=%s, client=%s%n",
+                    editor.getBounds(), caret, editor.getClientArea());
+                check(editor.getBounds().y >= 0 && caret.y >= 0
+                    && caret.y + editor.getLineHeight() <= editor.getClientArea().height,
+                    "first comment line is clipped before any resize");
                 click();
-                display.timerExec(400, () -> typeThenCheck(false));
+                display.timerExec(450, this::typeAscii);
                 return;
             }
             if (System.currentTimeMillis() < end) display.timerExec(120, this::detectDialog);
@@ -147,13 +147,6 @@ public class MacCommitInputProbe implements IApplication {
         }
     }
 
-    private void inspect(String stage) {
-        var caret = editor.getLocationAtOffset(editor.getCaretOffset());
-        System.out.printf("%s active=%s focus=%s editable=%s enabled=%s bounds=%s client=%s caret=%s count=%d keys=%d%n",
-            stage, display.getActiveShell() == wizard, editor.isFocusControl(), editor.getEditable(),
-            editor.isEnabled(), editor.getBounds(), editor.getClientArea(), caret, editor.getCharCount(), events);
-    }
-
     private void click() {
         check(editor.getClientArea().height > 10, "comment field has no usable client height");
         Point pt = editor.toDisplay(12, Math.max(6, editor.getLineHeight()/2));
@@ -166,48 +159,39 @@ public class MacCommitInputProbe implements IApplication {
         }
     }
 
-    private void typeThenCheck(boolean afterResize) {
+    private void typeAscii() {
         try {
-            inspect(afterResize ? "after-resize-click" : "after-click");
-            if (!editor.isFocusControl()) {
-                System.out.println("Native click did not focus editor; focus fallback for diagnostic");
-                editor.setFocus();
-            }
-            for (char c : (afterResize ? "def" : "abc").toCharArray()) {
-                for (int kind : new int[]{SWT.KeyDown,SWT.KeyUp}) {
-                    Event ev = new Event(); ev.type=kind; ev.character=c; ev.keyCode=c;
-                    check(display.post(ev), "native key post not accepted by this test runner");
+            check(editor.isFocusControl(), "first click did not focus the visible comment editor");
+            for (char c : "abc".toCharArray()) {
+                for (int kind : new int[]{SWT.KeyDown, SWT.KeyUp}) {
+                    Event ev = new Event(); ev.type = kind; ev.character = c; ev.keyCode = c;
+                    check(display.post(ev), "native key post not accepted");
                 }
             }
-            display.timerExec(700, () -> {
-                try {
-                    inspect(afterResize ? "after-resize-typing" : "after-typing");
-                    if (!afterResize) {
-                        typedInitially=editor.getText().contains("abc");
-                        var size=wizard.getSize();
-                        wizard.setSize(size.x+19,size.y+22);
-                        display.timerExec(350, () -> {
-                            try {
-                                click();
-                                display.timerExec(350, () -> typeThenCheck(true));
-                            } catch (Throwable ex) { stop(ex); }
-                        });
-                    } else {
-                        boolean typedAfter=editor.getText().contains("def");
-                        System.out.printf("RESULT native input before resize=%s after resize=%s events=%d%n",
-                            typedInitially, typedAfter, events);
-                        if (!typedInitially && !typedAfter) {
-                            // Contrast the Java-side event path if hosted native event delivery is restricted.
-                            Event e=new Event(); e.character='z'; e.keyCode='z'; e.doit=true;
-                            editor.notifyListeners(SWT.KeyDown,e);
-                            System.out.println("Synthetic SWT KeyDown reached model=" + editor.getText().contains("z"));
-                        }
-                        complete=true;
-                        wizard.close();
-                    }
-                } catch (Throwable ex) { stop(ex); }
-            });
-        } catch (Throwable ex) { stop(ex); }
+            display.timerExec(700, this::checkText);
+        } catch (Throwable ex) {
+            stop(ex);
+        }
+    }
+
+    private void checkText() {
+        try {
+            check(keyEvents >= 3 && editor.getText().equals("abc"),
+                "native keyboard input did not reach the initial comment");
+            var clipboard = new Clipboard(display);
+            try {
+                clipboard.setContents(new Object[]{"日本語"}, new Transfer[]{TextTransfer.getInstance()});
+                editor.invokeAction(ST.PASTE);
+                check(editor.getText().equals("abc日本語"), "Unicode paste did not reach the comment");
+            } finally {
+                clipboard.dispose();
+            }
+            System.out.println("PASS real macOS Team Commit: first click, ASCII typing and Unicode paste without resize");
+            complete = true;
+            wizard.close();
+        } catch (Throwable ex) {
+            stop(ex);
+        }
     }
 
     private static void check(boolean ok, String message) {
