@@ -8,7 +8,7 @@ from xml.etree import ElementTree
 from zipfile import ZipFile
 
 
-FEATURE = "jp.updateit.subclipse.javahl.linux.integration"
+FEATURE = "jp.updateit.subclipse.javahl.linux"
 FRAGMENT = "jp.updateit.subclipse.javahl.linux.x86_64"
 NOTICES = ("LICENSE", "NOTICE", "PROVENANCE.md", "INPUT-SHA256SUMS", "SHA256SUMS")
 

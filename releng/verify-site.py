@@ -108,9 +108,8 @@ def check_distribution_notices(jar, name):
 
 
 CORE_FEATURE = "jp.updateit.subclipse"
-LINUX_FEATURE = CORE_FEATURE + ".javahl.linux.integration"
+LINUX_FEATURE = CORE_FEATURE + ".javahl.linux"
 LEGACY_PRODUCT = "org.tigris.subversion.subclipse"
-LEGACY_LINUX_FEATURE = CORE_FEATURE + ".javahl.linux"
 
 
 def check_p2_identity(archive, *, javahl=False):
@@ -120,9 +119,8 @@ def check_p2_identity(archive, *, javahl=False):
     for unit in units:
         by_id.setdefault(unit.get("id"), []).append(unit)
     retired = (LEGACY_PRODUCT, "com.collabnet.subversion.merge")
-    old_ids = {LEGACY_LINUX_FEATURE + ".feature.group", LEGACY_LINUX_FEATURE + ".feature.jar"}
     def retired_id(identifier):
-        return identifier in old_ids or any(identifier == p or identifier.startswith(p + ".") for p in retired)
+        return any(identifier == p or identifier.startswith(p + ".") for p in retired)
     for unit in units:
         refs = [unit.get("id")]
         refs.extend(e.get("id", "") for e in unit.findall("update"))

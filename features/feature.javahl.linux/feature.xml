@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <feature
-      id="jp.updateit.subclipse.javahl.linux.integration"
+      id="jp.updateit.subclipse.javahl.linux"
       label="udi-subclipse JavaHL (Linux x86_64)"
       version="1.15.0.qualifier"
       provider-name="update it, Inc."

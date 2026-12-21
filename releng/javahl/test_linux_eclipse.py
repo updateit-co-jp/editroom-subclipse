@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # Copyright (c) 2026 udi-subclipse contributors.
 # SPDX-License-Identifier: EPL-1.0
-"""Exercise the Linux p2 installation and migration in isolated Eclipse workspaces."""
+"""Exercise fresh Linux p2 installations in isolated Eclipse workspaces."""
 
 import argparse
 import os
@@ -18,10 +18,7 @@ from zipfile import ZipFile
 CORE_IU = "jp.updateit.subclipse.feature.group"
 CORE_BUNDLE = "jp.updateit.subclipse.core"
 UI_BUNDLE = "jp.updateit.subclipse.ui"
-OLD_CORE_IU = "org.tigris.subversion.subclipse.feature.group"
-OLD_CORE_BUNDLE = "org.tigris.subversion.subclipse.core"
-OLD_UI_BUNDLE = "org.tigris.subversion.subclipse.ui"
-LEGACY_IU = "org.tigris.subversion.clientadapter.svnkit.feature.feature.group"
+SVNKIT_IU = "org.tigris.subversion.clientadapter.svnkit.feature.feature.group"
 PROBE = "jp.updateit.subclipse.p2smoke"
 HERE = Path(__file__).resolve().parent
 
@@ -145,17 +142,6 @@ class Runner:
         jar = output / (PROBE + "_1.0.0.jar")
         self.run("probe-jar", [str(self.jdk_bin / "jar"), "cfm", str(jar), str(manifest),
                               "-C", str(output), plugin.name, "-C", str(classes), "."])
-        old = output / "legacy" / jar.name
-        old.parent.mkdir()
-        manifest.write_text(manifest.read_text(encoding="ascii")
-                            .replace(CORE_BUNDLE, OLD_CORE_BUNDLE)
-                            .replace(UI_BUNDLE, OLD_UI_BUNDLE), encoding="ascii")
-        self.run("probe-jar-legacy", [str(self.jdk_bin / "jar"), "cfm", str(old), str(manifest),
-                                     "-C", str(output), plugin.name, "-C", str(classes), "."])
-        manifest.write_text(manifest.read_text(encoding="ascii")
-                            .replace(OLD_CORE_BUNDLE, CORE_BUNDLE)
-                            .replace(OLD_UI_BUNDLE, UI_BUNDLE), encoding="ascii")
-        self.legacy_probe = old
         stub = output / "fixture" / jar.name
         stub.parent.mkdir()
         extension = (
@@ -213,13 +199,13 @@ class Runner:
                 if not row.startswith(PROBE + ",")]
         config.write_text("\n".join(rows + [f"{PROBE},1.0.0,plugins/{target.name},4,false"]) + "\n",
                           encoding="utf-8")
-        core_version, _ = self.bundle(eclipse, OLD_CORE_BUNDLE if mode == "legacy" else CORE_BUNDLE)
+        core_version, _ = self.bundle(eclipse, CORE_BUNDLE)
         command = self.java_args(eclipse, native_search) + [
             "-clean", "-data", str(workspace), "-application", PROBE + ".run",
             mode, str(self.fixture), self.args.version, core_version,
             str(installed_svnkit).lower(),
         ]
-        if mode == "legacy" or mode.startswith("preferences-"):
+        if mode.startswith("preferences-"):
             raw = self.run(label, command, cwd=eclipse)
         else:
             # A fresh process is needed: native-loaded classes cache success or failure.
@@ -252,43 +238,16 @@ class Runner:
         shutil.copytree(source, target)
         return target
 
-    def upgrade(self, candidate, fresh_version, jar, legacy_svnkit=None, *, legacy_site=None):
-        # Start from a different installation and workspace for each dev1 profile.
-        release = "dev2" if legacy_site is not None else "dev1"
-        variant = "-" + release
-        suffix = variant + ("-with-svnkit" if legacy_svnkit else "")
-        upgrade = self.unpack_sdk(self.root / ("upgrade" + suffix))
-        legacy = p2_location(legacy_site or self.args.legacy)
-        legacy_ius = OLD_CORE_IU
-        if legacy_svnkit:
-            legacy += "," + p2_location(legacy_svnkit)
-            legacy_ius += "," + LEGACY_IU
-        self.director("old-install" + suffix, upgrade, "-repository", legacy, "-installIU", legacy_ius)
-        old_version = self.installed_root("old-list" + suffix, upgrade, OLD_CORE_IU)
-        require(old_version != fresh_version, f"{release} and candidate must have distinct p2 versions")
-        if legacy_svnkit:
-            old_svnkit = self.installed_root("old-svnkit-root" + suffix, upgrade, LEGACY_IU)
-        workspace = self.root / ("upgrade-workspace" + suffix)
-        self.probe("legacy", upgrade, self.legacy_probe, workspace,
-                   installed_svnkit=bool(legacy_svnkit), variant=variant)
-        # An installed test application must not keep the old core alive during replacement.
-        target = upgrade / "plugins" / self.legacy_probe.name
-        target.unlink()
-        config = self.bundle_cfg(upgrade)
-        config.write_text("\n".join(row for row in config.read_text(encoding="utf-8").splitlines()
-                                   if not row.startswith(PROBE + ",")) + "\n", encoding="utf-8")
-        # The old dependency repository is deliberately not passed to the replacement operation.
-        self.director("replace" + suffix, upgrade, "-repository", candidate,
-                      "-uninstallIU", f"{OLD_CORE_IU}/{old_version}",
-                      "-installIU", CORE_IU + "," + self.args.feature)
-        require(self.installed_root("replaced-list" + suffix, upgrade, CORE_IU) == fresh_version,
-                "p2 did not install the same core root as the fresh install")
-        roots = self.director("replaced-roots" + suffix, upgrade, "-listInstalledRoots")
-        require(OLD_CORE_IU + "/" not in roots, "legacy root remains after explicit replacement")
-        if legacy_svnkit:
-            require(self.installed_root("replaced-svnkit-root" + suffix, upgrade, LEGACY_IU) == old_svnkit,
-                    f"p2 did not preserve the independent {release} SVNKit root")
-        self.probe("upgrade", upgrade, jar, workspace, installed_svnkit=bool(legacy_svnkit), variant=variant)
+    def verify_independent_svnkit(self, candidate, jar):
+        # The independent adapter is present on a fresh installation, never from a preview of this product.
+        eclipse = self.unpack_sdk(self.root / "fresh-with-svnkit")
+        svnkit = p2_location(self.args.independent_svnkit)
+        self.director("fresh-install-with-svnkit", eclipse, "-repository", candidate + "," + svnkit,
+                      "-installIU", ",".join((CORE_IU, self.args.feature, SVNKIT_IU)))
+        self.installed_root("independent-svnkit-root", eclipse, SVNKIT_IU)
+        self.fixture = self.root / "fixture-with-svnkit"
+        self.fixture.mkdir()
+        self.probe("fresh", eclipse, jar, self.root / "fresh-workspace-with-svnkit", installed_svnkit=True)
 
     def verify_startup_diagnostic(self, eclipse, missing_library):
         workspace = self.root / "dependency-workbench"
@@ -343,25 +302,10 @@ class Runner:
         candidate = p2_location(self.args.site)
         self.director("fresh-install", fresh, "-repository", candidate,
                       "-installIU", CORE_IU + "," + self.args.feature)
-        fresh_version = self.installed_root("fresh-list", fresh, CORE_IU)
+        self.installed_root("fresh-list", fresh, CORE_IU)
         jar, stub = self.build_probe(fresh)
         self.probe("fresh", fresh, jar, self.root / "fresh-workspace")
         self.verify_preference_failures(fresh, jar, stub)
-        self.upgrade(candidate, fresh_version, jar)
-        if self.args.legacy_svnkit:
-            # No fixture files (including the working copy) carry over from the JavaHL seed.
-            self.fixture = self.root / "fixture-with-svnkit"
-            self.fixture.mkdir()
-            self.upgrade(candidate, fresh_version, jar, self.args.legacy_svnkit)
-
-        legacy_dev2 = getattr(self.args, "legacy_dev2", None)
-        if legacy_dev2 is not None:
-            require(self.args.legacy_svnkit is not None, "dev2 migration requires the legacy SVNKit dependency fixture")
-            self.fixture = self.root / "fixture-dev2-with-svnkit"
-            self.fixture.mkdir()
-            self.upgrade(candidate, fresh_version, jar, self.args.legacy_svnkit, legacy_site=legacy_dev2)
-            print("PASS: explicit replacement of published dev2 with its independent SVNKit root", flush=True)
-
         # Use a second fresh process and profile. Deliberately remove only the fragment's
         # client library; keep a complete, valid native alternative on java.library.path.
         broken = self.copy_installed(fresh, self.root / "broken")
@@ -384,17 +328,18 @@ class Runner:
         self.fixture.mkdir()
         self.probe("broken", dependency, jar, self.root / "missing-dependency-workspace", alternative,
                    variant="-missing-dependency")
-        print(f"PASS: {self.platform_label} Eclipse p2 install, dev1 replacement, JavaHL operations and no fallback")
+        self.verify_independent_svnkit(candidate, jar)
+        print(f"PASS: {self.platform_label} fresh p2 installs, JavaHL operations, and no fallback")
 
 
 def main():
     require(platform.system() == "Linux" and platform.machine() == "x86_64",
             "A native Linux x86_64 runner is required")
     p = argparse.ArgumentParser(description=__doc__)
-    for key in ("site", "work", "legacy", "legacy-dev2", "eclipse", "legacy-svnkit"):
+    for key in ("site", "work", "eclipse", "independent-svnkit"):
         p.add_argument("--" + key, type=Path, required=True)
     args = p.parse_args()
-    args.feature = "jp.updateit.subclipse.javahl.linux.integration.feature.group"
+    args.feature = "jp.updateit.subclipse.javahl.linux.feature.group"
     args.version = "1.15.0"
     Runner(args).execute()
 
