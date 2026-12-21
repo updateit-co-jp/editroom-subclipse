@@ -29,6 +29,15 @@ public final class CoreStartupTest implements IApplication {
       throw new AssertionError("Starting Core must not start the SVN UI bundle");
     }
     System.out.println("PASS: Subclipse Core activated without starting the UI bundle");
+    // Verify that the source .options file actually enables tracing for the installed ID.
+    // Java class names deliberately keep the upstream package names.
+    var policy = core.loadClass("org.tigris.subversion.subclipse.core.Policy");
+    if (!policy.getField("DEBUG_METAFILE_CHANGES").getBoolean(null)
+        || policy.getField("DEBUG_THREADING").getBoolean(null)
+        || !policy.getField("DEBUG_STATUS").getBoolean(null)) {
+      throw new AssertionError(".options did not configure Core tracing for the installed bundle");
+    }
+    System.out.println("PASS: Eclipse read Core tracing flags from .options");
     if (Boolean.getBoolean("subclipse.verify.javahl")) {
       var wrapper = new AdapterManager().getClientWrappers().get("javahl");
       if (!(wrapper instanceof ISVNClientWrapper client)) {

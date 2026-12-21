@@ -88,7 +88,8 @@ startup() {
         >>configuration/org.eclipse.equinox.simpleconfigurator/bundles.info
     timeout 60 java -Duser.home="$scratch" -Dsubclipse.verify.javahl="$verify_javahl" \
         -jar plugins/org.eclipse.equinox.launcher_*.jar \
-        -nosplash -clean -consoleLog -data "$workspace" -application jp.updateit.coretest.check
+        -nosplash -clean -consoleLog -debug "$project/bundles/subclipse.core/.options" \
+        -data "$workspace" -application jp.updateit.coretest.check
 }
 startup "$scratch/workspace" "$with_javahl"
 
