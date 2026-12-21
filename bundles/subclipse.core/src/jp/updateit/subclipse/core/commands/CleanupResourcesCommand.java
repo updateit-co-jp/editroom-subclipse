@@ -7,6 +7,12 @@
  * <p>Contributors: Subclipse project committers - initial API and implementation
  * ****************************************************************************
  */
+
+/**
+ * Modifications Copyright (c) 2026 update it, Inc. All rights reserved.
+ * Licensed under the Eclipse Public License v1.0.
+ */
+
 package jp.updateit.subclipse.core.commands;
 
 import java.util.LinkedHashSet;
@@ -29,7 +35,6 @@ public class CleanupResourcesCommand implements ISVNCommand {
 
   private final SVNWorkspaceRoot root;
   private final IResource[] resources;
-  private Set<IResource> cleanedUpResources = new LinkedHashSet<IResource>();
 
   public CleanupResourcesCommand(SVNWorkspaceRoot root, IResource[] resources) {
     this.root = root;
@@ -40,27 +45,53 @@ public class CleanupResourcesCommand implements ISVNCommand {
    * @see jp.updateit.subclipse.core.commands.ISVNCommand#run(org.eclipse.core.runtime.IProgressMonitor)
    */
   public void run(IProgressMonitor monitor) throws SVNException {
-    ISVNClientAdapter svnClient = root.getRepository().getSVNClient();
+    ISVNClientAdapter svnClient = null;
+    OperationManager operation = OperationManager.getInstance();
+    boolean started = false;
+    Set<IResource> cleanedUpResources = new LinkedHashSet<>();
     try {
       monitor.beginTask(null, 100 * resources.length);
-      OperationManager.getInstance().beginOperation(svnClient);
-      for (int i = 0; i < resources.length; i++) {
-        if (resources[i].getLocation() != null) {
-          svnClient.cleanup(resources[i].getLocation().toFile());
-          cleanedUpResources.add(resources[i]);
+      checkCanceled(monitor);
+      svnClient = root.getRepository().getSVNClient();
+      operation.beginOperation(svnClient);
+      started = true;
+      for (IResource resource : resources) {
+        checkCanceled(monitor);
+        if (resource.getLocation() != null) {
+          // Do not forcibly interrupt JavaHL while it processes the working-copy queue.
+          // Cancellation takes effect before the next selected target.
+          svnClient.cleanup(resource.getLocation().toFile());
+          cleanedUpResources.add(resource);
         }
         monitor.worked(100);
       }
     } catch (SVNClientException e) {
       throw SVNException.wrapException(e);
     } finally {
-      Set<IResource> refreshResources = new LinkedHashSet<IResource>();
-      for (IResource resource : cleanedUpResources) {
-        addToRefreshList(refreshResources, resource);
+      try {
+        if (started) {
+          Set<IResource> refreshResources = new LinkedHashSet<>();
+          try {
+            for (IResource resource : cleanedUpResources) {
+              addToRefreshList(refreshResources, resource);
+            }
+          } finally {
+            operation.endOperation(true, refreshResources);
+          }
+        }
+      } finally {
+        try {
+          if (svnClient != null) root.getRepository().returnSVNClient(svnClient);
+        } finally {
+          monitor.done();
+        }
       }
-      OperationManager.getInstance().endOperation(true, refreshResources);
-      root.getRepository().returnSVNClient(svnClient);
-      monitor.done();
+    }
+  }
+
+  private static void checkCanceled(IProgressMonitor monitor) throws SVNException {
+    if (monitor.isCanceled()) {
+      throw new SVNException(SVNClientException.OPERATION_INTERRUPTED, true);
     }
   }
 
