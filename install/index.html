@@ -29,7 +29,7 @@
         <h1>インストールガイド</h1>
         <p class="lead">Eclipse Marketplace で検索する必要はありません。環境に合う更新サイトの URL を Eclipse に登録するか、Release から取得した ZIP を選んでインストールします。</p>
         <p class="release-note"><strong>本家 Subclipse を使っている方へ：</strong>同じ Eclipse に導入するなら、先に本家をアンインストールして Eclipse を再起動してください。<a href="#switch-from-upstream">本家からの乗り換え手順</a></p>
-        <nav class="contents" aria-label="このページの目次"><a href="#before">前提</a><a href="#sources">更新サイト</a><a href="#steps">導入</a><a href="#archive">ZIP</a><a href="#update">dev3 からの更新・復旧</a><a href="#check">動作確認</a></nav>
+        <nav class="contents" aria-label="このページの目次"><a href="#before">前提</a><a href="#sources">更新サイト</a><a href="#steps">導入</a><a href="#archive">ZIP</a><a href="#check">動作確認</a></nav>
       </div>
     </section>
     <section class="wrap row" id="before">
@@ -94,13 +94,8 @@
         <p class="fine"><a href="https://help.eclipse.org/latest/topic/org.eclipse.platform.doc.user/tasks/tasks-126.htm">Eclipse 公式ヘルプ：ソフトウェアのアンインストール ↗</a></p>
       </div>
     </section>
-    <section class="wrap row" id="update">
-      <div><p class="kicker">06 / 既存環境</p><h2>dev3 からの更新と切り戻し</h2></div>
-      <div><p>dev3 を p2 で入れた場合は、これまでと同じ種類（標準版または Linux 同梱版）の dev4 更新サイトまたは ZIP を追加します。「ヘルプ → 更新の確認」（Check for Updates）で Subclipse の更新を選んで適用し、再起動します。dev3 の更新元からは dev4 が自動では配信されません。本家のサイトや別の開発版を更新元に混ぜないでください。</p>
-      <p>p2 の構成を戻すには <strong>ヘルプ → Eclipse について → インストール詳細 → インストール・ヒストリー</strong>（Installation History）で以前の構成を選び、<strong>Revert</strong> を使います。これはワークスペースや作業コピーのバックアップを戻す機能ではありません。<a href="https://help.eclipse.org/latest/topic/org.eclipse.platform.doc.user/tasks/tasks-123.htm">Eclipse 公式ヘルプ：構成の復元 ↗</a></p></div>
-    </section>
     <section class="wrap row" id="check">
-      <div><p class="kicker">07 / 確認</p><h2>導入後の確認</h2></div>
+      <div><p class="kicker">06 / 確認</p><h2>導入後の確認</h2></div>
       <div><ol class="steps">
       <li>「インストール詳細」で Subclipse、Linux 同梱版なら JavaHL も入っていることを確認します。リリース名の <code>dev4</code> と Eclipse に表示される個々の機能のバージョン表記は異なります。</li>
       <li>設定の「チーム → SVN」を開き、JavaHL が使えるかを確認します。Linux 同梱版がロードできない場合は「ビューの表示 → エラー・ログ」で <code>jp.updateit.subclipse.javahl</code> の最初の原因を確認し、不足の OS ライブラリを整えて再起動してください。SVNKit への自動切り替えはありません。</li>
