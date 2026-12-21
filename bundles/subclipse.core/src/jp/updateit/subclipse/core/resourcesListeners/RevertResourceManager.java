@@ -129,7 +129,7 @@ public class RevertResourceManager implements IResourceChangeListener {
                           .getResource()
                           .refreshLocal(IResource.DEPTH_ZERO, new NullProgressMonitor());
                     }
-                  } catch (SVNException | CoreException e) {
+                  } catch (CoreException e) {
                     SVNProviderPlugin.log(e.getStatus());
                   }
                 }
