@@ -15,9 +15,8 @@ import time
 from zipfile import ZipFile
 
 
-CORE_IU = "org.tigris.subversion.subclipse.feature.group"
-CORE_BUNDLE = "org.tigris.subversion.subclipse.core"
-LEGACY_IU = "org.tigris.subversion.clientadapter.svnkit.feature.feature.group"
+CORE_IU = "jp.updateit.subclipse.feature.group"
+CORE_BUNDLE = "jp.updateit.subclipse.core"
 FRAGMENT = "jp.updateit.subclipse.javahl.win32.x86_64"
 PROBE = "jp.updateit.subclipse.p2smoke"
 JNI = "libsvnjavahl-1.dll"
@@ -139,7 +138,7 @@ class Runner:
             "Bundle-RequiredExecutionEnvironment: JavaSE-21\n"
             "Require-Bundle: org.eclipse.core.runtime,org.eclipse.equinox.app,\n"
             " org.eclipse.equinox.preferences,org.tigris.subversion.clientadapter,\n"
-            " org.tigris.subversion.subclipse.core\n"
+            " jp.updateit.subclipse.core\n"
             "Import-Package: org.osgi.framework,org.osgi.service.prefs\n\n", encoding="ascii")
         plugin = output / "plugin.xml"
         plugin.write_text(
@@ -188,8 +187,8 @@ class Runner:
         for p in sorted(paths):
             print(f"Loaded {p}", flush=True)
 
-    def probe(self, mode, eclipse, jar, workspace, native_search=None, *, installed_svnkit=False, variant=""):
-        label = mode + variant + ("-with-svnkit" if installed_svnkit else "")
+    def probe(self, mode, eclipse, jar, workspace, native_search=None):
+        label = mode
         target = eclipse / "plugins" / jar.name
         shutil.copy2(jar, target)
         config = self.bundle_cfg(eclipse)
@@ -201,34 +200,30 @@ class Runner:
         command = self.java_args(eclipse, native_search) + [
             "-clean", "-data", str(workspace), "-application", PROBE + ".run",
             mode, str(self.fixture), self.args.version, core_version,
-            str(installed_svnkit).lower(),
         ]
-        if mode == "legacy":
-            raw = self.run(label, command, cwd=eclipse)
-        else:
-            # A fresh process is needed: native-loaded classes cache success or failure.
-            _, fragment = self.bundle(eclipse, self.fragment_name)
-            native = (fragment / "native").resolve(strict=True)
-            log = self.logs / (label + ".log")
-            print(f"== {label}", flush=True)
-            with log.open("wb") as out:
-                with subprocess.Popen(command, cwd=eclipse, env=self.env, stdout=out,
-                                      stderr=subprocess.STDOUT) as child:
-                    try:
-                        ready = self.fixture / (mode + ".ready")
-                        until = time.monotonic() + 165
-                        while child.poll() is None and not ready.exists() and time.monotonic() < until:
-                            time.sleep(0.1)
-                        require(ready.exists(), f"{mode} did not reach native verification; see {log}")
-                        self.verify_modules(mode, child.pid, native)
-                        (self.fixture / (mode + ".checked")).touch(exist_ok=False)
-                        require(child.wait(timeout=40) == 0, f"{mode} application reported failure")
-                    finally:
-                        if child.poll() is None:
-                            child.kill()
-                            child.wait()
-                        raw = log.read_text(encoding="utf-8", errors="replace")
-                        print(raw, end="", flush=True)
+        # A fresh process is needed: native-loaded classes cache success or failure.
+        _, fragment = self.bundle(eclipse, self.fragment_name)
+        native = (fragment / "native").resolve(strict=True)
+        log = self.logs / (label + ".log")
+        print(f"== {label}", flush=True)
+        with log.open("wb") as out:
+            with subprocess.Popen(command, cwd=eclipse, env=self.env, stdout=out,
+                                  stderr=subprocess.STDOUT) as child:
+                try:
+                    ready = self.fixture / (mode + ".ready")
+                    until = time.monotonic() + 165
+                    while child.poll() is None and not ready.exists() and time.monotonic() < until:
+                        time.sleep(0.1)
+                    require(ready.exists(), f"{mode} did not reach native verification; see {log}")
+                    self.verify_modules(mode, child.pid, native)
+                    (self.fixture / (mode + ".checked")).touch(exist_ok=False)
+                    require(child.wait(timeout=40) == 0, f"{mode} application reported failure")
+                finally:
+                    if child.poll() is None:
+                        child.kill()
+                        child.wait()
+                    raw = log.read_text(encoding="utf-8", errors="replace")
+                    print(raw, end="", flush=True)
         require(f"PASS SUBCLIPSE_ECLIPSE {mode}" in raw, f"{mode} success marker not found")
 
     # Small platform hooks keep p2 transactions and the OSGi/FSFS probe identical.
@@ -245,35 +240,6 @@ class Runner:
 
     def client_library(self, native):
         return native / CLIENT
-
-    def upgrade(self, candidate, fresh_version, jar, legacy_svnkit=None, *, legacy_site=None, release=None):
-        # Start from a different installation and workspace for each profile.
-        release = release or ("dev2" if legacy_site is not None else "dev1")
-        variant = "-" + release
-        suffix = variant + ("-with-svnkit" if legacy_svnkit else "")
-        upgrade = self.unpack_sdk(self.root / ("upgrade" + suffix))
-        legacy = p2_location(legacy_site or self.args.legacy)
-        legacy_ius = CORE_IU
-        if legacy_svnkit:
-            legacy += "," + p2_location(legacy_svnkit)
-            legacy_ius += "," + LEGACY_IU
-        self.director("old-install" + suffix, upgrade, "-repository", legacy, "-installIU", legacy_ius)
-        old_version = self.installed_root("old-list" + suffix, upgrade, CORE_IU)
-        require(old_version != fresh_version, f"{release} and candidate must have distinct p2 versions")
-        if legacy_svnkit:
-            old_svnkit = self.installed_root("old-svnkit-root" + suffix, upgrade, LEGACY_IU)
-        workspace = self.root / ("upgrade-workspace" + suffix)
-        self.probe("legacy", upgrade, jar, workspace, installed_svnkit=bool(legacy_svnkit), variant=variant)
-        # The old dependency repository is deliberately not passed to the replacement operation.
-        self.director("replace" + suffix, upgrade, "-repository", candidate,
-                      "-uninstallIU", f"{CORE_IU}/{old_version}",
-                      "-installIU", CORE_IU + "," + self.args.feature)
-        require(self.installed_root("replaced-list" + suffix, upgrade, CORE_IU) == fresh_version,
-                "p2 did not install the same core root as the fresh install")
-        if legacy_svnkit:
-            require(self.installed_root("replaced-svnkit-root" + suffix, upgrade, LEGACY_IU) == old_svnkit,
-                    f"p2 did not preserve the independent {release} SVNKit root")
-        self.probe("upgrade", upgrade, jar, workspace, installed_svnkit=bool(legacy_svnkit), variant=variant)
 
     def verify_windows_runtime_diagnosis(self, eclipse):
         _, jna = self.bundle(eclipse, "com.sun.jna")
@@ -310,7 +276,6 @@ class Runner:
         candidate = p2_location(self.args.site)
         self.director("fresh-install", fresh, "-repository", candidate,
                       "-installIU", CORE_IU + "," + self.args.feature)
-        fresh_version = self.installed_root("fresh-list", fresh, CORE_IU)
         if sys.platform == "win32":
             self.verify_windows_runtime_diagnosis(fresh)
         jar = self.build_probe(fresh)
@@ -321,32 +286,6 @@ class Runner:
             with server(https_tools, self.fixture / "https-fixture"):
                 self.probe("https-untrusted", fresh, jar, self.root / "https-untrusted-workspace")
                 self.probe("https", fresh, jar, self.root / "https-workspace")
-        self.upgrade(candidate, fresh_version, jar)
-        if self.args.legacy_svnkit:
-            # No fixture files (including the working copy) carry over from the JavaHL seed.
-            self.fixture = self.root / "fixture-with-svnkit"
-            self.fixture.mkdir()
-            self.upgrade(candidate, fresh_version, jar, self.args.legacy_svnkit)
-
-        legacy_dev2 = getattr(self.args, "legacy_dev2", None)
-        if legacy_dev2 is not None:
-            require(self.args.legacy_svnkit is not None, "dev2 migration requires the legacy SVNKit dependency fixture")
-            self.fixture = self.root / "fixture-dev2-with-svnkit"
-            self.fixture.mkdir()
-            self.upgrade(candidate, fresh_version, jar, self.args.legacy_svnkit, legacy_site=legacy_dev2)
-            print("PASS: upgrade from published dev2 with its independent SVNKit root", flush=True)
-
-        legacy_dev3 = getattr(self.args, "legacy_dev3", None)
-        if legacy_dev3 is not None:
-            # The standard dev3 site intentionally has no bundled Mac JavaHL.
-            # Seed a discarded working copy using a separate candidate process;
-            # dev3 does not need another native adapter just to preserve metadata.
-            self.fixture = self.root / "fixture-dev3-standard"
-            self.fixture.mkdir()
-            self.probe("fresh", fresh, jar, self.root / "fresh-dev3-seed-workspace")
-            self.upgrade(candidate, fresh_version, jar, legacy_site=legacy_dev3, release="dev3")
-            print("PASS: upgrade from published standard dev3", flush=True)
-
         # Use a second fresh process and profile. Deliberately remove only the fragment's
         # client DLL; keep a complete, valid native alternative on java.library.path.
         broken = self.copy_installed(fresh, self.root / "broken")
@@ -356,14 +295,13 @@ class Runner:
         shutil.copytree(native, alternative)
         self.client_library(native).unlink()
         self.probe("broken", broken, jar, self.root / "broken-workspace", alternative)
-        print(f"PASS: {self.platform_label} Eclipse p2 install, dev1 replacement, JavaHL operations and no fallback")
+        print(f"PASS: {self.platform_label} Eclipse p2 install, JavaHL operations and no fallback")
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    for key in ("site", "work", "legacy", "eclipse"):
+    for key in ("site", "work", "eclipse"):
         parser.add_argument("--" + key, required=True, type=Path)
-    parser.add_argument("--legacy-svnkit", type=Path)
     parser.add_argument("--https-tools", type=Path)
     parser.add_argument("--feature", required=True)
     parser.add_argument("--version", required=True)

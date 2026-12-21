@@ -65,34 +65,17 @@ jobs:
           test "${#sites[@]}" = 1
           python -B releng/verify-svnkit-free.py "${sites[0]}"
           echo "MAC_SITE=$PWD/${sites[0]}" >> "$GITHUB_ENV"
-      - name: Get pinned dev1-only p2 dependency fixture
-        uses: actions/checkout@v5
-        with:
-          repository: subclipse/svnkit-updates
-          ref: b6e566e81dae16ad99f738b2b1f86895a52345f5
-          path: .legacy-p2-fixture
-          sparse-checkout: 1.8.12
-          persist-credentials: false
-      - name: Install Eclipse, migrate dev1/dev2, and verify all packaged dylibs
+      - name: Install Eclipse and verify all packaged dylibs
         run: |
           set -euo pipefail
           cd "$RUNNER_TEMP"
           name="eclipse-platform-4.36-macosx-cocoa-$ARCH.dmg"
           curl -fsSL --retry 3 -o "$name" "https://archive.eclipse.org/eclipse/downloads/drops4/R-4.36-202505281830/$name"
           printf '%s  %s\n' "$ECLIPSE_SHA512" "$name" | shasum -a 512 -c -
-          legacy=subclipse-v5.0.0-dev1.zip
-          curl -fsSL --retry 3 -o "$legacy" "https://github.com/updateit-co-jp/udi-subclipse/releases/download/v5.0.0-dev1/$legacy"
-          printf '%s  %s\n' 74594365b5086b49026d42156299633484434137b05600b1ce079b9f2f84fb38 "$legacy" | shasum -a 256 -c -
-          dev2=subclipse-v5.0.0-dev2.zip
-          curl -fsSL --retry 3 -o "$dev2" "https://github.com/updateit-co-jp/udi-subclipse/releases/download/v5.0.0-dev2/$dev2"
-          printf '%s  %s\n' 911b9816f8a754ae16f4d69103291211b170cb1f8bd74e20a284d819558f7cfe "$dev2" | shasum -a 256 -c -
-          dev3=subclipse-v5.0.0-dev3.zip
-          curl -fsSL --retry 3 -o "$dev3" "https://github.com/updateit-co-jp/udi-subclipse/releases/download/v5.0.0-dev3/$dev3"
-          printf '%s  %s\n' c4cbfda5ee7a5ebd1914f09975b16e671c5126a7e1d7127f597b4ccb21399ab0 "$dev3" | shasum -a 256 -c -
           mkdir cocoa-mount
           hdiutil attach -readonly -nobrowse -noautoopen -mountpoint "$PWD/cocoa-mount" "$name"
           trap 'hdiutil detach "$PWD/cocoa-mount"' EXIT
           apps=(cocoa-mount/*.app)
           test "${#apps[@]}" = 1
           python -B "$GITHUB_WORKSPACE/releng/javahl/test_macos_eclipse.py" --arch "$ARCH" \
-            --eclipse "${apps[0]}" --site "$MAC_SITE" --legacy "$legacy" --legacy-dev2 "$dev2" --legacy-dev3 "$dev3" --legacy-svnkit "$GITHUB_WORKSPACE/.legacy-p2-fixture/1.8.12" --work "$PWD/macos-p2-test"
+            --eclipse "${apps[0]}" --site "$MAC_SITE" --work "$PWD/macos-p2-test"

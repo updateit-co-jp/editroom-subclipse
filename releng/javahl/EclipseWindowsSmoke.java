@@ -7,9 +7,7 @@ package jp.updateit.subclipse.p2smoke;
 import java.lang.reflect.Proxy;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.Arrays;
 import org.eclipse.core.runtime.Platform;
-import org.eclipse.core.runtime.preferences.InstanceScope;
 import org.eclipse.equinox.app.IApplication;
 import org.eclipse.equinox.app.IApplicationContext;
 import org.osgi.framework.Bundle;
@@ -24,7 +22,6 @@ import org.tigris.subversion.svnclientadapter.SVNUrl;
 
 /** Test-only Equinox application. Only manipulates repositories under the supplied fixture root. */
 public final class EclipseWindowsSmoke implements IApplication {
-  private static final String LEGACY = "org.tigris.subversion.clientadapter.svnkit";
   private static final String SAMPLE = "file with space.txt";
   private static final String ORIGINAL = "repository original\n";
   private static final String CHANGED = "this text came from the existing working copy\n";
@@ -33,7 +30,7 @@ public final class EclipseWindowsSmoke implements IApplication {
   @Override
   public Object start(IApplicationContext context) throws Exception {
     String[] args = (String[]) context.getArguments().get(IApplicationContext.APPLICATION_ARGS);
-    require(args.length == 5, "Expected mode, fixture, native version, core bundle version, legacy adapter flag");
+    require(args.length == 4, "Expected mode, fixture, native version, core bundle version");
     String mode = args[0];
     Path root = Path.of(args[1]).toRealPath();
     String version = args[2];
@@ -45,18 +42,16 @@ public final class EclipseWindowsSmoke implements IApplication {
     } else if (mode.equals("https") || mode.equals("https-untrusted")) {
       testHttps(root, version, mode.equals("https"));
     } else {
-      require(mode.equals("fresh") || mode.equals("legacy") || mode.equals("upgrade"), "mode");
-      testLocalRepository(mode, root, version, Boolean.parseBoolean(args[4]));
+      require(mode.equals("fresh"), "mode");
+      testLocalRepository(root, version);
     }
     // The runner records actual modules while this exact JVM is still alive.
-    if (!mode.equals("legacy")) {
-      Path ready = root.resolve(mode + ".ready");
-      Path checked = root.resolve(mode + ".checked");
-      Files.createFile(ready);
-      long until = System.nanoTime() + java.util.concurrent.TimeUnit.SECONDS.toNanos(30);
-      while (!Files.exists(checked) && System.nanoTime() < until) Thread.sleep(50);
-      require(Files.exists(checked), "runner did not verify JVM native-module origins");
-    }
+    Path ready = root.resolve(mode + ".ready");
+    Path checked = root.resolve(mode + ".checked");
+    Files.createFile(ready);
+    long until = System.nanoTime() + java.util.concurrent.TimeUnit.SECONDS.toNanos(30);
+    while (!Files.exists(checked) && System.nanoTime() < until) Thread.sleep(50);
+    require(Files.exists(checked), "runner did not verify JVM native-module origins");
     System.out.println("PASS SUBCLIPSE_ECLIPSE " + mode);
     return EXIT_OK;
   }
@@ -78,7 +73,6 @@ public final class EclipseWindowsSmoke implements IApplication {
           "expected JavaHL diagnostic, got: " + message);
       System.out.println("Unavailable as expected: " + message);
     }
-    require(Activator.getDefault().getClientAdapter("svnkit") == null, "SVNKit fallback");
     require(Activator.getDefault().getClientAdapter("commandline") == null, "command-line fallback");
     require(Activator.getDefault().getClientAdapter("javahl") == null, "JavaHL fallback");
   }
@@ -139,94 +133,21 @@ public final class EclipseWindowsSmoke implements IApplication {
     }
   }
 
-  private static void testLocalRepository(String mode, Path root, String version, boolean migrateSvnKit) throws Exception {
-    var preferences = InstanceScope.INSTANCE.getNode("org.tigris.subversion.subclipse.ui");
-    Bundle legacy = Platform.getBundle(LEGACY);
+  private static void testLocalRepository(Path root, String version) throws Exception {
     var core = SVNProviderPlugin.getPlugin();
-    boolean old = mode.equals("legacy");
-    if (old) {
-      // Seed the state of a dev1 workspace whose user selected the legacy adapter.
-      require((legacy != null) == migrateSvnKit && Platform.getBundle(NATIVE) == null,
-          "dev1 feature selection");
-      preferences.put("pref_svninterface", "svnkit");
-      preferences.put("udi.p2smoke.marker", "keep-through-upgrade");
-      preferences.flush();
-      var repositories = core.getRepositories();
-      SVNUrl repo = url(root.resolve("migration repo"));
-      var location = repositories.getRepository(repo.toString(), false);
-      location.setLabel("retained Windows fixture");
-      repositories.addOrUpdateRepository(location);
-      if (!migrateSvnKit) {
-        require(
-            Files.readString(root.resolve("existing WC").resolve(SAMPLE)).equals(CHANGED),
-            "dev1 workspace fixture with an existing uncommitted edit");
-        return;
-      }
-    }
-    // dev1 without an optional adapter opens a modal warning if it initializes its client
-    // manager. That case only sets up old workspace state; do not invoke the adapter at all.
     var manager = core.getSVNClientManager();
-    if (old) {
-      manager.setSvnClientInterface("svnkit");
-    } else {
-      require(
-          manager.getSvnClientInterface().equals("javahl"), "JavaHL not selected by Subclipse");
-      if (mode.equals("upgrade")) {
-        require("svnkit".equals(preferences.get("pref_svninterface", "")), "legacy preference");
-        require(
-            "keep-through-upgrade".equals(preferences.get("udi.p2smoke.marker", "")),
-            "workspace preference did not survive");
-        require((legacy != null) == migrateSvnKit, "legacy feature setting not preserved");
-        require(legacy == null || legacy.getState() != Bundle.ACTIVE, "legacy adapter must stay inactive");
-      } else {
-        require(legacy == null, "SVNKit adapter in fresh Windows installation");
-      }
-      require(Activator.getDefault().getClientAdapter("svnkit") == null, "legacy adapter available");
-      require(Activator.getDefault().getClientAdapter("commandline") == null, "CLI available");
-    }
+    require(manager.getSvnClientInterface().equals("javahl"), "JavaHL not selected by Subclipse");
+    require(Activator.getDefault().getClientAdapter("commandline") == null, "CLI available");
     ISVNClientAdapter client = core.getSVNClient();
     try {
       client.setConfigDirectory(root.resolve("svn-config").toFile());
       String impl = client.getClass().getName();
-      if (old) {
-        require(impl.contains(".svnkit.") && legacy.getState() == Bundle.ACTIVE, impl);
-        // A local FSFS commit author is not a credential; setting it avoids an IDE prompt.
-        client.setUsername("fixture");
-      } else {
-        require(impl.endsWith(".JhlClientAdapter"), impl);
-        inspectVersions(version);
-      }
+      require(impl.endsWith(".JhlClientAdapter"), impl);
+      inspectVersions(version);
       System.out.println("Actual Subclipse client: " + impl);
-      if (mode.equals("fresh")) {
-        seed(client, root, "fresh repo");
-        if (!migrateSvnKit) {
-          seed(client, root, "migration repo");
-          Path existing = root.resolve("existing WC");
-          client.checkout(url(root.resolve("migration repo")), existing.toFile(), SVNRevision.HEAD, true);
-          Files.writeString(existing.resolve(SAMPLE), CHANGED);
-        }
-        exercise(client, url(root.resolve("fresh repo")),
-            root.resolve("fresh wc"), root.resolve("fresh observer"), ORIGINAL);
-      } else {
-        SVNUrl repo = url(root.resolve("migration repo"));
-        Path existing = root.resolve("existing WC");
-        var repositories = core.getRepositories();
-        if (old) {
-          // SVNKit 1.8 cannot open an FSFS repository created in the current native format.
-          seed(client, root, "migration repo");
-          client.checkout(repo, existing.toFile(), SVNRevision.HEAD, true);
-          require(Files.readString(existing.resolve(SAMPLE)).equals(ORIGINAL), "legacy checkout");
-          Files.writeString(existing.resolve(SAMPLE), CHANGED);
-        } else {
-          require(
-              Arrays.stream(repositories.getKnownRepositories(null)).anyMatch(
-                  site -> repo.equals(site.getUrl())
-                      && "retained Windows fixture".equals(site.getLabel())),
-              "registered legacy repository missing");
-          exercise(client, repo, existing, root.resolve("migration observer"), CHANGED);
-          require(legacy == null || legacy.getState() != Bundle.ACTIVE, "SVNKit activated after upgrade");
-        }
-      }
+      seed(client, root, "fresh repo");
+      exercise(client, url(root.resolve("fresh repo")),
+          root.resolve("fresh wc"), root.resolve("fresh observer"), ORIGINAL);
     } finally {
       manager.returnSVNClient(client);
     }
