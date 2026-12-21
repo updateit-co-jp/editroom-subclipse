@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feature id="jp.updateit.subclipse.javahl.optional" label="udi-subclipse JavaHL (Optional)"
+         version="5.0.0.qualifier" provider-name="update it, Inc.">
+   <description>Installs the bundled JavaHL for a supported Eclipse OS and CPU. No bundled JavaHL is installed on other platforms; use a compatible system JavaHL instead.</description>
+   <license url="https://www.eclipse.org/legal/epl-v10.html">The Eclipse integration is under the Eclipse Public License v1.0. See each installed native fragment for the terms and provenance of Apache Subversion JavaHL and its dependencies.</license>
+   <requires>
+      <import feature="jp.updateit.subclipse.install" version="0.0.0"/>
+   </requires>
+   <includes id="jp.updateit.subclipse.javahl.linux" version="0.0.0" os="linux" ws="gtk" arch="x86_64"/>
+   <includes id="jp.updateit.subclipse.javahl.win32" version="0.0.0" os="win32" ws="win32" arch="x86_64"/>
+   <includes id="jp.updateit.subclipse.javahl.macosx" version="0.0.0" os="macosx" ws="cocoa" arch="aarch64,x86_64"/>
+</feature>
