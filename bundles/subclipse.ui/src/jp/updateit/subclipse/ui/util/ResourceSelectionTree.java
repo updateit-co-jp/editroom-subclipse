@@ -12,6 +12,7 @@ import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Set;
+import java.util.function.BiPredicate;
 import org.eclipse.compare.CompareConfiguration;
 import org.eclipse.compare.structuremergeviewer.Differencer;
 import org.eclipse.core.resources.IContainer;
@@ -71,6 +72,8 @@ public class ResourceSelectionTree extends Composite {
   private IResource[] resources;
   private ArrayList resourceList;
   private Set unversionedResourceList;
+  // Non-null only in a commit dialog with configured initial selection rules.
+  private Set<Object> uncheckedWhileHidden;
   private IContainer[] compressedFolders;
   private IContainer[] folders;
   private ArrayList folderList;
@@ -116,7 +119,16 @@ public class ResourceSelectionTree extends Composite {
       boolean checkbox,
       IToolbarControlCreator toolbarControlCreator,
       SyncInfoSet syncInfoSet) {
+    this(parent, style, label, resources, statusMap, labelProvider, checkbox, toolbarControlCreator, syncInfoSet, null);
+  }
+
+  /** The optional check policy is consulted only while initially collecting row statuses. */
+  public ResourceSelectionTree(
+      Composite parent, int style, String label, IResource[] resources, HashMap statusMap,
+      LabelProvider labelProvider, boolean checkbox, IToolbarControlCreator toolbarControlCreator,
+      SyncInfoSet syncInfoSet, BiPredicate<IResource, LocalResourceStatus> initiallyUnchecked) {
     super(parent, style);
+    Set<IResource> unchecked = new HashSet<>();
     this.label = label;
     this.resources = resources;
     this.statusMap = statusMap;
@@ -137,8 +149,12 @@ public class ResourceSelectionTree extends Composite {
         for (int i = 0; i < resources.length; i++) {
           IResource resource = resources[i];
           ISVNLocalResource svnResource = SVNWorkspaceRoot.getSVNResourceFor(resource);
-          if (resource.exists() && !svnResource.getStatus().isManaged()) {
-            unversionedResourceList.add(resource);
+          if (resource.exists()) {
+            LocalResourceStatus status = svnResource.getStatus();
+            if (!status.isManaged()) unversionedResourceList.add(resource);
+            if (checkbox && initiallyUnchecked != null && initiallyUnchecked.test(resource, status)) {
+              unchecked.add(resource);
+            }
           }
         }
       } catch (Exception e) {
@@ -146,6 +162,13 @@ public class ResourceSelectionTree extends Composite {
       }
     }
     createControls();
+    if (!unchecked.isEmpty()) {
+      uncheckedWhileHidden = new HashSet<>();
+      CheckboxTreeViewer viewer = (CheckboxTreeViewer) treeViewer;
+      // Actual directories can have their own status. Do not propagate a default to children.
+      for (IResource resource : unchecked) viewer.setChecked(resource, false);
+      updateGroupChecks();
+    }
   }
 
   public TreeViewer getTreeViewer() {
@@ -171,6 +194,26 @@ public class ResourceSelectionTree extends Composite {
     IResource[] selectedResources = new IResource[selected.size()];
     selected.toArray(selectedResources);
     return selectedResources;
+  }
+
+  /** Derive grouping rows only. Actual candidates have an independent, nonrecursive check. */
+  private void updateGroupChecks() {
+    if (mode == MODE_FLAT) return;
+    Set<Object> candidates = new HashSet<>(resourceList);
+    for (TreeItem root : tree.getItems()) updateGroupCheck(root, candidates);
+  }
+
+  private static final int CHECKED = 1, UNCHECKED = 2;
+
+  private int updateGroupCheck(TreeItem item, Set<Object> candidates) {
+    boolean candidate = candidates.contains(item.getData());
+    int state = candidate ? (item.getChecked() ? CHECKED : UNCHECKED) : 0;
+    for (TreeItem child : item.getItems()) state |= updateGroupCheck(child, candidates);
+    if (!candidate && state != 0) {
+      item.setChecked((state & CHECKED) != 0);
+      item.setGrayed(state == (CHECKED | UNCHECKED));
+    }
+    return state; // An unchecked actual directory can still contain a checked deletion.
   }
 
   public void setCustomOptions(Action[] customOptions) {
@@ -513,7 +556,14 @@ public class ResourceSelectionTree extends Composite {
   public void removeUnversioned() {
     try {
       Iterator iter = unversionedResourceList.iterator();
-      while (iter.hasNext()) resourceList.remove(iter.next());
+      if (uncheckedWhileHidden != null) uncheckedWhileHidden.clear();
+      while (iter.hasNext()) {
+        Object resource = iter.next();
+        if (uncheckedWhileHidden != null && !((CheckboxTreeViewer) treeViewer).getChecked(resource)) {
+          uncheckedWhileHidden.add(resource);
+        }
+        resourceList.remove(resource);
+      }
 
       resources = new IResource[resourceList.size()];
       resourceList.toArray(resources);
@@ -540,6 +590,10 @@ public class ResourceSelectionTree extends Composite {
       folders = null;
       refresh();
       checkUnversioned(tree.getItems(), true);
+      if (uncheckedWhileHidden != null) {
+        for (Object resource : uncheckedWhileHidden) ((CheckboxTreeViewer) treeViewer).setChecked(resource, false);
+        updateGroupChecks();
+      }
       includeUnversioned = true;
     } catch (Exception e) {
       SVNUIPlugin.openError(getShell(), null, null, e);
@@ -602,6 +656,7 @@ public class ResourceSelectionTree extends Composite {
     treeViewer.refresh();
     treeViewer.expandAll();
     if (checkbox) ((CheckboxTreeViewer) treeViewer).setCheckedElements(checkedElements);
+    if (uncheckedWhileHidden != null) updateGroupChecks();
   }
 
   private IContainer[] getRootFolders() {

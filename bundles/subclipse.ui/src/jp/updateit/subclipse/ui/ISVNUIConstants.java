@@ -178,6 +178,7 @@ public interface ISVNUIConstants {
       "pref_show_compare_revision_in_dialog"; //$NON-NLS-1$
   public final String PREF_SHOW_UNADDED_RESOURCES_ON_COMMIT =
       "pref_show_unadded_resources_on_commit"; //$NON-NLS-1$
+  String PREF_COMMIT_UNCHECKED_FOLDERS = "commit.initiallyUncheckedFolders";
   public final String PREF_SELECT_UNADDED_RESOURCES_ON_COMMIT =
       "pref_select_unadded_resources_on_commit"; //$NON-NLS-1$
   public final String PREF_REMOVE_UNADDED_RESOURCES_ON_REPLACE =

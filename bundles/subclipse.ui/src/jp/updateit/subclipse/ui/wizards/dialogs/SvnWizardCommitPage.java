@@ -63,6 +63,7 @@ import jp.updateit.subclipse.ui.compare.SVNLocalCompareInput;
 import jp.updateit.subclipse.ui.dialogs.ResourceWithStatusUtil;
 import jp.updateit.subclipse.ui.settings.CommentProperties;
 import jp.updateit.subclipse.ui.settings.ProjectProperties;
+import jp.updateit.subclipse.ui.preferences.CommitSelectionRules;
 import jp.updateit.subclipse.ui.util.ResourceSelectionTree;
 import jp.updateit.subclipse.ui.wizards.IClosableWizard;
 import org.tigris.subversion.svnclientadapter.SVNRevision;
@@ -415,6 +416,8 @@ public class SvnWizardCommitPage extends SvnWizardDialogPage {
             return 1;
           }
         };
+    var rules = new CommitSelectionRules(SVNUIPlugin.getPlugin().getPreferenceStore()
+        .getString(ISVNUIConstants.PREF_COMMIT_UNCHECKED_FOLDERS));
     resourceSelectionTree =
         new ResourceSelectionTree(
             composite,
@@ -425,7 +428,8 @@ public class SvnWizardCommitPage extends SvnWizardDialogPage {
             null,
             true,
             toolbarControlCreator,
-            syncInfoSet); //$NON-NLS-1$
+            syncInfoSet,
+            rules.isEmpty() ? null : (resource, status) -> rules.initiallyUnchecked(resource, status, syncInfoSet));
     if (!resourceSelectionTree.showIncludeUnversionedButton())
       includeUnversionedButton.setVisible(false);
 
