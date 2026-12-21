@@ -12,7 +12,6 @@ import subprocess
 import time
 from zipfile import ZipFile
 
-CORE = "jp.updateit.subclipse.feature.group"
 PRODUCT = "jp.updateit.subclipse.install.feature.group"
 OPTIONAL_JAVAHL = "jp.updateit.subclipse.javahl.optional.feature.group"
 PRODUCT_BUNDLES = {"jp.updateit.subclipse.core", "jp.updateit.subclipse.ui",

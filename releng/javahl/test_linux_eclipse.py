@@ -297,7 +297,7 @@ class Runner:
         else:
             self.director("fresh-install", fresh, "-repository", candidate,
                           "-installIU", CORE_IU + "," + self.args.feature)
-        self.installed_root("fresh-list", fresh, CORE_IU)
+            self.installed_root("fresh-list", fresh, CORE_IU)
         jar, stub = self.build_probe(fresh)
         self.probe("fresh", fresh, jar, self.root / "fresh-workspace")
         self.verify_preference_failures(fresh, jar, stub)
