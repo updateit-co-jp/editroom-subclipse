@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
-  <title>dev4 インストールガイド | udi-subclipse</title>
-  <meta name="description" content="Eclipse 4.36・Java 21 以上で使う udi-subclipse dev4。版固定の p2 URL、ZIP からの導入、JavaHL の条件、更新と復旧を案内します。">
+  <title>インストールガイド | udi-subclipse</title>
+  <meta name="description" content="udi-subclipse 安定版の導入手順。JavaHL の要件、Eclipse の更新サイトや ZIP からのインストール、本家からの乗り換えを案内します。">
   <link rel="icon" href="../mark.svg" type="image/svg+xml">
   <link rel="stylesheet" href="../style.css">
 </head>
@@ -25,68 +25,49 @@
     <section class="hero">
       <div class="wrap guide-head">
         <p class="crumb"><a href="../">udi-subclipse</a> / インストール</p>
-        <p class="eyebrow"><span>v5.0.0-dev4</span> プレリリース</p>
         <h1>インストールガイド</h1>
-        <p class="lead">Eclipse Marketplace で検索する必要はありません。環境に合う更新サイトの URL を Eclipse に登録するか、Release から取得した ZIP を選んでインストールします。</p>
+        <p class="lead">udi-subclipse の安定版を Eclipse に入れる手順です。Eclipse Marketplace での検索は不要です。</p>
+        <p class="release-note"><strong>安定版はまだ公開されていません。</strong> 評価目的の方は <a href="../prerelease/">プレリリース（評価用）</a>へ進んでください。</p>
         <p class="release-note"><strong>本家 Subclipse を使っている方へ：</strong>同じ Eclipse に導入するなら、先に本家をアンインストールして Eclipse を再起動してください。<a href="#switch-from-upstream">本家からの乗り換え手順</a></p>
         <nav class="contents" aria-label="このページの目次"><a href="#before">前提</a><a href="#sources">更新サイト</a><a href="#steps">導入</a><a href="#archive">ZIP</a><a href="#check">動作確認</a></nav>
       </div>
     </section>
     <section class="wrap row" id="before">
       <div><p class="kicker">01 / 準備</p><h2>始める前に</h2></div>
-      <div><p><strong>Eclipse 4.36（2025-06）以降を Java 21 以上で起動</strong>してください。このフォークで必要なのは Eclipse の起動に使う Java です。ワークスペース内のプロジェクトの Java 設定は変更不要です。</p>
-      <p class="fine">既存環境をそのまま残したい場合は、別の Eclipse とワークスペースを使ってください。既存の作業コピーに未コミットの変更があれば、更新・移行の前にバックアップを取ってください。</p></div>
+      <div><p>現行の動作要件は <strong>Eclipse 4.36（2025-06）以降と起動 Java 21 以上</strong>です。導入する版のリリースノートで、その版の要件を確認してください。ワークスペース内のプロジェクトの Java 設定は変更不要です。</p>
+      <p class="fine">このフォークは JavaHL 専用です。JavaHL が別途必要な配布物では、OS・CPU に合うネイティブライブラリと Eclipse 用アダプターを用意してください。SVNKit は使えません。</p>
+      <p class="fine">プレリリースを入れていた環境では、先にその版をアンインストールし、Eclipse を再起動してから新規導入してください。</p></div>
     </section>
-    <section class="wrap section" id="sources">
-      <p class="kicker">02 / 配布物</p><h2>OS と JavaHL の有無で選ぶ</h2>
-      <p class="summary">更新サイトはこのプレリリース専用です。下の URL を登録しても、将来の dev5 や正式版に自動で切り替わることはありません。</p>
-      <div class="comparison">
-        <section class="panel primary">
-          <p class="small-label">Linux GTK x86_64</p><h3>JavaHL 同梱版</h3>
-          <p>Subclipse 本体と、Apache Subversion 1.15.0 の JavaHL アダプター・JNI・libsvn を組み合わせた配布です。APR、APR-util、Serf、OpenSSL、SQLite など、JNI が依存する共有ライブラリは OS 側に必要です。</p>
-          <p class="url-label">Eclipse に貼り付ける更新サイト URL</p>
-          <code class="repo-url" id="url-linux">https://updateit-co-jp.github.io/udi-subclipse/updates/v5.0.0-dev4/linux-x86_64/</code>
-          <p class="fine">本体と「udi-subclipse JavaHL (Linux x86_64)」を選びます。他の JavaHL アダプターと重ねて入れないでください。Graph・Mylyn を使う場合は、標準版の更新サイトから追加できます。</p>
-        </section>
-        <section class="panel">
-          <p class="small-label">対応する JavaHL を別途用意できる環境</p><h3>標準版</h3>
-          <p>Subclipse 本体と、任意の Graph・Mylyn 連携を配布します。<strong>JavaHL アダプターと OS・CPU に合うネイティブライブラリは含みません。</strong>別途、両方が同じ Eclipse から使える状態にしてください。<code>svn</code> コマンドが動くことだけでは確認できません。</p>
-          <p class="url-label">Eclipse に貼り付ける更新サイト URL</p>
-          <code class="repo-url" id="url-standard">https://updateit-co-jp.github.io/udi-subclipse/updates/v5.0.0-dev4/standard/</code>
-          <p class="fine">Windows・macOS 用の JavaHL 同梱版は dev4 にはありません。外部 JavaHL を用意できない場合、この環境を dev4 に更新しないでください。</p>
-        </section>
+    <section class="wrap row" id="sources">
+      <div><p class="kicker">02 / 配布物</p><h2>安定版の配布物を選ぶ</h2></div>
+      <div>
+        <p>安定版が公開されたら、<a href="https://github.com/updateit-co-jp/udi-subclipse/releases">GitHub Releases</a> で <strong>Pre-release</strong> と表示されていない版を選びます。リリースノートで、対応 OS・CPU と JavaHL が同梱されているかを確認します。</p>
+        <p>リリースに更新サイトが案内されていれば、その URL を使います。p2 ZIP が配布されていればアーカイブからも導入できます。</p>
       </div>
-      <p class="fine">これらの索引は、<a href="https://github.com/updateit-co-jp/udi-subclipse/releases/tag/v5.0.0-dev4">同じタグの GitHub Release</a> の ZIP を参照します。ネットワーク制限で GitHub Releases に接続できない場合は、次の<a href="#archive">アーカイブ導入</a>を使えます。</p>
     </section>
     <section class="wrap row" id="steps">
       <div><p class="kicker">03 / Eclipse</p><h2>更新サイトから入れる</h2></div>
       <div><ol class="steps">
         <li>Eclipse の <strong>ヘルプ → 新規ソフトウェアのインストール</strong>（Help → Install New Software…）を開き、<strong>追加</strong>（Add…）を選びます。</li>
-        <li>名前には「udi-subclipse dev4」などを入力し、<strong>ロケーション</strong>（Location）には上の更新サイト URL を貼り付けます。この説明ページや GitHub Release ページの URL ではありません。</li>
-        <li>登録したサイトを「作業対象」（Work with）に選びます。カテゴリーを展開し、<strong>Subclipse</strong> を選択。Linux 同梱版では <strong>udi-subclipse JavaHL (Linux x86_64)</strong> も選んでください。標準版の「Subversion Revision Graph」には GEF、「Subclipse Integration for Mylyn (Optional)」には Mylyn 4.7 以降の 4.x 系が別途必要です。</li>
+        <li>名前に「udi-subclipse」などと入力し、<strong>ロケーション</strong>（Location）には選んだ安定版の更新サイト URL を貼り付けます。この説明ページや GitHub Release ページの URL ではありません。</li>
+        <li>登録したサイトを「作業対象」（Work with）に選びます。カテゴリーを展開し、リリースノートに記載された本体と必要な機能を選びます。JavaHL 同梱版や追加機能を使う場合も、同じリリースの案内に従ってください。</li>
         <li>依存関係・ライセンスと導入対象を確認し、インストールして Eclipse を再起動します。信頼の確認が出た場合は、配布元・内容と組織の方針を確認してください。署名が必須の環境では、要件を満たさない配布物を許可しないでください。</li>
       </ol><p class="fine"><a href="https://help.eclipse.org/latest/topic/org.eclipse.platform.doc.user/tasks/tasks-127.htm">Eclipse 公式ヘルプ：更新サイトを追加する ↗</a></p></div>
     </section>
     <section class="wrap row" id="archive">
       <div><p class="kicker">04 / アーカイブ</p><h2>ZIP から入れる</h2></div>
-      <div><p>接続できる端末で、使う ZIP と同名の <code>.sha256</code> を <a href="https://github.com/updateit-co-jp/udi-subclipse/releases/tag/v5.0.0-dev4">dev4 の Assets</a> から取得します。<strong>Source code</strong> はインストール用ではありません。</p>
-      <dl class="downloads">
-      <div><dt>Linux JavaHL 同梱版（p2）</dt><dd><a href="https://github.com/updateit-co-jp/udi-subclipse/releases/download/v5.0.0-dev4/subclipse-javahl-v5.0.0-dev4.zip">subclipse-javahl-v5.0.0-dev4.zip</a> · <a href="https://github.com/updateit-co-jp/udi-subclipse/releases/download/v5.0.0-dev4/subclipse-javahl-v5.0.0-dev4.zip.sha256">SHA-256</a></dd></div>
-      <div><dt>標準版（p2）</dt><dd><a href="https://github.com/updateit-co-jp/udi-subclipse/releases/download/v5.0.0-dev4/subclipse-v5.0.0-dev4.zip">subclipse-v5.0.0-dev4.zip</a> · <a href="https://github.com/updateit-co-jp/udi-subclipse/releases/download/v5.0.0-dev4/subclipse-v5.0.0-dev4.zip.sha256">SHA-256</a></dd></div>
-      <div><dt>管理者向け Dropins（p2 ではありません）</dt><dd><a href="https://github.com/updateit-co-jp/udi-subclipse/releases/download/v5.0.0-dev4/subclipse-dropins-v5.0.0-dev4.zip">subclipse-dropins-v5.0.0-dev4.zip</a> · <a href="https://github.com/updateit-co-jp/udi-subclipse/releases/download/v5.0.0-dev4/subclipse-dropins-v5.0.0-dev4.zip.sha256">SHA-256</a></dd></div>
-      </dl>
-      <p>ダウンロード後、ZIP の SHA-256 が一致することを確認します。標準版なら、Linux では同じディレクトリで次のコマンドを実行します。</p>
-      <pre><code>sha256sum -c subclipse-v5.0.0-dev4.zip.sha256</code></pre>
-      <p>macOS では <code>shasum -a 256</code>、Windows PowerShell では <code>Get-FileHash -Algorithm SHA256</code> に ZIP 名を渡し、ダウンロードした <code>.sha256</code> の値と照合できます。これは内容が一致するかの検査で、発行者の署名ではありません。</p>
-      <p class="release-note"><strong>標準版・Linux 同梱版：</strong> ZIP は展開せず、Eclipse の「新規ソフトウェアのインストール → 追加 → アーカイブ」（Archive…）で選択します。以降は<a href="#steps">更新サイトからの手順</a>の 3 から同じです。</p>
-      <p class="fine"><strong>Dropins のみ：</strong> Eclipse を終了し、ZIP 内の <code>subclipse/</code> ディレクトリを Eclipse の <code>dropins/</code> 直下に展開します（<code>dropins/subclipse/eclipse/plugins/</code> という並び）。本体用で、Graph・Mylyn・JavaHL は付きません。p2 版と同じ Eclipse に重ねて入れないでください。</p></div>
+      <div>
+        <p>選んだ安定版の Assets から、インストール用の p2 ZIP をダウンロードします。<strong>Source code</strong> と管理者向けの Dropins ZIP は p2 導入用ではありません。</p>
+        <p>対応する <code>.sha256</code> が付いている場合は一緒に取得し、ZIP の SHA-256 が一致することを確認します。これはファイルの一致を確かめるもので、発行者の署名とは別です。</p>
+        <p>Eclipse の「新規ソフトウェアのインストール → 追加 → アーカイブ」（Archive…）で、ZIP を展開せずに選びます。以降は<a href="#steps">更新サイトからの手順</a>の 3 から同じです。</p>
+      </div>
     </section>
     <section class="wrap row" id="switch-from-upstream">
       <div><p class="kicker">05 / 乗り換え</p><h2>本家 Subclipse から乗り換える</h2></div>
       <div>
-        <p>本家とこのフォークは同じ機能 ID を使います。同じ Eclipse に共存させたり、上書きしたりする手順ではありません。まず試すだけなら、別の Eclipse と別のワークスペースに新規導入してください。</p>
+        <p>同じ Eclipse に導入する場合は、上書きではなく、先に本家を取り除きます。まず試すだけなら、別の Eclipse と別のワークスペースに新規導入してください。</p>
         <ol class="steps">
-          <li><strong>退避と準備。</strong> 現在の Eclipse の構成、ワークスペース、作業コピーをバックアップします（特に未コミットの変更）。SVNKit を使っていた場合、乗り換えには JavaHL の準備が必要です。<a href="#sources">OS ごとの JavaHL の要件</a>を先に確認してください。</li>
+          <li><strong>退避と準備。</strong> 現在の Eclipse の構成、ワークスペース、作業コピーをバックアップします（特に未コミットの変更）。SVNKit を使っていた場合、乗り換えには JavaHL の準備が必要です。<a href="#before">JavaHL の要件</a>を先に確認してください。</li>
           <li><strong>本家をアンインストール。</strong> 「Eclipse について → インストール詳細 → インストール済みソフトウェア」（Installation Details → Installed Software）で本家の Subclipse を選び、「アンインストール」（Uninstall）します。本家の Graph・Mylyn 連携も入れていれば、同時に外してください。別に入れた SVNKit はこのフォークでは使えません。</li>
           <li><strong>再起動してから導入。</strong> Eclipse を再起動して、本家の Subclipse が残っていないことを確認します。「設定 → インストール/更新 → 使用可能なソフトウェア・サイト」で本家の更新サイトを無効にし、<a href="#steps">このフォークの更新サイト</a>または <a href="#archive">Release ZIP</a> からインストールします。</li>
         </ol>
@@ -97,10 +78,10 @@
     <section class="wrap row" id="check">
       <div><p class="kicker">06 / 確認</p><h2>導入後の確認</h2></div>
       <div><ol class="steps">
-      <li>「インストール詳細」で Subclipse、Linux 同梱版なら JavaHL も入っていることを確認します。リリース名の <code>dev4</code> と Eclipse に表示される個々の機能のバージョン表記は異なります。</li>
-      <li>設定の「チーム → SVN」を開き、JavaHL が使えるかを確認します。Linux 同梱版がロードできない場合は「ビューの表示 → エラー・ログ」で <code>jp.updateit.subclipse.javahl</code> の最初の原因を確認し、不足の OS ライブラリを整えて再起動してください。SVNKit への自動切り替えはありません。</li>
-      <li>検証用の SVN リポジトリーを追加してチェックアウトし、差分の表示・コミット・別の作業コピーへの更新を試してください。使い勝手や問題点は<a href="https://github.com/updateit-co-jp/udi-subclipse/issues">このフォークの Issues</a>へ。OS・CPU、Eclipse と起動 Java の版、導入した配布物名、再現手順を添え、認証情報や社内 URL は載せないでください。</li>
-      </ol><p class="fine"><a href="https://github.com/updateit-co-jp/udi-subclipse/blob/v5.0.0-dev4/releng/javahl/README.md">Linux JavaHL の詳細と依存関係 ↗</a></p></div>
+      <li>「インストール詳細」で、本体と選んだ機能が入っていることを確認します。</li>
+      <li>設定の「チーム → SVN」を開き、JavaHL が使えるかを確認します。ロードできない場合は Eclipse の「エラー・ログ」と導入した版の要件を確認してください。</li>
+      <li>SVN リポジトリーの参照やチェックアウトができることを確認してください。不具合は<a href="https://github.com/updateit-co-jp/udi-subclipse/issues">このフォークの Issues</a>へ。OS・CPU、Eclipse と起動 Java の版、導入した配布物名、再現手順を添え、認証情報や社内 URL は載せないでください。</li>
+      </ol></div>
     </section>
   </main>
   <footer>
@@ -109,7 +90,7 @@
         <span><strong>udi-subclipse</strong> / update it, Inc.</span>
         <nav class="links" aria-label="フッター">
           <a href="https://github.com/subclipse/subclipse">本家 Subclipse</a>
-          <a href="https://github.com/updateit-co-jp/udi-subclipse/blob/v5.0.0-dev4/LICENSE.md">ライセンス</a>
+          <a href="https://github.com/updateit-co-jp/udi-subclipse/blob/master/LICENSE.md">ライセンス</a>
         </nav>
       </div>
       <nav class="footer-oss" aria-labelledby="footer-oss-title">
