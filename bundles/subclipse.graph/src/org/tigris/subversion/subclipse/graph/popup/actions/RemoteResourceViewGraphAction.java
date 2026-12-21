@@ -24,7 +24,7 @@ public class RemoteResourceViewGraphAction extends SVNAction {
                 getTargetPage()
                     .openEditor(
                         new RevisionGraphEditorInput(resources[0]),
-                        "org.tigris.subversion.subclipse.graph.editors.revisionGraphEditor");
+                        "jp.updateit.subclipse.graph.editors.revisionGraphEditor");
               }
             } catch (Exception e) {
               Activator.handleError(e);

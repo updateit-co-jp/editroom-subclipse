@@ -62,7 +62,7 @@ public class SVNSynchronizeParticipant extends ScopableSubscriberParticipant
     implements IChangeSetProvider, IPropertyChangeListener {
 
   /** The particpant ID as defined in the plugin manifest */
-  public static final String ID = "org.tigris.subversion.subclipse.participant"; // $NON-NLS-1$
+  public static final String ID = "jp.updateit.subclipse.participant"; // $NON-NLS-1$
 
   public static final String TOOLBAR_CONTRIBUTION_GROUP = "toolbar_group_1"; // $NON-NLS-1$
 
@@ -172,8 +172,8 @@ public class SVNSynchronizeParticipant extends ScopableSubscriberParticipant
       UpdateSynchronizeAction updateAction =
           new UpdateSynchronizeAction(
               Policy.bind("SyncAction.update"), configuration); // $NON-NLS-1$
-      updateAction.setId("org.tigris.subversion.subclipse.ui.syncViewUpdate");
-      updateAction.setActionDefinitionId("org.tigris.subversion.subclipse.ui.update");
+      updateAction.setId("jp.updateit.subclipse.ui.syncViewUpdate");
+      updateAction.setActionDefinitionId("jp.updateit.subclipse.ui.update");
       updateAction.setImageDescriptor(
           SVNUIPlugin.getPlugin().getImageDescriptor(ISVNUIConstants.IMG_MENU_UPDATE));
       appendToGroup(
@@ -184,8 +184,8 @@ public class SVNSynchronizeParticipant extends ScopableSubscriberParticipant
       CommitSynchronizeAction commitAction =
           new CommitSynchronizeAction(
               Policy.bind("SyncAction.commit"), configuration); // $NON-NLS-1$
-      commitAction.setId("org.tigris.subversion.subclipse.ui.syncViewCommit");
-      commitAction.setActionDefinitionId("org.tigris.subversion.subclipse.ui.commit");
+      commitAction.setId("jp.updateit.subclipse.ui.syncViewCommit");
+      commitAction.setActionDefinitionId("jp.updateit.subclipse.ui.commit");
       commitAction.setImageDescriptor(
           SVNUIPlugin.getPlugin().getImageDescriptor(ISVNUIConstants.IMG_MENU_COMMIT));
       appendToGroup(
@@ -196,9 +196,9 @@ public class SVNSynchronizeParticipant extends ScopableSubscriberParticipant
       GenerateDiffFileSynchronizeAction generateDiffFileAction =
           new GenerateDiffFileSynchronizeAction(
               Policy.bind("SyncAction.createPatch"), configuration); // $NON-NLS-1$
-      generateDiffFileAction.setId("org.tigris.subversion.subclipse.ui.syncViewCreatePatch");
+      generateDiffFileAction.setId("jp.updateit.subclipse.ui.syncViewCreatePatch");
       generateDiffFileAction.setActionDefinitionId(
-          "org.tigris.subversion.subclipse.ui.GenerateDiff");
+          "jp.updateit.subclipse.ui.GenerateDiff");
       appendToGroup(
           ISynchronizePageConfiguration.P_CONTEXT_MENU,
           CONTEXT_MENU_CONTRIBUTION_GROUP_1,
@@ -235,8 +235,8 @@ public class SVNSynchronizeParticipant extends ScopableSubscriberParticipant
           new AddSynchronizeAction(Policy.bind("SyncAction.add"), configuration); // $NON-NLS-1$
       addAction.setImageDescriptor(
           SVNUIPlugin.getPlugin().getImageDescriptor(ISVNUIConstants.IMG_MENU_ADD));
-      addAction.setId("org.tigris.subversion.subclipse.ui.syncViewAdd");
-      addAction.setActionDefinitionId("org.tigris.subversion.subclipse.ui.add");
+      addAction.setId("jp.updateit.subclipse.ui.syncViewAdd");
+      addAction.setActionDefinitionId("jp.updateit.subclipse.ui.add");
       appendToGroup(
           ISynchronizePageConfiguration.P_CONTEXT_MENU,
           CONTEXT_MENU_CONTRIBUTION_GROUP_1,
@@ -246,8 +246,8 @@ public class SVNSynchronizeParticipant extends ScopableSubscriberParticipant
               Policy.bind("SyncAction.ignore"), configuration); // $NON-NLS-1$
       ignoreAction.setImageDescriptor(
           SVNUIPlugin.getPlugin().getImageDescriptor(ISVNUIConstants.IMG_MENU_IGNORE));
-      ignoreAction.setId("org.tigris.subversion.subclipse.ui.syncViewIgnore");
-      ignoreAction.setActionDefinitionId("org.tigris.subversion.subclipse.ui.ignore");
+      ignoreAction.setId("jp.updateit.subclipse.ui.syncViewIgnore");
+      ignoreAction.setActionDefinitionId("jp.updateit.subclipse.ui.ignore");
       appendToGroup(
           ISynchronizePageConfiguration.P_CONTEXT_MENU,
           CONTEXT_MENU_CONTRIBUTION_GROUP_1,
@@ -257,8 +257,8 @@ public class SVNSynchronizeParticipant extends ScopableSubscriberParticipant
               Policy.bind("SyncAction.revert"), configuration); // $NON-NLS-1$
       revertAction.setImageDescriptor(
           SVNUIPlugin.getPlugin().getImageDescriptor(ISVNUIConstants.IMG_MENU_REVERT));
-      revertAction.setId("org.tigris.subversion.subclipse.ui.syncViewRevert");
-      revertAction.setActionDefinitionId("org.tigris.subversion.subclipse.ui.revert");
+      revertAction.setId("jp.updateit.subclipse.ui.syncViewRevert");
+      revertAction.setActionDefinitionId("jp.updateit.subclipse.ui.revert");
       appendToGroup(
           ISynchronizePageConfiguration.P_CONTEXT_MENU,
           CONTEXT_MENU_CONTRIBUTION_GROUP_1,
@@ -269,9 +269,9 @@ public class SVNSynchronizeParticipant extends ScopableSubscriberParticipant
               Policy.bind("SyncAction.history"), configuration); // $NON-NLS-1$
       historyAction.setImageDescriptor(
           SVNUIPlugin.getPlugin().getImageDescriptor(ISVNUIConstants.IMG_MENU_SHOWHISTORY));
-      historyAction.setId("org.tigris.subversion.subclipse.ui.syncViewShowResourceInHistoryAction");
+      historyAction.setId("jp.updateit.subclipse.ui.syncViewShowResourceInHistoryAction");
       historyAction.setActionDefinitionId(
-          "org.tigris.subversion.subclipse.ui.showresourceinhistoryaction");
+          "jp.updateit.subclipse.ui.showresourceinhistoryaction");
       appendToGroup(
           ISynchronizePageConfiguration.P_CONTEXT_MENU,
           CONTEXT_MENU_CONTRIBUTION_GROUP_1,
@@ -281,9 +281,9 @@ public class SVNSynchronizeParticipant extends ScopableSubscriberParticipant
               Policy.bind("SyncAction.properties"), configuration); // $NON-NLS-1$
       propertiesAction.setImageDescriptor(
           SVNUIPlugin.getPlugin().getImageDescriptor(ISVNUIConstants.IMG_MENU_SHOWPROPERTY));
-      propertiesAction.setId("org.tigris.subversion.subclipse.ui.syncViewShowSvnProperties");
+      propertiesAction.setId("jp.updateit.subclipse.ui.syncViewShowSvnProperties");
       propertiesAction.setActionDefinitionId(
-          "org.tigris.subversion.subclipse.ui.showsvnproperties");
+          "jp.updateit.subclipse.ui.showsvnproperties");
       appendToGroup(
           ISynchronizePageConfiguration.P_CONTEXT_MENU,
           CONTEXT_MENU_CONTRIBUTION_GROUP_1,

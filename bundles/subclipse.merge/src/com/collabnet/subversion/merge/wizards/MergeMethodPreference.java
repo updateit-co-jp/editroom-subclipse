@@ -10,7 +10,7 @@ final class MergeMethodPreference {
 
   // The old English labels, including their mnemonics, are persisted dialog settings.
   // Keep these exact values across locale changes, upgrades and downgrades.
-  private static final String BUILTIN = "com.collabnet.subversion.merge.";
+  private static final String BUILTIN = "jp.updateit.subclipse.merge.";
 
   static String value(String providerClass, String label) {
     return switch (providerClass) {

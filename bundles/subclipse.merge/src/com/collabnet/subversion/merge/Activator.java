@@ -37,11 +37,11 @@ import org.tigris.subversion.subclipse.ui.SVNUIPlugin;
 public class Activator extends AbstractUIPlugin {
 
   // The plug-in ID
-  public static final String PLUGIN_ID = "com.collabnet.subversion.merge"; // $NON-NLS-1$
+  public static final String PLUGIN_ID = "jp.updateit.subclipse.merge"; // $NON-NLS-1$
 
   // Merge input provider extension point ID
   public static final String MERGE_INPUT_PROVIDERS =
-      "com.collabnet.subversion.merge.mergeInputProviders"; //$NON-NLS-1$
+      "jp.updateit.subclipse.merge.mergeInputProviders"; //$NON-NLS-1$
 
   // Merge provider class
   public static final String MERGE_PROVIDER = "CollabNet Desktop"; // $NON-NLS-1$

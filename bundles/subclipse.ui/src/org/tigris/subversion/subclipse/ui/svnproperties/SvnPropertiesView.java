@@ -75,7 +75,7 @@ import org.tigris.subversion.svnclientadapter.SVNStatusKind;
 public class SvnPropertiesView extends ViewPart {
 
   public static final String VIEW_ID =
-      "org.tigris.subversion.subclipse.ui.svnproperties.SvnPropertiesView"; //$NON-NLS-1$
+      "jp.updateit.subclipse.ui.svnproperties.SvnPropertiesView"; //$NON-NLS-1$
 
   private TableViewer tableViewer;
   private TextViewer textViewer;

@@ -72,26 +72,26 @@ import org.tigris.subversion.svnclientadapter.ISVNClientAdapter;
 /** UI Plugin for Subversion provider-specific workbench functionality. */
 public class SVNUIPlugin extends AbstractUIPlugin {
   /** The id of the SVN plug-in */
-  public static final String ID = "org.tigris.subversion.subclipse.ui"; // $NON-NLS-1$
+  public static final String ID = "jp.updateit.subclipse.ui"; // $NON-NLS-1$
 
   public static final String DECORATOR_ID =
-      "org.tigris.subversion.subclipse.ui.decorator"; //$NON-NLS-1$
+      "jp.updateit.subclipse.ui.decorator"; //$NON-NLS-1$
   public static final String PROVIDER_ID =
-      "org.tigris.subversion.subclipse.core.svnnature"; //$NON-NLS-1$
+      "jp.updateit.subclipse.core.svnnature"; //$NON-NLS-1$
 
   // Merge provider extension point ID
   public static final String MERGE_PROVIDERS =
-      "org.tigris.subversion.subclipse.ui.mergeProviders"; //$NON-NLS-1$
+      "jp.updateit.subclipse.ui.mergeProviders"; //$NON-NLS-1$
 
   // Commit Dialog extension points
   public static final String COMMIT_DIALOG_TOOLBAR_ACTIONS =
-      "org.tigris.subversion.subclipse.ui.commitDialogToolBarActions"; //$NON-NLS-1$
+      "jp.updateit.subclipse.ui.commitDialogToolBarActions"; //$NON-NLS-1$
   public static final String COMMIT_DIALOG_COMPARE_ACTIONS =
-      "org.tigris.subversion.subclipse.ui.commitDialogCompareActions"; //$NON-NLS-1$
+      "jp.updateit.subclipse.ui.commitDialogCompareActions"; //$NON-NLS-1$
 
   // Repository source provider extension point ID
   public static final String REPOSITORY_SOURCE_PROVIDERS =
-      "org.tigris.subversion.subclipse.ui.svnRepositorySourceProviders"; //$NON-NLS-1$
+      "jp.updateit.subclipse.ui.svnRepositorySourceProviders"; //$NON-NLS-1$
 
   /** Property constant indicating the decorator configuration has changed. */
   public static final String P_DECORATORS_CHANGED =

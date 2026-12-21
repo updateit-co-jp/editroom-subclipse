@@ -39,12 +39,11 @@ import org.tigris.subversion.svnclientadapter.SVNUrl;
 
 /** Test-only Equinox application. Only manipulates repositories under the supplied fixture root. */
 public final class EclipseLinuxSmoke implements IApplication {
-  private static final String LEGACY = "org.tigris.subversion.clientadapter.svnkit";
   private static final String SAMPLE = "file with space.txt";
   private static final String ORIGINAL = "repository original\n";
-  private static final String CHANGED = "this text came from the existing working copy\n";
+  private static final String CHANGED = "edited by the JavaHL test\n";
   private static final String NATIVE = "jp.updateit.subclipse.javahl";
-  private static final String UI = "org.tigris.subversion.subclipse.ui";
+  private static final String UI = "jp.updateit.subclipse.ui";
   private static volatile String wrapperCase;
   private static Thread fixtureThread;
   private static int availabilityCalls;
@@ -69,10 +68,21 @@ public final class EclipseLinuxSmoke implements IApplication {
     }
   }
 
+  /** Independently contributed test adapter. Selecting it or probing it would violate JavaHL-only policy. */
+  public static final class FixtureSvnKit implements ISVNClientWrapper {
+    @Override public String getAdapterID() { return "svnkit"; }
+    @Override public void setDisplayName(String name) {}
+    @Override public String getDisplayName() { return "Independent test adapter"; }
+    @Override public String getVersionString() { return ""; }
+    @Override public String getLoadErrors() { throw new AssertionError("SVNKit diagnostics were queried"); }
+    @Override public boolean isAvailable() { throw new AssertionError("SVNKit availability was queried"); }
+    @Override public ISVNClientAdapter getAdapter() { throw new AssertionError("SVNKit was selected"); }
+  }
+
   @Override
   public Object start(IApplicationContext context) throws Exception {
     String[] args = (String[]) context.getArguments().get(IApplicationContext.APPLICATION_ARGS);
-    require(args.length == 5, "Expected mode, fixture, native version, core bundle version, legacy adapter flag");
+    require(args.length == 4, "Expected mode, fixture, native version and core bundle version");
     String mode = args[0];
     Path root = Path.of(args[1]).toRealPath();
     String version = args[2];
@@ -81,8 +91,12 @@ public final class EclipseLinuxSmoke implements IApplication {
       wrapperCase = mode;
     }
     require(
-        Platform.getBundle(SVNProviderPlugin.ID).getVersion().toString().equals(args[3]),
+        org.osgi.framework.FrameworkUtil.getBundle(SVNProviderPlugin.class).getVersion().toString().equals(args[3]),
         "unexpected Subclipse core version");
+    boolean fixtureRegistered = Arrays.stream(Platform.getExtensionRegistry()
+            .getConfigurationElementsFor("org.tigris.subversion.clientadapter.wrapper"))
+        .anyMatch(e -> FixtureSvnKit.class.getName().equals(e.getAttribute("class")));
+    require(fixtureRegistered, "independent SVNKit fixture not registered with Eclipse");
     if (mode.equals("fresh")) {
       var elements = Platform.getExtensionRegistry().getConfigurationElementsFor("org.eclipse.ui.startup");
       var element = Arrays.stream(elements)
@@ -108,19 +122,18 @@ public final class EclipseLinuxSmoke implements IApplication {
       testPreferenceSaving(mode);
       testMissingLibrary();
     } else {
-      require(mode.equals("fresh") || mode.equals("legacy") || mode.equals("upgrade"), "mode");
-      testLocalRepository(mode, root, version, Boolean.parseBoolean(args[4]));
-      if (mode.equals("fresh")) testPreferenceSaving(mode);
+      require(mode.equals("fresh"), "mode");
+      testLocalRepository(root, version);
+      testPreferenceSaving(mode);
     }
     // The runner records actual modules while this exact JVM is still alive.
-    if (!mode.equals("legacy")) {
-      Path ready = root.resolve(mode + ".ready");
-      Path checked = root.resolve(mode + ".checked");
-      Files.createFile(ready);
-      long until = System.nanoTime() + java.util.concurrent.TimeUnit.SECONDS.toNanos(30);
-      while (!Files.exists(checked) && System.nanoTime() < until) Thread.sleep(50);
-      require(Files.exists(checked), "runner did not verify JVM native-module origins");
-    }
+    Path ready = root.resolve(mode + ".ready");
+    Path checked = root.resolve(mode + ".checked");
+    Files.createFile(ready);
+    long until = System.nanoTime() + java.util.concurrent.TimeUnit.SECONDS.toNanos(30);
+    while (!Files.exists(checked) && System.nanoTime() < until) Thread.sleep(50);
+    require(Files.exists(checked), "runner did not verify JVM native-module origins");
+    System.out.println("PASS independent SVNKit fixture remains unused: " + mode);
     System.out.println("PASS SUBCLIPSE_ECLIPSE " + mode);
     return EXIT_OK;
   }
@@ -149,7 +162,7 @@ public final class EclipseLinuxSmoke implements IApplication {
 
   private static void testPreferenceSaving(String mode) throws Exception {
     var preferences = InstanceScope.INSTANCE.getNode(UI);
-    preferences.put("pref_svninterface", "svnkit");  // Existing setting from a dev1/dev2 profile.
+    preferences.put("pref_svninterface", "svnkit");  // A third-party adapter preference must not select SVNKit.
     preferences.flush();
     Display display = PlatformUI.createDisplay();
     var failure = new AtomicReference<Throwable>();
@@ -353,101 +366,30 @@ public final class EclipseLinuxSmoke implements IApplication {
     System.out.println("PASS Team > SVN history input boundaries and atomic saving");
   }
 
-  private static void testLocalRepository(String mode, Path root, String version, boolean migrateSvnKit) throws Exception {
-    var preferences = InstanceScope.INSTANCE.getNode("org.tigris.subversion.subclipse.ui");
-    Bundle legacy = Platform.getBundle(LEGACY);
+  private static void testLocalRepository(Path root, String version) throws Exception {
     var core = SVNProviderPlugin.getPlugin();
-    boolean old = mode.equals("legacy");
-    if (old) {
-      // Seed the state of a dev1 workspace whose user selected the legacy adapter.
-      require((legacy != null) == migrateSvnKit && Platform.getBundle(NATIVE) == null,
-          "dev1 feature selection");
-      preferences.put("pref_svninterface", "svnkit");
-      preferences.put("udi.p2smoke.marker", "keep-through-upgrade");
-      preferences.flush();
-      var repositories = core.getRepositories();
-      SVNUrl repo = url(root.resolve("migration repo"));
-      var location = repositories.getRepository(repo.toString(), false);
-      location.setLabel("retained Linux fixture");
-      repositories.addOrUpdateRepository(location);
-      if (!migrateSvnKit) {
-        require(
-            Files.readString(root.resolve("existing WC").resolve(SAMPLE)).equals(CHANGED),
-            "dev1 workspace fixture with an existing uncommitted edit");
-        return;
-      }
-    }
-    // dev1 without an optional adapter opens a modal warning if it initializes its client
-    // manager. That case only sets up old workspace state; do not invoke the adapter at all.
     var manager = core.getSVNClientManager();
-    if (old) {
-      manager.setSvnClientInterface("svnkit");
-    } else {
-      require(
-          manager.getSvnClientInterface().equals("javahl"), "JavaHL not selected by Subclipse");
-      if (mode.equals("upgrade")) {
-        require("svnkit".equals(preferences.get("pref_svninterface", "")), "legacy preference");
-        require(
-            "keep-through-upgrade".equals(preferences.get("udi.p2smoke.marker", "")),
-            "workspace preference did not survive");
-        require((legacy != null) == migrateSvnKit, "legacy feature setting not preserved");
-        require(legacy == null || legacy.getState() != Bundle.ACTIVE, "legacy adapter must stay inactive");
-      } else {
-        require(legacy == null, "SVNKit adapter in fresh Linux installation");
-      }
-      require(Activator.getDefault().getClientAdapter("svnkit") == null, "legacy adapter available");
-      require(Activator.getDefault().getClientAdapter("commandline") == null, "CLI available");
-    }
+    require("javahl".equals(manager.getSvnClientInterface()), "JavaHL not selected by Subclipse");
+    require(Activator.getDefault().getClientAdapter("svnkit") == null, "SVNKit adapter available");
+    require(Activator.getDefault().getClientAdapter("commandline") == null, "CLI adapter available");
+
     ISVNClientAdapter client = core.getSVNClient();
     try {
       client.setConfigDirectory(root.resolve("svn-config").toFile());
       String impl = client.getClass().getName();
-      if (old) {
-        require(impl.contains(".svnkit.") && legacy.getState() == Bundle.ACTIVE, impl);
-        // A local FSFS commit author is not a credential; setting it avoids an IDE prompt.
-        client.setUsername("fixture");
-      } else {
-        require(impl.endsWith(".JhlClientAdapter"), impl);
-        inspectVersions(version);
-      }
+      require(impl.endsWith(".JhlClientAdapter"), impl);
+      inspectVersions(version);
       System.out.println("Actual Subclipse client: " + impl);
-      if (mode.equals("fresh")) {
-        seed(client, root, "fresh repo");
-        require(HistoryFetchLimit.withLookahead(25) == 26, "lost ordinary history lookahead");
-        int maxLimit = HistoryFetchLimit.withLookahead(Integer.MAX_VALUE);
-        require(maxLimit == Integer.MAX_VALUE, "history lookahead overflowed");
-        require(client.getLogMessages(url(root.resolve("fresh repo")), SVNRevision.HEAD, SVNRevision.HEAD,
-            new SVNRevision.Number(0), false, false, maxLimit, false).length > 0,
-            "actual JavaHL failed to retrieve history at the largest accepted preference");
-        System.out.println("PASS JavaHL log with maximum history preference");
-        if (!migrateSvnKit) {
-          seed(client, root, "migration repo");
-          Path existing = root.resolve("existing WC");
-          client.checkout(url(root.resolve("migration repo")), existing.toFile(), SVNRevision.HEAD, true);
-          Files.writeString(existing.resolve(SAMPLE), CHANGED);
-        }
-        exercise(client, url(root.resolve("fresh repo")),
-            root.resolve("fresh wc"), root.resolve("fresh observer"), ORIGINAL);
-      } else {
-        SVNUrl repo = url(root.resolve("migration repo"));
-        Path existing = root.resolve("existing WC");
-        var repositories = core.getRepositories();
-        if (old) {
-          // SVNKit 1.8 cannot open an FSFS repository created in the current native format.
-          seed(client, root, "migration repo");
-          client.checkout(repo, existing.toFile(), SVNRevision.HEAD, true);
-          require(Files.readString(existing.resolve(SAMPLE)).equals(ORIGINAL), "legacy checkout");
-          Files.writeString(existing.resolve(SAMPLE), CHANGED);
-        } else {
-          require(
-              Arrays.stream(repositories.getKnownRepositories(null)).anyMatch(
-                  site -> repo.equals(site.getUrl())
-                      && "retained Linux fixture".equals(site.getLabel())),
-              "registered legacy repository missing");
-          exercise(client, repo, existing, root.resolve("migration observer"), CHANGED);
-          require(legacy == null || legacy.getState() != Bundle.ACTIVE, "SVNKit activated after upgrade");
-        }
-      }
+      seed(client, root, "fresh repo");
+      require(HistoryFetchLimit.withLookahead(25) == 26, "lost ordinary history lookahead");
+      int maxLimit = HistoryFetchLimit.withLookahead(Integer.MAX_VALUE);
+      require(maxLimit == Integer.MAX_VALUE, "history lookahead overflowed");
+      require(client.getLogMessages(url(root.resolve("fresh repo")), SVNRevision.HEAD, SVNRevision.HEAD,
+          new SVNRevision.Number(0), false, false, maxLimit, false).length > 0,
+          "actual JavaHL failed to retrieve history at the largest accepted preference");
+      System.out.println("PASS JavaHL log with maximum history preference");
+      exercise(client, url(root.resolve("fresh repo")),
+          root.resolve("fresh wc"), root.resolve("fresh observer"));
     } finally {
       manager.returnSVNClient(client);
     }
@@ -466,14 +408,14 @@ public final class EclipseLinuxSmoke implements IApplication {
   }
 
   private static void exercise(
-      ISVNClientAdapter client, SVNUrl repo, Path first, Path second, String before) throws Exception {
-    if (!Files.exists(first)) client.checkout(repo, first.toFile(), SVNRevision.HEAD, true);
+      ISVNClientAdapter client, SVNUrl repo, Path first, Path second) throws Exception {
+    client.checkout(repo, first.toFile(), SVNRevision.HEAD, true);
     Path changed = first.resolve(SAMPLE);
     Path observed = second.resolve(SAMPLE);
-    require(Files.readString(changed).equals(before), "first working-copy content");
+    require(Files.readString(changed).equals(ORIGINAL), "first working-copy content");
     client.checkout(repo, second.toFile(), SVNRevision.HEAD, true);
     require(Files.readString(observed).equals(ORIGINAL), "observer's r1 content");
-    if (before.equals(ORIGINAL)) Files.writeString(changed, CHANGED);
+    Files.writeString(changed, CHANGED);
     require(client.commit(new java.io.File[] {changed.toFile()}, "test r2", false) == 2, "commit r2");
     require(client.update(second.toFile(), SVNRevision.HEAD, true) == 2, "update to r2");
     require(Files.readString(observed).equals(CHANGED), "observer recovered the committed content");

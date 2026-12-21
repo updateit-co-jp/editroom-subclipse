@@ -15,8 +15,8 @@ import org.tigris.subversion.clientadapter.ISVNClientWrapper;
 public final class CoreStartupTest implements IApplication {
   @Override
   public Object start(IApplicationContext context) throws Exception {
-    Bundle core = Platform.getBundle("org.tigris.subversion.subclipse.core");
-    Bundle ui = Platform.getBundle("org.tigris.subversion.subclipse.ui");
+    Bundle core = Platform.getBundle("jp.updateit.subclipse.core");
+    Bundle ui = Platform.getBundle("jp.updateit.subclipse.ui");
     if (core == null || ui == null || core.getState() == Bundle.ACTIVE
         || ui.getState() == Bundle.ACTIVE) {
       throw new AssertionError("Expected installed, not-yet-active Core and UI bundles");

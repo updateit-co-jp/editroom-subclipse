@@ -34,7 +34,7 @@ public class SVNMarkerListener implements IResourceStateChangeListener {
       try {
         if (changedResources[i].exists()) {
           changedResources[i].deleteMarkers(
-              "org.tigris.subversion.subclipse.ui.conflictMarker",
+              "jp.updateit.subclipse.ui.conflictMarker",
               true,
               IResource.DEPTH_ZERO); // $NON-NLS-1$
           ISVNLocalResource svnResource = SVNWorkspaceRoot.getSVNResourceFor(changedResources[i]);
@@ -43,7 +43,7 @@ public class SVNMarkerListener implements IResourceStateChangeListener {
             try {
               IMarker marker =
                   changedResources[i].createMarker(
-                      "org.tigris.subversion.subclipse.ui.conflictMarker"); //$NON-NLS-1$
+                      "jp.updateit.subclipse.ui.conflictMarker"); //$NON-NLS-1$
               setMessage(status, marker);
               marker.setAttribute(IMarker.SEVERITY, IMarker.SEVERITY_WARNING);
               marker.setAttribute("textConflict", status.isTextConflicted()); // $NON-NLS-1$

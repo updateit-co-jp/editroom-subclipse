@@ -7,7 +7,7 @@ from xml.etree import ElementTree
 from zipfile import ZIP_DEFLATED, ZipFile
 
 ROOT = Path(__file__).resolve().parent.parent
-CORE = "org.tigris.subversion.subclipse"
+CORE = "jp.updateit.subclipse"
 
 
 def jar_entries(site, folder):

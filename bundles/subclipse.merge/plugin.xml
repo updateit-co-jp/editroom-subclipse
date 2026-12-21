@@ -5,14 +5,14 @@
    <extension-point id="mergeInputProviders" name="Merge Input Providers" schema="schema/mergeInputProviders.exsd"/>
 
    <extension
-         point="com.collabnet.subversion.merge.mergeInputProviders">
+         point="jp.updateit.subclipse.merge.mergeInputProviders">
       <mergeInput
             name="%inputProviderName.standard"
             description="%inputProviderDescription.standard"
             sequence="0"
             image="onefolder.png"
             class="com.collabnet.subversion.merge.StandardMergeInputProvider"
-            id="com.collabnet.subversion.merge.StandardMergeInputProvider">
+            id="jp.updateit.subclipse.merge.StandardMergeInputProvider">
       </mergeInput> 
       <mergeInput
             name="%inputProviderName.advanced"
@@ -20,7 +20,7 @@
             sequence="30"
             image="twofolders.png"             
             class="com.collabnet.subversion.merge.AdvancedMergeInputProvider"
-            id="com.collabnet.subversion.merge.AdvancedMergeInputProvider">
+            id="jp.updateit.subclipse.merge.AdvancedMergeInputProvider">
       </mergeInput>               
       <mergeInput
             name="%inputProviderName.block"
@@ -28,7 +28,7 @@
             sequence="40"
             image="block.png"
             class="com.collabnet.subversion.merge.BlockMergeInputProvider"
-            id="com.collabnet.subversion.merge.BlockMergeInputProvider">
+            id="jp.updateit.subclipse.merge.BlockMergeInputProvider">
       </mergeInput>
       <mergeInput
             name="%inputProviderName.unblock"
@@ -36,16 +36,16 @@
             sequence="50"
             image="unblock.png"
             class="com.collabnet.subversion.merge.UnblockMergeInputProvider"
-            id="com.collabnet.subversion.merge.UnblockMergeInputProvider">
+            id="jp.updateit.subclipse.merge.UnblockMergeInputProvider">
       </mergeInput>                          
    </extension>
    
    <extension
-         point="org.tigris.subversion.subclipse.ui.mergeProviders">
+         point="jp.updateit.subclipse.ui.mergeProviders">
       <mergeInput
             name="CollabNet Desktop"
             class="com.collabnet.subversion.merge.actions.MergeAction"
-            id="com.collabnet.subversion.merge.actions.MergeAction">
+            id="jp.updateit.subclipse.merge.actions.MergeAction">
       </mergeInput>  
    </extension>   
 
@@ -53,76 +53,76 @@
          point="org.eclipse.ui.popupMenus">            
       <objectContribution
             objectClass="com.collabnet.subversion.merge.MergeOutput"
-            id="com.collabnet.subversion.merge.MergeOutput">
+            id="jp.updateit.subclipse.merge.MergeOutput">
          <action
                label="%actionLabel.resumeMerge"
                menubarPath="delete"
                class="com.collabnet.subversion.merge.actions.ResumeMergeAction"
-               id="com.collabnet.subversion.merge.actions.ResumeMergeAction">
+               id="jp.updateit.subclipse.merge.actions.ResumeMergeAction">
          </action>                       
          <action
                label="%actionLabel.undoMerge"
                menubarPath="delete"
                class="com.collabnet.subversion.merge.actions.UndoMergeAction"
-               id="com.collabnet.subversion.merge.actions.UndoMergeAction">
+               id="jp.updateit.subclipse.merge.actions.UndoMergeAction">
          </action>            
          <action
                label="%actionLabel.deleteMergeResults"
                menubarPath="delete"
                class="com.collabnet.subversion.merge.actions.DeleteMergeOutputAction"
-               id="com.collabnet.subversion.merge.actions.DeleteMergeOutputAction">
+               id="jp.updateit.subclipse.merge.actions.DeleteMergeOutputAction">
          </action>
       </objectContribution> 
       <objectContribution
             objectClass="com.collabnet.subversion.merge.MergeResult"
-            id="com.collabnet.subversion.merge.MergeResult">
+            id="jp.updateit.subclipse.merge.MergeResult">
          <action
                label="%actionLabel.showHistory"
                class="com.collabnet.subversion.merge.actions.ShowRemoteHistoryAction"
                menubarPath="additions"
                enablesFor="1"
-               id="com.collabnet.subversion.merge.actions.ShowRemoteHistoryAction">
+               id="jp.updateit.subclipse.merge.actions.ShowRemoteHistoryAction">
          </action>                   
      </objectContribution>          
       <objectContribution
             objectClass="com.collabnet.subversion.merge.AdaptableMergeResult"
-            id="com.collabnet.subversion.merge.AdaptableMergeResult">       
+            id="jp.updateit.subclipse.merge.AdaptableMergeResult">
          <action
                label="%actionLabel.markResolved"
                class="com.collabnet.subversion.merge.actions.MergeViewResolveAction"
                menubarPath="additions.resolve"
-               id="com.collabnet.subversion.merge.actions.MergeViewResolveAction">
+               id="jp.updateit.subclipse.merge.actions.MergeViewResolveAction">
          </action>         
      </objectContribution>
       <objectContribution
             objectClass="com.collabnet.subversion.merge.MergeResultsFolder"
-            id="com.collabnet.subversion.merge.MergeResultsFolder">
+            id="jp.updateit.subclipse.merge.MergeResultsFolder">
          <action
                label="%actionLabel.showHistory"
                class="com.collabnet.subversion.merge.actions.ShowRemoteHistoryAction"
                menubarPath="additions"
                enablesFor="1"
-               id="com.collabnet.subversion.merge.actions.ShowRemoteHistoryAction">
+               id="jp.updateit.subclipse.merge.actions.ShowRemoteHistoryAction">
          </action>                      
      </objectContribution>     
       <objectContribution
             objectClass="com.collabnet.subversion.merge.AdaptableMergeResultsFolder"
-            id="com.collabnet.subversion.merge.AdaptableMergeResultsFolder">                
+            id="jp.updateit.subclipse.merge.AdaptableMergeResultsFolder">
          <action
                label="%actionLabel.markResolved"
                class="com.collabnet.subversion.merge.actions.MergeViewResolveAction"
                menubarPath="additions.resolve"
-               id="com.collabnet.subversion.merge.actions.MergeViewResolveAction">
+               id="jp.updateit.subclipse.merge.actions.MergeViewResolveAction">
          </action>         
      </objectContribution>
       <objectContribution
             objectClass="com.collabnet.subversion.merge.ISkippedMergeResult"
-            id="com.collabnet.subversion.merge.ISkippedMergeResult">
+            id="jp.updateit.subclipse.merge.ISkippedMergeResult">
          <action
                label="%actionLabel.copyFromMergeSource"
                class="com.collabnet.subversion.merge.actions.CopyFromMergeSourceAction"
                menubarPath="additions"
-               id="com.collabnet.subversion.merge.actions.CopyFromMergeSourceAction">
+               id="jp.updateit.subclipse.merge.actions.CopyFromMergeSourceAction">
          </action>                      
      </objectContribution>
      
@@ -132,11 +132,11 @@
           
      <objectContribution
             adaptable="false"
-            id="com.collabnet.subversion.merge.attachment"
+            id="jp.updateit.subclipse.merge.attachment"
             objectClass="org.eclipse.mylyn.tasks.core.RepositoryAttachment">
          <action
                class="com.collabnet.subversion.merge.actions.TestMergeResultsAttachmentAction"
-               id="com.collabnet.subversion.merge.actions.TestMergeResultsAttachmentAction"
+               id="jp.updateit.subclipse.merge.actions.TestMergeResultsAttachmentAction"
                label="My Test Action..."
                menubarPath="actions"
                tooltip="My test action">
@@ -155,14 +155,14 @@
       <view
             name="%viewName.mergeResults"
             icon="icons/lucide/git-merge.png"
-            category="org.tigris.subversion.subclipse"
+            category="jp.updateit.subclipse"
             class="com.collabnet.subversion.merge.views.MergeResultsView"
-            id="com.collabnet.subversion.merge.views.MergeResultsView">
+            id="jp.updateit.subclipse.merge.views.MergeResultsView">
       </view>
    </extension>  
    
    <extension
-         id="com.collabnet.subversion.merge.adapters"
+         id="jp.updateit.subclipse.merge.adapters"
          name="Merge Adapters"
          point="org.eclipse.core.runtime.adapters">
          <factory

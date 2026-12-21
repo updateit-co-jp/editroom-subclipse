@@ -1,9 +1,9 @@
 <?xml version='1.0' encoding='UTF-8'?>
 <!-- Schema file written by PDE -->
-<schema targetNamespace="org.tigris.subversion.subclipse.ui" xmlns="http://www.w3.org/2001/XMLSchema">
+<schema targetNamespace="jp.updateit.subclipse.ui" xmlns="http://www.w3.org/2001/XMLSchema">
 <annotation>
       <appinfo>
-         <meta.schema plugin="org.tigris.subversion.subclipse.ui" id="org.tigris.subversion.subclipse.ui.commitDialogExtensions" name="Commit Dialog Extensions"/>
+         <meta.schema plugin="jp.updateit.subclipse.ui" id="jp.updateit.subclipse.ui.commitDialogExtensions" name="Commit Dialog Extensions"/>
       </appinfo>
       <documentation>
          

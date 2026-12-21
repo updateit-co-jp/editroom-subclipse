@@ -35,7 +35,7 @@ public class Activator extends AbstractUIPlugin {
   };
 
   // The plug-in ID
-  public static final String PLUGIN_ID = "org.tigris.subversion.subclipse.graph";
+  public static final String PLUGIN_ID = "jp.updateit.subclipse.graph";
 
   // The shared instance
   private static Activator plugin;

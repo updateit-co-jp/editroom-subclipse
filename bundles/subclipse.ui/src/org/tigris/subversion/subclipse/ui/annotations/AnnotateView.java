@@ -75,7 +75,7 @@ public class AnnotateView extends ViewPart implements ISelectionChangedListener 
   boolean lastSelectionWasText = false;
 
   public static final String VIEW_ID =
-      "org.tigris.subversion.subclipse.ui.annotations.AnnotateView"; //$NON-NLS-1$
+      "jp.updateit.subclipse.ui.annotations.AnnotateView"; //$NON-NLS-1$
   private Composite top;
 
   private IPartListener partListener =

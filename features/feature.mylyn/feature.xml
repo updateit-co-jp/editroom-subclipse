@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <feature
-      id="org.tigris.subversion.subclipse.mylyn.feature"
-      label="Subclipse Integration for Mylyn (Optional)"
+      id="jp.updateit.subclipse.mylyn.feature"
+      label="udi-subclipse Integration for Mylyn (Optional)"
       version="4.3.5.qualifier"
-      provider-name="Subclipse">
+      provider-name="Update It">
  
    <description>
       %description
@@ -19,13 +19,13 @@
 
    <requires>
       <import feature="org.eclipse.platform" version="4.36.0" match="greaterOrEqual"/>
-      <import plugin="org.tigris.subversion.subclipse.ui"/>
+      <import plugin="jp.updateit.subclipse.ui"/>
       <import plugin="org.eclipse.mylyn.tasks.ui"/>
       <import plugin="org.eclipse.mylyn.team.ui"/>
    </requires>
 
    <plugin
-         id="org.tigris.subversion.subclipse.mylyn"
+         id="jp.updateit.subclipse.mylyn"
          download-size="0"
          install-size="0"
          version="0.0.0"
