@@ -28,7 +28,8 @@
         <p class="eyebrow"><span>v5.0.0-dev4</span> プレリリース</p>
         <h1>インストールガイド</h1>
         <p class="lead">Eclipse Marketplace で検索する必要はありません。環境に合う更新サイトの URL を Eclipse に登録するか、Release から取得した ZIP を選んでインストールします。</p>
-        <nav class="contents" aria-label="このページの目次"><a href="#before">前提</a><a href="#sources">更新サイト</a><a href="#steps">導入</a><a href="#archive">ZIP</a><a href="#update">更新・復旧</a><a href="#check">動作確認</a></nav>
+        <p class="release-note"><strong>本家 Subclipse を使っている方へ：</strong>同じ Eclipse に導入するなら、先に本家をアンインストールして Eclipse を再起動してください。<a href="#switch-from-upstream">本家からの乗り換え手順</a></p>
+        <nav class="contents" aria-label="このページの目次"><a href="#before">前提</a><a href="#sources">更新サイト</a><a href="#steps">導入</a><a href="#archive">ZIP</a><a href="#update">dev3 からの更新・復旧</a><a href="#check">動作確認</a></nav>
       </div>
     </section>
     <section class="wrap row" id="before">
@@ -80,14 +81,26 @@
       <p class="release-note"><strong>標準版・Linux 同梱版：</strong> ZIP は展開せず、Eclipse の「新規ソフトウェアのインストール → 追加 → アーカイブ」（Archive…）で選択します。以降は<a href="#steps">更新サイトからの手順</a>の 3 から同じです。</p>
       <p class="fine"><strong>Dropins のみ：</strong> Eclipse を終了し、ZIP 内の <code>subclipse/</code> ディレクトリを Eclipse の <code>dropins/</code> 直下に展開します（<code>dropins/subclipse/eclipse/plugins/</code> という並び）。本体用で、Graph・Mylyn・JavaHL は付きません。p2 版と同じ Eclipse に重ねて入れないでください。</p></div>
     </section>
+    <section class="wrap row" id="switch-from-upstream">
+      <div><p class="kicker">05 / 乗り換え</p><h2>本家 Subclipse から乗り換える</h2></div>
+      <div>
+        <p>本家とこのフォークは同じ機能 ID を使います。同じ Eclipse に共存させたり、上書きしたりする手順ではありません。まず試すだけなら、別の Eclipse と別のワークスペースに新規導入してください。</p>
+        <ol class="steps">
+          <li><strong>退避と準備。</strong> 現在の Eclipse の構成、ワークスペース、作業コピーをバックアップします（特に未コミットの変更）。SVNKit を使っていた場合、乗り換えには JavaHL の準備が必要です。<a href="#sources">OS ごとの JavaHL の要件</a>を先に確認してください。</li>
+          <li><strong>本家をアンインストール。</strong> 「Eclipse について → インストール詳細 → インストール済みソフトウェア」（Installation Details → Installed Software）で本家の Subclipse を選び、「アンインストール」（Uninstall）します。本家の Graph・Mylyn 連携も入れていれば、同時に外してください。別に入れた SVNKit はこのフォークでは使えません。</li>
+          <li><strong>再起動してから導入。</strong> Eclipse を再起動して、本家の Subclipse が残っていないことを確認します。「設定 → インストール/更新 → 使用可能なソフトウェア・サイト」で本家の更新サイトを無効にし、<a href="#steps">このフォークの更新サイト</a>または <a href="#archive">Release ZIP</a> からインストールします。</li>
+        </ol>
+        <p class="fine">本家を手動で <code>dropins/</code> に展開した場合は、Eclipse を終了し、本家のために追加したファイルだけを退避します。<code>dropins/</code> 全体は削除しないでください。</p>
+        <p class="fine"><a href="https://help.eclipse.org/latest/topic/org.eclipse.platform.doc.user/tasks/tasks-126.htm">Eclipse 公式ヘルプ：ソフトウェアのアンインストール ↗</a></p>
+      </div>
+    </section>
     <section class="wrap row" id="update">
-      <div><p class="kicker">05 / 既存環境</p><h2>更新と切り戻し</h2></div>
+      <div><p class="kicker">06 / 既存環境</p><h2>dev3 からの更新と切り戻し</h2></div>
       <div><p>dev3 を p2 で入れた場合は、これまでと同じ種類（標準版または Linux 同梱版）の dev4 更新サイトまたは ZIP を追加します。「ヘルプ → 更新の確認」（Check for Updates）で Subclipse の更新を選んで適用し、再起動します。dev3 の更新元からは dev4 が自動では配信されません。本家のサイトや別の開発版を更新元に混ぜないでください。</p>
-      <p>本家の Subclipse と同じ機能 ID を使うため、同一 Eclipse に両者を共存させる方法ではありません。本家から試す場合は、別の Eclipse に新規導入してください。SVNKit のみで使えていた環境は JavaHL を準備するまで移行できません。</p>
       <p>p2 の構成を戻すには <strong>ヘルプ → Eclipse について → インストール詳細 → インストール・ヒストリー</strong>（Installation History）で以前の構成を選び、<strong>Revert</strong> を使います。これはワークスペースや作業コピーのバックアップを戻す機能ではありません。<a href="https://help.eclipse.org/latest/topic/org.eclipse.platform.doc.user/tasks/tasks-123.htm">Eclipse 公式ヘルプ：構成の復元 ↗</a></p></div>
     </section>
     <section class="wrap row" id="check">
-      <div><p class="kicker">06 / 確認</p><h2>導入後の確認</h2></div>
+      <div><p class="kicker">07 / 確認</p><h2>導入後の確認</h2></div>
       <div><ol class="steps">
       <li>「インストール詳細」で Subclipse、Linux 同梱版なら JavaHL も入っていることを確認します。リリース名の <code>dev4</code> と Eclipse に表示される個々の機能のバージョン表記は異なります。</li>
       <li>設定の「チーム → SVN」を開き、JavaHL が使えるかを確認します。Linux 同梱版がロードできない場合は「ビューの表示 → エラー・ログ」で <code>jp.updateit.subclipse.javahl</code> の最初の原因を確認し、不足の OS ライブラリを整えて再起動してください。SVNKit への自動切り替えはありません。</li>
