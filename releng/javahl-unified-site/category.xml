@@ -15,7 +15,8 @@
    <feature id="jp.updateit.subclipse.javahl.win32" version="5.0.0.qualifier" os="win32" ws="win32" arch="x86_64">
       <category name="Subclipse"/>
    </feature>
-   <feature id="jp.updateit.subclipse.javahl.macosx" version="5.0.0.qualifier" os="macosx" ws="cocoa" arch="aarch64,x86_64">
+   <!-- Tycho category architecture is a single value. The feature itself restricts Cocoa to the two supported CPUs. -->
+   <feature id="jp.updateit.subclipse.javahl.macosx" version="5.0.0.qualifier" os="macosx" ws="cocoa">
       <category name="Subclipse"/>
    </feature>
    <category-def name="Subclipse" label="Subclipse">
