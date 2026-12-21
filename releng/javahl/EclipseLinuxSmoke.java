@@ -179,9 +179,9 @@ public final class EclipseLinuxSmoke implements IApplication {
         public void postStartup() {
           display.asyncExec(() -> {
             try {
-              saveAndReopenPreferences(display, mode);
               if (mode.equals("fresh") && Platform.OS_LINUX.equals(Platform.getOS()))
                 KeepLocalWorkbenchTest.run(display, root);
+              saveAndReopenPreferences(display, mode);
               completed.set(true);
             } catch (Throwable error) {
               failure.set(error);
