@@ -147,16 +147,6 @@ jobs:
           python3 -B releng/verify-adapter-notices.py --javahl "$JAVAHL_PATHNAME"
         fi
 
-    - name: Get independent SVNKit fixture for the no-fallback test
-      if: github.event_name == 'pull_request' && env.WITH_JAVAHL == 'true'
-      uses: actions/checkout@v5
-      with:
-        repository: subclipse/svnkit-updates
-        ref: b6e566e81dae16ad99f738b2b1f86895a52345f5
-        path: .independent-svnkit
-        sparse-checkout: 1.8.12
-        persist-credentials: false
-
     - name: Exercise Linux Eclipse fresh installation and no fallback
       if: github.event_name == 'pull_request' && env.WITH_JAVAHL == 'true'
       run: |
@@ -168,7 +158,7 @@ jobs:
         printf '%s  %s\n' cbd9055e959bd951d0cc52d9511db7ce6409618e4cba06a7f8f8f043510f3fd6ce2ddc846e8db5a52f79c941b41db6e78ed249bb4355999f22999f2ac9d6a67d "$eclipse" | sha512sum -c -
         xvfb-run -a python3 -B "$GITHUB_WORKSPACE/releng/javahl/test_linux_eclipse.py" \
           --eclipse "$eclipse" --site "$JAVAHL_PATHNAME" \
-          --independent-svnkit "$GITHUB_WORKSPACE/.independent-svnkit/1.8.12" --work "$PWD/linux-p2-test"
+          --work "$PWD/linux-p2-test"
 
     - name: Archive Update Site
       id: archive

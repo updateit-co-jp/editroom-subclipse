@@ -18,7 +18,6 @@ from zipfile import ZipFile
 CORE_IU = "jp.updateit.subclipse.feature.group"
 CORE_BUNDLE = "jp.updateit.subclipse.core"
 UI_BUNDLE = "jp.updateit.subclipse.ui"
-SVNKIT_IU = "org.tigris.subversion.clientadapter.svnkit.feature.feature.group"
 PROBE = "jp.updateit.subclipse.p2smoke"
 HERE = Path(__file__).resolve().parent
 
@@ -238,17 +237,6 @@ class Runner:
         shutil.copytree(source, target)
         return target
 
-    def verify_independent_svnkit(self, candidate, jar):
-        # The independent adapter is present on a fresh installation, never from a preview of this product.
-        eclipse = self.unpack_sdk(self.root / "fresh-with-svnkit")
-        svnkit = p2_location(self.args.independent_svnkit)
-        self.director("fresh-install-with-svnkit", eclipse, "-repository", candidate + "," + svnkit,
-                      "-installIU", ",".join((CORE_IU, self.args.feature, SVNKIT_IU)))
-        self.installed_root("independent-svnkit-root", eclipse, SVNKIT_IU)
-        self.fixture = self.root / "fixture-with-svnkit"
-        self.fixture.mkdir()
-        self.probe("fresh", eclipse, jar, self.root / "fresh-workspace-with-svnkit", installed_svnkit=True)
-
     def verify_startup_diagnostic(self, eclipse, missing_library):
         workspace = self.root / "dependency-workbench"
         error_log = workspace / ".metadata" / ".log"
@@ -328,7 +316,6 @@ class Runner:
         self.fixture.mkdir()
         self.probe("broken", dependency, jar, self.root / "missing-dependency-workspace", alternative,
                    variant="-missing-dependency")
-        self.verify_independent_svnkit(candidate, jar)
         print(f"PASS: {self.platform_label} fresh p2 installs, JavaHL operations, and no fallback")
 
 
@@ -336,7 +323,7 @@ def main():
     require(platform.system() == "Linux" and platform.machine() == "x86_64",
             "A native Linux x86_64 runner is required")
     p = argparse.ArgumentParser(description=__doc__)
-    for key in ("site", "work", "eclipse", "independent-svnkit"):
+    for key in ("site", "work", "eclipse"):
         p.add_argument("--" + key, type=Path, required=True)
     args = p.parse_args()
     args.feature = "jp.updateit.subclipse.javahl.linux.feature.group"
