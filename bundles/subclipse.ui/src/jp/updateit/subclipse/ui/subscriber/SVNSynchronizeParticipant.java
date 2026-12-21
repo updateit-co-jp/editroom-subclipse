@@ -39,7 +39,6 @@ import org.eclipse.ui.IMemento;
 import org.eclipse.ui.PartInitException;
 import org.eclipse.ui.model.WorkbenchLabelProvider;
 import jp.updateit.subclipse.core.ISVNCoreConstants;
-import jp.updateit.subclipse.core.ISVNLocalResource;
 import jp.updateit.subclipse.core.SVNException;
 import jp.updateit.subclipse.core.SVNProviderPlugin;
 import jp.updateit.subclipse.core.resources.SVNWorkspaceRoot;
@@ -82,23 +81,25 @@ public class SVNSynchronizeParticipant extends ScopableSubscriberParticipant
      * @see org.eclipse.jface.viewers.ILabelDecorator#decorateImage(org.eclipse.swt.graphics.Image, java.lang.Object)
      */
     public Image decorateImage(Image image, Object element) {
-      //			return null;
-      if (element instanceof ISynchronizeModelElement) {
-        IResource resource = ((ISynchronizeModelElement) element).getResource();
+      if (element instanceof ISynchronizeModelElement model) {
+        IResource resource = model.getResource();
         if (resource == null) return null;
-        ISVNLocalResource svnResource = SVNWorkspaceRoot.getSVNResourceFor(resource);
         try {
-          if (!svnResource.getStatus().isManaged()) {
+          var status = SVNWorkspaceRoot.getSVNResourceFor(resource).getStatus();
+          int direction = SyncInfo.getDirection(model.getKind());
+          // Incoming repository additions may have no local node. Keep the Team image
+          // instead of replacing its direction decorator with the local unversioned icon.
+          if (!status.isManaged()
+              && direction != SyncInfo.INCOMING
+              && direction != SyncInfo.CONFLICTING) {
             image = labelProvider.getImage(resource);
             image = resourceDecorator.getImage(image, ResourceSelectionTreeDecorator.UNVERSIONED);
           }
-          if (svnResource.getStatus().hasTreeConflict()) {
+          if (status.hasTreeConflict()) {
             image = resourceDecorator.getImage(image, ResourceSelectionTreeDecorator.TREE_CONFLICT);
-          } else if (svnResource.getStatus().isTextConflicted()) {
+          } else if (status.isTextConflicted()) {
             image =
                 resourceDecorator.getImage(image, ResourceSelectionTreeDecorator.TEXT_CONFLICTED);
-          } else if (svnResource.getStatus().isPropConflicted()) {
-
           }
         } catch (SVNException e) {
         }
