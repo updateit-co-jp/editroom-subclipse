@@ -820,6 +820,13 @@
          point="org.eclipse.ui.preferencePages">
       <page
             category="jp.updateit.subclipse.ui.SVNPreferences"
+            class="jp.updateit.subclipse.ui.preferences.CommitSelectionPreferencePage"
+            id="jp.updateit.subclipse.ui.CommitSelectionPreferences"
+            name="%CommitSelectionPreferencePage.name">
+         <keywordReference id="jp.updateit.subclipse.ui.svn"/>
+      </page>
+      <page
+            category="jp.updateit.subclipse.ui.SVNPreferences"
             class="jp.updateit.subclipse.ui.preferences.SVNMenuIconsPreferencesPage"
             id="jp.updateit.subclipse.ui.SVNMenuIconsPreferences"
             name="%MenuIconsPreferencePage.name">

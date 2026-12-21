@@ -30,6 +30,7 @@ public class SVNUIPreferenceInitializer extends AbstractPreferenceInitializer {
     node.put(
         ISVNUIConstants.PREF_CONSOLE_ERROR_COLOR, StringConverter.asString(new RGB(255, 0, 0)));
 
+    node.put(ISVNUIConstants.PREF_COMMIT_UNCHECKED_FOLDERS, "");
     node.putBoolean(ISVNUIConstants.PREF_SHOW_COMMENTS, true);
     node.putBoolean(ISVNUIConstants.PREF_WRAP_COMMENTS, true);
     node.putBoolean(ISVNUIConstants.PREF_SHOW_PATHS, true);

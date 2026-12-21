@@ -412,6 +412,8 @@ public class SvnWizardCommitPage extends SvnWizardDialogPage {
             true,
             toolbarControlCreator,
             syncInfoSet); //$NON-NLS-1$
+    resourceSelectionTree.initializeCommitChecks(
+        SVNUIPlugin.getPlugin().getPreferenceStore().getString(ISVNUIConstants.PREF_COMMIT_UNCHECKED_FOLDERS));
     if (!resourceSelectionTree.showIncludeUnversionedButton())
       includeUnversionedButton.setVisible(false);
 

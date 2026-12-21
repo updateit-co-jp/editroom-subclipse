@@ -63,6 +63,7 @@ import jp.updateit.subclipse.ui.ISVNUIConstants;
 import jp.updateit.subclipse.ui.Policy;
 import jp.updateit.subclipse.ui.SVNUIPlugin;
 import jp.updateit.subclipse.ui.dialogs.ResourceWithStatusUtil;
+import jp.updateit.subclipse.ui.preferences.CommitSelectionRules;
 import org.tigris.subversion.svnclientadapter.SVNStatusKind;
 
 public class ResourceSelectionTree extends Composite {
@@ -71,6 +72,8 @@ public class ResourceSelectionTree extends Composite {
   private IResource[] resources;
   private ArrayList resourceList;
   private Set unversionedResourceList;
+  // Non-null only in a commit dialog with configured initial selection rules.
+  private Set<Object> uncheckedWhileHidden;
   private IContainer[] compressedFolders;
   private IContainer[] folders;
   private ArrayList folderList;
@@ -171,6 +174,62 @@ public class ResourceSelectionTree extends Composite {
     IResource[] selectedResources = new IResource[selected.size()];
     selected.toArray(selectedResources);
     return selectedResources;
+  }
+
+  /** Commit page only, once before input. Never reapply preferences when the viewer refreshes. */
+  public void initializeCommitChecks(String configuration) {
+    CommitSelectionRules rules = new CommitSelectionRules(configuration);
+    if (!checkbox || rules.isEmpty()) return;
+    uncheckedWhileHidden = new HashSet<>();
+    CheckboxTreeViewer viewer = (CheckboxTreeViewer) treeViewer;
+    for (IResource resource : resources) {
+      if (rules.matches(resource.getProject().getName(), resource.getProjectRelativePath().toString(),
+              resource instanceof IContainer) && canInitiallyUncheck(resource)) {
+        // A directory can have its own status. Never propagate this to children: a
+        // scheduled deletion/conflict under an unchecked folder must keep its checkbox.
+        viewer.setChecked(resource, false);
+      }
+    }
+    updateGroupChecks();
+  }
+
+  private boolean canInitiallyUncheck(IResource resource) {
+    if (syncInfoSet != null) {
+      SyncInfo info = syncInfoSet.getSyncInfo(resource);
+      if (info == null || SyncInfo.getDirection(info.getKind()) != SyncInfo.OUTGOING) return false;
+      int change = SyncInfo.getChange(info.getKind());
+      if (change != SyncInfo.ADDITION && change != SyncInfo.CHANGE) return false;
+    }
+    try {
+      LocalResourceStatus s = SVNWorkspaceRoot.getSVNResourceFor(resource).getStatusFromCache();
+      if (s == LocalResourceStatus.NONE || s.hasTreeConflict() || s.isPropConflicted()
+          || s.isCopied() || s.getMovedFromAbspath() != null || s.getMovedToAbspath() != null) return false;
+      SVNStatusKind text = s.getTextStatus();
+      return s.isAdded() || s.isUnversioned() || s.isTextModified()
+          || (SVNStatusKind.NORMAL.equals(text) && s.isPropModified());
+    } catch (SVNException unavailable) {
+      return false; // An unknown, deleted or conflicted status is never excluded by this setting.
+    }
+  }
+
+  /** Derive grouping rows only. Actual candidates have an independent, nonrecursive check. */
+  private void updateGroupChecks() {
+    if (mode == MODE_FLAT) return;
+    Set<Object> candidates = new HashSet<>(resourceList);
+    for (TreeItem root : tree.getItems()) updateGroupCheck(root, candidates);
+  }
+
+  private void updateGroupCheck(TreeItem item, Set<Object> candidates) {
+    boolean any = false, all = true;
+    for (TreeItem child : item.getItems()) {
+      updateGroupCheck(child, candidates);
+      any |= child.getChecked();
+      all &= child.getChecked() && !child.getGrayed();
+    }
+    if (item.getItemCount() > 0 && !candidates.contains(item.getData())) {
+      item.setChecked(any);
+      item.setGrayed(any && !all);
+    }
   }
 
   public void setCustomOptions(Action[] customOptions) {
@@ -513,7 +572,14 @@ public class ResourceSelectionTree extends Composite {
   public void removeUnversioned() {
     try {
       Iterator iter = unversionedResourceList.iterator();
-      while (iter.hasNext()) resourceList.remove(iter.next());
+      if (uncheckedWhileHidden != null) uncheckedWhileHidden.clear();
+      while (iter.hasNext()) {
+        Object resource = iter.next();
+        if (uncheckedWhileHidden != null && !((CheckboxTreeViewer) treeViewer).getChecked(resource)) {
+          uncheckedWhileHidden.add(resource);
+        }
+        resourceList.remove(resource);
+      }
 
       resources = new IResource[resourceList.size()];
       resourceList.toArray(resources);
@@ -540,6 +606,10 @@ public class ResourceSelectionTree extends Composite {
       folders = null;
       refresh();
       checkUnversioned(tree.getItems(), true);
+      if (uncheckedWhileHidden != null) {
+        for (Object resource : uncheckedWhileHidden) ((CheckboxTreeViewer) treeViewer).setChecked(resource, false);
+        updateGroupChecks();
+      }
       includeUnversioned = true;
     } catch (Exception e) {
       SVNUIPlugin.openError(getShell(), null, null, e);
@@ -602,6 +672,7 @@ public class ResourceSelectionTree extends Composite {
     treeViewer.refresh();
     treeViewer.expandAll();
     if (checkbox) ((CheckboxTreeViewer) treeViewer).setCheckedElements(checkedElements);
+    if (uncheckedWhileHidden != null) updateGroupChecks();
   }
 
   private IContainer[] getRootFolders() {
