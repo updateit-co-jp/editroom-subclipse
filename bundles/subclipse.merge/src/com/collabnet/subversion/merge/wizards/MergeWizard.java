@@ -7,6 +7,10 @@
  * <p>Contributors: CollabNet - initial API and implementation
  * ****************************************************************************
  */
+/**
+ * Modifications Copyright (c) 2026 update it, Inc. All rights reserved.
+ * Licensed under the Eclipse Public License v1.0.
+ */
 package com.collabnet.subversion.merge.wizards;
 
 import com.collabnet.subversion.merge.Activator;
@@ -28,13 +32,13 @@ import org.eclipse.swt.widgets.Composite;
 import org.eclipse.swt.widgets.Label;
 import org.eclipse.ui.IWorkbenchPart;
 import org.eclipse.ui.PlatformUI;
-import org.tigris.subversion.subclipse.core.ISVNLocalResource;
-import org.tigris.subversion.subclipse.core.ISVNRepositoryLocation;
-import org.tigris.subversion.subclipse.core.SVNException;
-import org.tigris.subversion.subclipse.core.resources.LocalResourceStatus;
-import org.tigris.subversion.subclipse.core.resources.SVNWorkspaceRoot;
-import org.tigris.subversion.subclipse.ui.ISVNUIConstants;
-import org.tigris.subversion.subclipse.ui.SVNUIPlugin;
+import jp.updateit.subclipse.core.ISVNLocalResource;
+import jp.updateit.subclipse.core.ISVNRepositoryLocation;
+import jp.updateit.subclipse.core.SVNException;
+import jp.updateit.subclipse.core.resources.LocalResourceStatus;
+import jp.updateit.subclipse.core.resources.SVNWorkspaceRoot;
+import jp.updateit.subclipse.ui.ISVNUIConstants;
+import jp.updateit.subclipse.ui.SVNUIPlugin;
 
 public class MergeWizard extends Wizard {
   private IResource[] resources;

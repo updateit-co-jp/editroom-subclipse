@@ -1,15 +1,18 @@
-/*
- * Copyright (c) 2026 udi-subclipse contributors.
- * SPDX-License-Identifier: EPL-1.0
+/**
+ * Copyright (c) 2026 update it, Inc. All rights reserved.
+ *
+ * This program and the accompanying materials are made available under the
+ * terms of the Eclipse Public License v1.0 which accompanies this distribution,
+ * and is available at http://www.eclipse.org/legal/epl-v10.html
  */
-package org.tigris.subversion.subclipse.ui.conflicts;
+package jp.updateit.subclipse.ui.conflicts;
 
 import java.io.File;
 import java.lang.reflect.InvocationHandler;
 import java.lang.reflect.Proxy;
 import java.util.HashMap;
 import java.util.Map;
-import org.tigris.subversion.subclipse.core.ISVNRepositoryLocation;
+import jp.updateit.subclipse.core.ISVNRepositoryLocation;
 import org.tigris.subversion.svnclientadapter.ISVNClientAdapter;
 import org.tigris.subversion.svnclientadapter.ISVNInfo;
 import org.tigris.subversion.svnclientadapter.ISVNStatus;

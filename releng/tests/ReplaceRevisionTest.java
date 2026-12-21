@@ -1,15 +1,17 @@
-/*******************************************************************************
+/**
+ * Copyright (c) 2026 update it, Inc. All rights reserved.
+ *
  * This program and the accompanying materials are made available under the
  * terms of the Eclipse Public License v1.0 which accompanies this distribution,
- * and is available at https://www.eclipse.org/legal/epl-v10.html
- *******************************************************************************/
-package org.tigris.subversion.subclipse.ui.operations;
+ * and is available at http://www.eclipse.org/legal/epl-v10.html
+ */
+package jp.updateit.subclipse.ui.operations;
 
 import java.lang.reflect.InvocationHandler;
 import java.lang.reflect.Proxy;
 import org.eclipse.core.runtime.NullProgressMonitor;
-import org.tigris.subversion.subclipse.core.ISVNRepositoryLocation;
-import org.tigris.subversion.subclipse.core.SVNException;
+import jp.updateit.subclipse.core.ISVNRepositoryLocation;
+import jp.updateit.subclipse.core.SVNException;
 import org.tigris.subversion.svnclientadapter.ISVNClientAdapter;
 import org.tigris.subversion.svnclientadapter.ISVNInfo;
 import org.tigris.subversion.svnclientadapter.SVNClientException;

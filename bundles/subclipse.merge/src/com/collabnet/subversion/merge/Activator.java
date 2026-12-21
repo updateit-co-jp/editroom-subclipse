@@ -7,6 +7,10 @@
  * <p>Contributors: CollabNet - initial API and implementation
  * ****************************************************************************
  */
+/**
+ * Modifications Copyright (c) 2026 update it, Inc. All rights reserved.
+ * Licensed under the Eclipse Public License v1.0.
+ */
 package com.collabnet.subversion.merge;
 
 import java.io.File;
@@ -30,8 +34,8 @@ import org.eclipse.ui.PlatformUI;
 import org.eclipse.ui.plugin.AbstractUIPlugin;
 import org.osgi.framework.Bundle;
 import org.osgi.framework.BundleContext;
-import org.tigris.subversion.subclipse.ui.ISVNUIConstants;
-import org.tigris.subversion.subclipse.ui.SVNUIPlugin;
+import jp.updateit.subclipse.ui.ISVNUIConstants;
+import jp.updateit.subclipse.ui.SVNUIPlugin;
 
 /** The activator class controls the plug-in life cycle */
 public class Activator extends AbstractUIPlugin {

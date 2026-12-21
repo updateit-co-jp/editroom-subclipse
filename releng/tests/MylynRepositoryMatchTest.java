@@ -1,15 +1,17 @@
-/*******************************************************************************
+/**
+ * Copyright (c) 2026 update it, Inc. All rights reserved.
+ *
  * This program and the accompanying materials are made available under the
  * terms of the Eclipse Public License v1.0 which accompanies this distribution,
- * and is available at https://www.eclipse.org/legal/epl-v10.html
- *******************************************************************************/
-package org.tigris.subversion.subclipse.mylyn.tests;
+ * and is available at http://www.eclipse.org/legal/epl-v10.html
+ */
+package jp.updateit.subclipse.mylyn.tests;
 
 import java.lang.reflect.Proxy;
 import java.util.Arrays;
 import org.eclipse.mylyn.tasks.core.IRepositoryManager;
 import org.eclipse.mylyn.tasks.core.TaskRepository;
-import org.tigris.subversion.subclipse.mylyn.SubclipseTeamPlugin;
+import jp.updateit.subclipse.mylyn.SubclipseTeamPlugin;
 
 /**
  * Invoke verify() from a test copy of the Mylyn plug-in in Eclipse. The manager is read-only

@@ -1,3 +1,10 @@
+/**
+ * Copyright (c) 2026 update it, Inc. All rights reserved.
+ *
+ * This program and the accompanying materials are made available under the
+ * terms of the Eclipse Public License v1.0 which accompanies this distribution,
+ * and is available at http://www.eclipse.org/legal/epl-v10.html
+ */
 // SPDX-License-Identifier: EPL-1.0
 package properties;
 
@@ -5,9 +12,9 @@ import java.lang.reflect.Proxy;
 import org.eclipse.core.resources.ResourcesPlugin;
 import org.eclipse.ui.IWorkbenchPage;
 import org.eclipse.ui.IWorkbenchWindow;
-import org.tigris.subversion.subclipse.core.ISVNLocalResource;
-import org.tigris.subversion.subclipse.core.resources.LocalResourceStatus;
-import org.tigris.subversion.subclipse.ui.svnproperties.SvnPropertiesView;
+import jp.updateit.subclipse.core.ISVNLocalResource;
+import jp.updateit.subclipse.core.resources.LocalResourceStatus;
+import jp.updateit.subclipse.ui.svnproperties.SvnPropertiesView;
 
 /**
  * Invoke run(window) on the UI thread of a disposable Eclipse workbench with a perspective open.

@@ -3,7 +3,7 @@ Bundle-ManifestVersion: 2
 Bundle-Name: %pluginName
 Bundle-SymbolicName: jp.updateit.subclipse.core; singleton:=true
 Bundle-Version: 5.0.0.qualifier
-Bundle-Activator: org.tigris.subversion.subclipse.core.SVNProviderPlugin
+Bundle-Activator: jp.updateit.subclipse.core.SVNProviderPlugin
 Bundle-Vendor: %providerName
 Bundle-Localization: plugin
 Require-Bundle: org.eclipse.core.resources;bundle-version="3.2.0",
@@ -12,17 +12,17 @@ Require-Bundle: org.eclipse.core.resources;bundle-version="3.2.0",
  org.eclipse.osgi,
  org.tigris.subversion.clientadapter;visibility:=reexport
 Bundle-ActivationPolicy: lazy
-Export-Package: org.tigris.subversion.subclipse.core,
- org.tigris.subversion.subclipse.core.client,
- org.tigris.subversion.subclipse.core.commands,
- org.tigris.subversion.subclipse.core.history,
- org.tigris.subversion.subclipse.core.internal,
- org.tigris.subversion.subclipse.core.mapping,
- org.tigris.subversion.subclipse.core.properties,
- org.tigris.subversion.subclipse.core.repo,
- org.tigris.subversion.subclipse.core.resources,
- org.tigris.subversion.subclipse.core.resourcesListeners,
- org.tigris.subversion.subclipse.core.status,
- org.tigris.subversion.subclipse.core.sync,
- org.tigris.subversion.subclipse.core.util
+Export-Package: jp.updateit.subclipse.core,
+ jp.updateit.subclipse.core.client,
+ jp.updateit.subclipse.core.commands,
+ jp.updateit.subclipse.core.history,
+ jp.updateit.subclipse.core.internal,
+ jp.updateit.subclipse.core.mapping,
+ jp.updateit.subclipse.core.properties,
+ jp.updateit.subclipse.core.repo,
+ jp.updateit.subclipse.core.resources,
+ jp.updateit.subclipse.core.resourcesListeners,
+ jp.updateit.subclipse.core.status,
+ jp.updateit.subclipse.core.sync,
+ jp.updateit.subclipse.core.util
 Bundle-RequiredExecutionEnvironment: JavaSE-21

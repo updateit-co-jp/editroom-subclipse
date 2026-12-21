@@ -1,5 +1,12 @@
+/**
+ * Copyright (c) 2026 update it, Inc. All rights reserved.
+ *
+ * This program and the accompanying materials are made available under the
+ * terms of the Eclipse Public License v1.0 which accompanies this distribution,
+ * and is available at http://www.eclipse.org/legal/epl-v10.html
+ */
 // SPDX-License-Identifier: EPL-1.0
-package org.tigris.subversion.subclipse.ui.operations;
+package jp.updateit.subclipse.ui.operations;
 
 import java.io.File;
 import java.lang.reflect.Proxy;
@@ -7,7 +14,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import org.eclipse.core.runtime.NullProgressMonitor;
 import org.eclipse.core.runtime.OperationCanceledException;
-import org.tigris.subversion.subclipse.ui.SVNUIPlugin;
+import jp.updateit.subclipse.ui.SVNUIPlugin;
 import org.tigris.subversion.svnclientadapter.ISVNClientAdapter;
 import org.tigris.subversion.svnclientadapter.ISVNProperty;
 import org.tigris.subversion.svnclientadapter.SVNClientException;

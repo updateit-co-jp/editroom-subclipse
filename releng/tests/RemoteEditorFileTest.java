@@ -1,5 +1,11 @@
-/* SPDX-License-Identifier: EPL-1.0 */
-package org.tigris.subversion.subclipse.ui.editor;
+/**
+ * Copyright (c) 2026 update it, Inc. All rights reserved.
+ *
+ * This program and the accompanying materials are made available under the
+ * terms of the Eclipse Public License v1.0 which accompanies this distribution,
+ * and is available at http://www.eclipse.org/legal/epl-v10.html
+ */
+package jp.updateit.subclipse.ui.editor;
 
 import java.io.ByteArrayInputStream;
 import java.io.File;
@@ -10,8 +16,8 @@ import java.nio.file.Files;
 import java.util.Arrays;
 import org.eclipse.core.resources.IStorage;
 import org.eclipse.core.runtime.NullProgressMonitor;
-import org.tigris.subversion.subclipse.core.ISVNRemoteFile;
-import org.tigris.subversion.subclipse.ui.SVNUIPlugin;
+import jp.updateit.subclipse.core.ISVNRemoteFile;
+import jp.updateit.subclipse.ui.SVNUIPlugin;
 
 /** Run with the compiled UI/Core bundles, Eclipse platform and a writable java.io.tmpdir. */
 public final class RemoteEditorFileTest {

@@ -23,12 +23,12 @@ import org.eclipse.jface.action.IAction;
 import org.eclipse.jface.dialogs.MessageDialog;
 import org.eclipse.jface.viewers.ISelection;
 import org.eclipse.jface.viewers.IStructuredSelection;
-import org.tigris.subversion.subclipse.core.ISVNLocalResource;
-import org.tigris.subversion.subclipse.core.ISVNRemoteResource;
-import org.tigris.subversion.subclipse.core.resources.SVNWorkspaceRoot;
-import org.tigris.subversion.subclipse.ui.actions.ShowHistoryAction;
-import org.tigris.subversion.subclipse.ui.history.HistorySearchViewerFilter;
-import org.tigris.subversion.subclipse.ui.history.SVNHistoryPage;
+import jp.updateit.subclipse.core.ISVNLocalResource;
+import jp.updateit.subclipse.core.ISVNRemoteResource;
+import jp.updateit.subclipse.core.resources.SVNWorkspaceRoot;
+import jp.updateit.subclipse.ui.actions.ShowHistoryAction;
+import jp.updateit.subclipse.ui.history.HistorySearchViewerFilter;
+import jp.updateit.subclipse.ui.history.SVNHistoryPage;
 import org.tigris.subversion.svnclientadapter.SVNRevision;
 import org.tigris.subversion.svnclientadapter.SVNUrl;
 

@@ -29,10 +29,10 @@ import org.eclipse.swt.widgets.Group;
 import org.eclipse.swt.widgets.Label;
 import org.eclipse.swt.widgets.Shell;
 import org.eclipse.swt.widgets.Text;
-import org.tigris.subversion.subclipse.core.ISVNRemoteResource;
-import org.tigris.subversion.subclipse.core.history.ILogEntry;
-import org.tigris.subversion.subclipse.ui.dialogs.DateSelectionDialog;
-import org.tigris.subversion.subclipse.ui.dialogs.HistoryDialog;
+import jp.updateit.subclipse.core.ISVNRemoteResource;
+import jp.updateit.subclipse.core.history.ILogEntry;
+import jp.updateit.subclipse.ui.dialogs.DateSelectionDialog;
+import jp.updateit.subclipse.ui.dialogs.HistoryDialog;
 import org.tigris.subversion.svnclientadapter.SVNRevision;
 
 public class FilterRevisionsDialog extends TrayDialog {

@@ -9,8 +9,8 @@
    <extension
          point="org.eclipse.team.core.repository">
       <repository
-            typeClass="org.tigris.subversion.subclipse.core.SVNTeamProviderType"
-            class="org.tigris.subversion.subclipse.core.SVNTeamProvider"
+            typeClass="jp.updateit.subclipse.core.SVNTeamProviderType"
+            class="jp.updateit.subclipse.core.SVNTeamProvider"
             id="jp.updateit.subclipse.core.svnnature"
             metaFilePaths=".svn/entries">
       </repository>
@@ -45,7 +45,7 @@
    </extension>
    
    <extension point="org.eclipse.core.runtime.preferences">
-   		<initializer class="org.tigris.subversion.subclipse.core.PreferenceInitializer"/>
+   		<initializer class="jp.updateit.subclipse.core.PreferenceInitializer"/>
    </extension>   
    
    <extension
