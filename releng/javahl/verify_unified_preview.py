@@ -106,9 +106,11 @@ def verify(path):
         check(not any(name.startswith(HOST) for name in root_requirements),
               "the product must not mandate bundled JavaHL")
         jhl_requirements = requirements(OPTIONAL_JAVAHL)
-        check(PRODUCT in jhl_requirements and not filters(jhl_requirements[PRODUCT]) and
-              jhl_requirements[PRODUCT].get("optional") != "true",
-              "selecting JavaHL alone must also select the product")
+        parent = jhl_requirements.get(PRODUCT)
+        check(parent is not None and not filters(parent) and parent.get("optional") != "true" and
+              parent.get("min", "1") != "0",
+              f"selecting JavaHL alone must also select the product; actual options: "
+              f"{[(name, dep.attrib, filters(dep)) for name, dep in jhl_requirements.items()]}")
         check(set(jhl_requirements) & GROUPS.keys() == set(GROUPS), "missing platform choice")
         check(HOST not in jhl_requirements and not filters(units[OPTIONAL_JAVAHL]),
               "no bundled host dependency on unsupported platforms")
@@ -139,7 +141,7 @@ def verify(path):
             unit = units[root]
             check(filters(unit) == mode[root], f"{root}: platform group filter")
             check(filters(jhl_requirements[root]) == mode[root],
-                  f"{root}: platform dependency filter")
+                  f"{root}: platform dependency filter {filters(jhl_requirements[root])}, expected {mode[root]}")
             requirements = {q.get("name"): q for q in unit.findall("requires/required")}
             check(CORE_GROUP in requirements and HOST in requirements, f"{root}: missing required core or host")
             check((set(requirements) & FRAGMENTS) == set(fragments), f"{root}: unexpected fragment dependency")
