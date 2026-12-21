@@ -35,6 +35,7 @@ import jp.updateit.subclipse.core.sync.SVNWorkspaceSubscriber;
 import jp.updateit.subclipse.ui.ISVNUIConstants;
 import jp.updateit.subclipse.ui.SVNUIPlugin;
 import jp.updateit.subclipse.ui.actions.CommitAction;
+import jp.updateit.subclipse.ui.operations.CommitOperation;
 import jp.updateit.subclipse.ui.preferences.CommitSelectionPreferencePage;
 import jp.updateit.subclipse.ui.preferences.CommitSelectionRules;
 import jp.updateit.subclipse.ui.util.ResourceSelectionTree;
@@ -55,10 +56,11 @@ final class CommitSelectionSmoke {
     String config = project.getName() + "/out";
     var store = SVNUIPlugin.getPlugin().getPreferenceStore();
     check(store.getString(KEY).isEmpty(), "not optional by default");
+    var preferenceShell = new Shell(parent);
     var prefs = new CommitSelectionPreferencePage();
     try {
       prefs.init(PlatformUI.getWorkbench());
-      prefs.createControl(parent);
+      prefs.createControl(preferenceShell);
       Text text = find((Composite) prefs.getControl(), Text.class);
       for (String invalid : new String[]{"project", "/project/out", "project/../out", "project/",
           "project//out", "C:/out", "project\\out", "project/.", "project/.svn"}) {
@@ -71,7 +73,7 @@ final class CommitSelectionSmoke {
           && !literals.matches("p", "static1/a", false), "folder/project boundary or literal");
       text.setText(config);
       check(prefs.isValid() && prefs.performOk() && store.getString(KEY).equals(config), "save local rule");
-    } finally { prefs.dispose(); }
+    } finally { prefs.dispose(); preferenceShell.dispose(); }
 
     Path fixture = Files.createTempDirectory(workspace.getLocation().toFile().toPath().getParent(), "commit-selection-");
     Path seed = Files.createDirectory(fixture.resolve("seed"));
@@ -95,6 +97,10 @@ final class CommitSelectionSmoke {
       Files.writeString(wc.resolve("out/added"), "scheduled add");
       client.addFile(wc.resolve("out/added").toFile());
       client.propertySet(wc.resolve("out").toFile(), "fixture", "prop", false);
+      Files.writeString(wc.resolve("out/untracked"), "not scheduled or committed");
+      // This tracked ancestor is intentionally checked; commit must not sweep its subtree.
+      client.propertySet(wc.toFile(), "fixture", "root", false);
+      store.setValue(ISVNUIConstants.PREF_SELECT_UNADDED_RESOURCES_ON_COMMIT, true);
       // The client-adapter API has no keepLocal argument. Use the actual svn operation only
       // in this test fixture; product selection never invokes a process or changes the WC.
       var delete = new ProcessBuilder("svn", "delete", "--keep-local", "--", wc.resolve("out/deletion").toString())
@@ -108,7 +114,7 @@ final class CommitSelectionSmoke {
       Files.writeString(wc.resolve("out/conflict"), "local edit\n");
       client.update(wc.resolve("out/conflict").toFile(), SVNRevision.HEAD, false);
       project.refreshLocal(IResource.DEPTH_INFINITE, monitor);
-      var roots = new IResource[]{project.getFolder("out"), project.getFile("outside")};
+      var roots = new IResource[]{project};
       var action = new CommitAction() {
         IResource[] scan() throws Exception {
           setSelectedResources(roots);
@@ -121,6 +127,7 @@ final class CommitSelectionSmoke {
         SyncInfo info = SVNWorkspaceSubscriber.getInstance().getSyncInfo(candidate);
         if (info != null) sync.add(info);
       }
+      IResource[] commitTargets = null;
       for (var set : new SyncInfoSet[]{null, sync}) {
         // Use the Team action's actual status scan or the Synchronize subscriber's actual outgoing set.
         var visible = set == null ? candidates : set.getResources();
@@ -139,13 +146,14 @@ final class CommitSelectionSmoke {
           var added = project.getFile("out/added");
           var deleted = project.getFile("out/deletion");
           var sibling = project.getFile("outside");
+          var untracked = project.getFile("out/untracked");
           var conflict = project.getFile("out/conflict");
           check(Set.of(visible).containsAll(Set.of(modified, added, deleted, sibling, conflict)), "missing candidates " + Arrays.toString(visible));
           for (var row : new IResource[]{project.getFolder("out"), modified, added, deleted, sibling, conflict}) {
             check(viewer.testFindItem(row) != null, "row was hidden: " + row);
           }
           Set<IResource> selected = Arrays.stream(tree.getSelectedResources()).collect(Collectors.toSet());
-          check(selected.contains(deleted) && selected.contains(conflict) && selected.contains(sibling) && !selected.contains(added)
+          check(selected.contains(project) && !selected.contains(untracked) && selected.contains(deleted) && selected.contains(conflict) && selected.contains(sibling) && !selected.contains(added)
               && !selected.contains(modified) && !selected.contains(project.getFolder("out")), "bad initial checks " + selected);
           // Real SWT check event. Rebuilding the tree while toggling unversioned visibility
           // must not undo a deliberate re-selection or silently select its unchecked sibling.
@@ -154,21 +162,40 @@ final class CommitSelectionSmoke {
           Event event = new Event();
           event.detail = SWT.CHECK; event.item = item;
           viewer.getTree().notifyListeners(SWT.Selection, event);
+          check(viewer.testFindItem(untracked) != null && !viewer.getChecked(untracked), "untracked add candidate missing/selected");
           tree.removeUnversioned();
           tree.addUnversioned();
           check(page.performFinish(), "commit wizard could not finish");
           Set<IResource> result = Set.of(page.getSelectedResources());
           check(result.contains(modified) && result.contains(deleted) && result.contains(conflict) && result.contains(sibling)
-              && !result.contains(added), "final commit targets " + result);
+              && !result.contains(added) && !result.contains(untracked), "final commit targets " + result);
+          // Do not commit a conflict or the synthetic Eclipse project description. Retain the
+          // checked root's property, so an unintended recursive commit would include out/added.
+          viewer.setChecked(conflict, false);
+          viewer.setChecked(project.getFile(".project"), false);
+          check(page.performFinish(), "committable subset");
+          commitTargets = page.getSelectedResources();
         } finally { dialog.close(); }
       }
       check(Files.readString(wc.resolve("out/modified")).equals("intentionally not yet committed")
           && client.getSingleStatus(wc.resolve("out/deletion").toFile()).getTextStatus()
               .equals(org.tigris.subversion.svnclientadapter.SVNStatusKind.DELETED), "fixture status changed");
+      var window = PlatformUI.getWorkbench().getActiveWorkbenchWindow();
+      var op = new CommitOperation(window.getActivePage().getActivePart(), roots, new IResource[0],
+          new IResource[0], commitTargets, "explicit selected targets only", false);
+      op.setCanRunAsJob(false);
+      op.run(monitor);
+      client.update(observer.toFile(), SVNRevision.HEAD, true);
+      check(Files.readString(observer.resolve("out/modified")).equals("intentionally not yet committed")
+          && Files.readString(observer.resolve("outside")).equals("ordinary change")
+          && !Files.exists(observer.resolve("out/added")) && !Files.exists(observer.resolve("out/untracked"))
+          && !Files.exists(observer.resolve("out/deletion")) && Files.exists(wc.resolve("out/deletion")),
+          "repository contents did not match the explicit final selection");
       System.out.println("PASS actual Team/Sync commit selection pages: saved preference, visible A/M off, keep-local D, text conflict and sibling on, manual recheck survives refresh");
     } finally {
       core.getSVNClientManager().returnSVNClient(client);
       store.setToDefault(KEY);
+      store.setToDefault(ISVNUIConstants.PREF_SELECT_UNADDED_RESOURCES_ON_COMMIT);
     }
   }
 
