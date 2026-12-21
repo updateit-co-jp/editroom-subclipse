@@ -360,7 +360,7 @@
          </action>
          <action
                label="%CompareRemoteResourcesAction.label"
-               class="jp.updateit.subclipse.ui.actions.ShowDifferencesAsUnifiedDiffAction"             
+               class="jp.updateit.subclipse.ui.actions.ShowDifferencesAsUnifiedDiffAction"
                id="jp.updateit.subclipse.ui.showDifferencesAsUnifiedDiff">
          </action>             
          <action

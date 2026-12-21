@@ -21,7 +21,7 @@ import sys
 from pathlib import PurePosixPath
 
 # フォーク地点: 上流 subclipse/subclipse の最後のコミット。
-FORK_BASE = "776381af"
+FORK_BASE = "776381af0ad1174e5db82f052194c71a7fb0cce4"
 OWNER = "update it, Inc."
 OLD_PACKAGE, NEW_PACKAGE = "org.tigris.subversion.subclipse", "jp.updateit.subclipse"
 
@@ -33,9 +33,8 @@ EXCLUDED_PREFIXES = (".mvn/", ".travis-archive/", "bundles/subclipse.doc/")
 
 LICENSE_WORDS = re.compile(r"copyright|license|SPDX", re.I)
 PROPRIETARY = re.compile("confidential and " + "proprietary", re.I)
-YEARS = re.compile(r"Copyright \(c\) (\d{4})(?:-(\d{4}))?")
-JAVA_CODE_LINE = re.compile(r"^\s*(package|import)\s.*$", re.M)
-BLOCK_COMMENT = re.compile(r"\s*(/\*.*?\*/)", re.S)
+JAVA_CODE_LINE = re.compile(r"^[ \t]*(?:package|import)[ \t]+[^\n]*$", re.M)
+BLOCK_COMMENT = re.compile(r"[ \t\n]*(/\*.*?\*/|//[^\n]*(?:\n[ \t]*//[^\n]*)*)", re.S)
 
 NEW_LINES = [
     "Copyright (c) {years} {owner} All rights reserved.",
@@ -111,26 +110,13 @@ def join_file(prefix, blocks, body, kind):
     return out
 
 
-def norm(s):
-    return re.sub(r"\s+", " ", s).strip()
-
-
 def body_key(body, path):
     """実コードの比較用。パッケージ名の一括変更と package/import 行の差は無視する。"""
     body = body.replace(OLD_PACKAGE, NEW_PACKAGE)
     body = body.replace(OLD_PACKAGE.replace(".", "/"), NEW_PACKAGE.replace(".", "/"))
     if ext(path) == ".java":
         body = JAVA_CODE_LINE.sub("", body)
-    return norm(body)
-
-
-def years_text(old, this_year):
-    start = this_year
-    if old:
-        m = YEARS.search(old)
-        if m:
-            start = min(int(m.group(1)), this_year)
-    return str(start) if start == this_year else f"{start}-{this_year}"
+    return body.strip()
 
 
 def is_license(block):
@@ -161,55 +147,87 @@ def read_base(base, path):
     return decode(raw)[0]
 
 
-def desired(path, base, renames, this_year):
-    """修正後の内容を返す。(None, None) は触らない、(None, 理由) は手動確認。"""
+def legal_headers(text, kind):
+    return [block for block in split_file(text, kind)[1] if is_license(block)]
+
+
+def original_text(ref, path, renames):
+    old_path = path.replace(NEW_PACKAGE.replace(".", "/"), OLD_PACKAGE.replace(".", "/"))
+    for candidate in dict.fromkeys((renames.get(path), path, old_path)):
+        if candidate:
+            result = read_base(ref, candidate)
+            if result is not None:
+                return result
+    return None
+
+
+def desired(path, base, renames, this_year, preserve_from=None, prior_renames=None):
+    """Only add an annotation; never replace or remove existing notices."""
     kind = "block" if ext(path) in BLOCK else "hash"
     with open(path, "rb") as f:
-        text, eol = decode(f.read())
+        raw = f.read()
+    text, eol = decode(raw)
     prefix, blocks, body = split_file(text, kind)
     headers = [b for b in blocks if is_license(b)]
-    others = [b for b in blocks if not is_license(b)]
-    old_path = path.replace(NEW_PACKAGE.replace(".", "/"), OLD_PACKAGE.replace(".", "/"))
-    base_text = None
-    for candidate in (renames.get(path), path, old_path):
-        if candidate and base_text is None:
-            base_text = read_base(base, candidate)
+    upstream = original_text(base, path, renames)
+    prior = original_text(preserve_from, path, prior_renames or {}) if preserve_from else None
+    for source in (upstream, prior):
+        if source is not None and any(b.strip() not in text for b in legal_headers(source, kind)):
+            return None, "既存のライセンスまたは著作権表示が欠落・変更されています"
 
-    foreign = [b for b in headers if "Copyright" in b and OWNER not in b
-               and "udi-subclipse contributors" not in b]
-    if base_text is None and not foreign:  # フォーク後の新規ファイル
-        ours = [b for b in headers if OWNER in b]
-        years = years_text(ours[0] if ours else "", this_year)
-        new = join_file(prefix, [wrap(NEW_LINES, kind, years)] + others, body, kind)
+    if any(OWNER in b for b in headers):
+        return None, None
+    if upstream is None:
+        # Preserve attribution, SPDX declarations, and terms already accompanying a fork file.
+        if headers:
+            return None, None
+        lines = NEW_LINES
     else:
-        if base_text is None:  # 他者の著作権表示を持つ新規ファイル(他者の成果物の派生)
-            base_set = {norm(b) for b in foreign}
-        else:
-            b_prefix, b_blocks, b_body = split_file(base_text, kind)
-            if body_key(body, path) == body_key(b_body, path):
-                return None, None  # 上流から実コードの変更なし: 触らない
-            base_set = {norm(b) for b in b_blocks}
-        ours = [b for b in headers if OWNER in b]
-        years = years_text(ours[0] if ours else "", this_year)
-        mod = wrap(MOD_LINES, kind, years)
-        kept = [b for b in blocks if not (is_license(b) and norm(b) not in base_set)]
-        last = max((i for i, b in enumerate(kept) if norm(b) in base_set and is_license(b)), default=-1)
-        kept.insert(last + 1, mod)
-        new = join_file(prefix, kept, body, kind)
-    return new.replace("\n", eol), None
+        _, _, upstream_body = split_file(upstream, kind)
+        if body_key(body, path) == body_key(upstream_body, path):
+            return None, None
+        # An existing notice not clearly under EPL-1.0 is not automatically relicensed.
+        license_text = "\n".join(headers)
+        epl = re.search(r"Eclipse Public License (?:v(?:ersion)?\s*)?1\.0|epl-v10\.html|EPL-1\.0",
+                        license_text, re.I)
+        mixed = re.search(r"Apache License|GNU (?:General|Lesser)|MIT License|BSD License|EPL-2\.0|SPDX[^\n]*?(?:OR|AND) ",
+                          license_text, re.I)
+        if headers and (not epl or mixed):
+            return None, None
+        lines = MOD_LINES
+
+    if b"\r\n" in raw and b"\n" in raw.replace(b"\r\n", b""):
+        return None, "改行形式が混在しているファイルには自動で追記しません"
+    notice = wrap(lines, kind, str(this_year))
+    position = len(prefix)
+    for block in blocks:
+        position = text.index(block, position) + len(block)
+    if position:
+        updated = text[:position] + "\n\n" + notice + "\n" + text[position:]
+    else:
+        updated = notice + "\n\n" + text
+    return updated.replace("\n", eol), None
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawTextHelpFormatter)
     parser.add_argument("--apply", action="store_true", help="修正する(省略時は検査のみ)")
     parser.add_argument("--base", default=FORK_BASE, help="フォーク地点のコミット")
+    parser.add_argument("--preserve-from", help="既存表示を保存する比較元のコミット（通常は PR のベース）")
     parser.add_argument("--year", type=int, default=datetime.date.today().year)
     args = parser.parse_args()
 
+    for ref in (args.base, args.preserve_from):
+        if ref:
+            try:
+                git("rev-parse", "--verify", f"{ref}^{{commit}}")
+            except subprocess.CalledProcessError:
+                parser.error(f"比較元コミットを取得してください: {ref}")
     renames = rename_map(args.base)
+    prior_renames = rename_map(args.preserve_from) if args.preserve_from else {}
     counts = {"ok": 0, "fixed": 0, "manual": 0}
     for path in target_files():
-        new, problem = desired(path, args.base, renames, args.year)
+        new, problem = desired(path, args.base, renames, args.year, args.preserve_from, prior_renames)
         if problem:
             counts["manual"] += 1
             print(f"MANUAL {path}: {problem}")
