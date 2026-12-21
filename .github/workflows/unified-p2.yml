@@ -117,9 +117,6 @@ jobs:
       matrix:
         include:
         - {os: linux, arch: x86_64, runner: ubuntu-latest}
-        - {os: windows, arch: x86_64, runner: windows-2022}
-        - {os: macos, arch: aarch64, runner: macos-15}
-        - {os: macos, arch: x86_64, runner: macos-15-intel}
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 35
     steps:

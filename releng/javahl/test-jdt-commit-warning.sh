@@ -80,6 +80,7 @@ svn delete -q --keep-local "$wc/nested/build-bytecode/Removed.class"
 cd eclipse
 timeout 100 "${app[@]}" -clean -data "$work/workspace" -application dots.jdt.commit.run |
   tee "$work/eclipse.log"
+grep -F 'PASS preference A/M initially unchecked; SWT recheck and keep-local D retained' "$work/eclipse.log"
 grep -F 'PASS JDT nested default/per-source output warning' "$work/eclipse.log"
 grep -F 'PASS no JDT warning for cleanup delete and unrelated same-name bin' "$work/eclipse.log"
 for _ in $(seq 1 15); do
