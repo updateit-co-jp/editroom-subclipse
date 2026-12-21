@@ -38,22 +38,22 @@ final class SyncDecorationSmoke {
     var core = SVNProviderPlugin.getPlugin();
     var client = core.getSVNClient();
     try {
-      for (String path : new String[] {"incoming-edit", "outgoing-edit", "conflict"})
+      for (String path : new String[] {"incoming-edit.txt", "outgoing-edit.txt", "conflict.txt"})
         Files.writeString(seed.resolve(path), "r1\n");
       client.createRepository(repository.toFile(), ISVNClientAdapter.REPOSITORY_FSTYPE_FSFS);
       client.doImport(seed.toFile(), url, "fixture", true);
       client.checkout(url, wc.toFile(), SVNRevision.HEAD, true);
       client.checkout(url, observer.toFile(), SVNRevision.HEAD, true);
 
-      Files.writeString(observer.resolve("incoming-add"), "new on server\n");
-      client.addFile(observer.resolve("incoming-add").toFile());
-      Files.writeString(observer.resolve("incoming-edit"), "server edit\n");
-      Files.writeString(observer.resolve("conflict"), "server conflict\n");
+      Files.writeString(observer.resolve("incoming-add.txt"), "new on server\n");
+      client.addFile(observer.resolve("incoming-add.txt").toFile());
+      Files.writeString(observer.resolve("incoming-edit.txt"), "server edit\n");
+      Files.writeString(observer.resolve("conflict.txt"), "server conflict\n");
       client.commit(new File[] {observer.toFile()}, "remote changes", true);
-      Files.writeString(wc.resolve("outgoing-add"), "new here\n");
-      client.addFile(wc.resolve("outgoing-add").toFile());
-      Files.writeString(wc.resolve("outgoing-edit"), "local edit\n");
-      Files.writeString(wc.resolve("conflict"), "local conflict\n");
+      Files.writeString(wc.resolve("outgoing-add.txt"), "new here\n");
+      client.addFile(wc.resolve("outgoing-add.txt").toFile());
+      Files.writeString(wc.resolve("outgoing-edit.txt"), "local edit\n");
+      Files.writeString(wc.resolve("conflict.txt"), "local conflict\n");
 
       project.create(monitor);
       project.open(monitor);
@@ -63,8 +63,8 @@ final class SyncDecorationSmoke {
       subscriber.refresh(new IResource[] {project}, IResource.DEPTH_INFINITE, monitor);
       int in = SyncInfo.INCOMING, out = SyncInfo.OUTGOING;
       int add = SyncInfo.ADDITION, edit = SyncInfo.CHANGE;
-      var expected = Map.of("incoming-add", in|add, "incoming-edit", in|edit,
-          "outgoing-add", out|add, "outgoing-edit", out|edit, "conflict", SyncInfo.CONFLICTING|edit);
+      var expected = Map.of("incoming-add.txt", in|add, "incoming-edit.txt", in|edit,
+          "outgoing-add.txt", out|add, "outgoing-edit.txt", out|edit, "conflict.txt", SyncInfo.CONFLICTING|edit);
 
       // Use the actual participant decorator. Supply the Eclipse Team tree model's two inputs
       // (resource and kind) from the real SVN subscriber, without scripting a workbench view.
@@ -91,9 +91,11 @@ final class SyncDecorationSmoke {
               });
           require(decorator.decorateImage(teamImage, node) == teamImage,
                   "the participant replaced the Eclipse Team icon for " + entry.getKey());
-          if (SyncInfo.getDirection(info.getKind()) == in)
-            require(!entry.getKey().equals(decorator.decorateText(entry.getKey(), node)),
+          if (SyncInfo.getDirection(info.getKind()) == in) {
+            String label = decorator.decorateText(entry.getKey(), node);
+            require(label != null && label.startsWith(entry.getKey() + " ("),
                     "missing incoming revision label for " + entry.getKey());
+          }
         }
       } finally {
         decorator.dispose();
