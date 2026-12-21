@@ -291,8 +291,12 @@ class Runner:
     def execute(self):
         fresh = self.unpack_sdk(self.root / "fresh")
         candidate = p2_location(self.args.site)
-        self.director("fresh-install", fresh, "-repository", candidate,
-                      "-installIU", CORE_IU + "," + self.args.feature)
+        if self.args.unified_site:
+            from unified_choices import install
+            install(self, fresh)
+        else:
+            self.director("fresh-install", fresh, "-repository", candidate,
+                          "-installIU", CORE_IU + "," + self.args.feature)
         self.installed_root("fresh-list", fresh, CORE_IU)
         jar, stub = self.build_probe(fresh)
         self.probe("fresh", fresh, jar, self.root / "fresh-workspace")
@@ -328,6 +332,7 @@ def main():
     p = argparse.ArgumentParser(description=__doc__)
     for key in ("site", "work", "eclipse"):
         p.add_argument("--" + key, type=Path, required=True)
+    p.add_argument("--unified-site", action="store_true")
     args = p.parse_args()
     args.feature = "jp.updateit.subclipse.javahl.linux.feature.group"
     args.version = "1.15.0"

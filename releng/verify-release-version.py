@@ -19,6 +19,7 @@ VARIANTS = {
     "linux": "linux",
     "windows": "win32",
     "macos": "macosx",
+    "unified": None,
 }
 
 
@@ -35,7 +36,9 @@ def expected_version(identifier, product, vendor, kind):
 def verify(path, product, variant):
     qualifier = product.rsplit(".", 1)[1]
     vendor = "1.15.0." + qualifier
-    addon = HOST + "." + VARIANTS[variant] if VARIANTS[variant] else None
+    platforms = ("linux", "win32", "macosx") if variant == "unified" else (
+        (VARIANTS[variant],) if VARIANTS[variant] else ())
+    addons = tuple(f"{HOST}.{platform}" for platform in platforms)
     prefixes = ("plugins/", "features/") if variant != "dropins" else (
         "subclipse/eclipse/plugins/", "subclipse/eclipse/features/")
     built = {}
@@ -63,11 +66,12 @@ def verify(path, product, variant):
         assert built.get(CORE) == ("feature", product), f"{path}: missing main product feature"
         for bundle in ("core", "ui", "merge"):
             assert built.get(f"{CORE}.{bundle}") == ("bundle", product), f"{path}: missing {bundle}"
-        if variant == "standard":
+        if variant in ("standard", "unified"):
             for suffix in ("graph", "mylyn"):
                 assert built.get(f"{CORE}.{suffix}.feature") == ("feature", product), f"{path}: missing {suffix} feature"
-        if addon:
-            assert built.get(addon) == ("feature", product), f"{path}: missing platform integration feature"
+        if addons:
+            for addon in addons:
+                assert built.get(addon) == ("feature", product), f"{path}: missing platform integration feature"
             assert built.get(HOST) == ("bundle", vendor), f"{path}: missing pinned JavaHL host"
         else:
             assert HOST not in built, f"{path}: native JavaHL outside a same-platform site"
@@ -78,11 +82,11 @@ def verify(path, product, variant):
                 group = identifier + ".feature.group" if kind == "feature" else identifier
                 versions = [u.get("version") for u in units if u.get("id") == group]
                 assert versions == [version], f"{path}: {group} p2 version mismatch: {versions}"
-            if addon:
+            for addon in addons:
                 group, = (u for u in units if u.get("id") == addon + ".feature.group")
                 requires = {e.get("name") for e in group.findall("requires/required")}
                 assert CORE + ".feature.group" in requires and HOST in requires, f"{path}: broken integration requirements"
-    print(f"PASS {variant} product {product}, {len(built)} product units; JavaHL vendor {vendor if addon else 'not bundled'}")
+    print(f"PASS {variant} product {product}, {len(built)} product units; JavaHL vendor {vendor if addons else 'not bundled'}")
 
 
 if __name__ == "__main__":

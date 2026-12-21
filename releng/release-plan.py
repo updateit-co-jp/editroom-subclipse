@@ -34,10 +34,12 @@ def plan(tag, base=None):
         raise ValueError("release is reserved for stable OSGi builds")
     # OSGi qualifiers do not permit dots; SemVer tags do not permit underscores.
     qualifier = label.replace(".", "_") if label else "release"
+    legacy_preview = tag == "v5.0.0-dev5"
     return {
         "prerelease": bool(label),
-        "native-previews": bool(label),
-        "native-test-waived": tag == "v5.0.0-dev5",
+        "native-previews": legacy_preview,
+        "native-test-waived": legacy_preview,
+        "unified-preview": bool(label) and not legacy_preview,
         "qualifier": qualifier,
         "product-version": f"{product}.{qualifier}",
     }
@@ -45,15 +47,16 @@ def plan(tag, base=None):
 
 if __name__ == "__main__":
     if sys.argv[1:] == ["--test"]:
+        keys = ("prerelease", "native-previews", "native-test-waived", "unified-preview")
         for tag, expected in [
-            ("v5.0.0", (False, False, False)),
-            ("v5.0.0-dev5", (True, True, True)),
-            ("v5.0.0-dev6", (True, True, False)),
-            ("v5.0.0-dev50", (True, True, False)),
-            ("v5.1.0-dev5", (True, True, False)),
-            ("v5.0.0-RC.1", (True, True, False)),
+            ("v5.0.0", (False, False, False, False)),
+            ("v5.0.0-dev5", (True, True, True, False)),
+            ("v5.0.0-dev6", (True, False, False, True)),
+            ("v5.0.0-dev50", (True, False, False, True)),
+            ("v5.1.0-dev5", (True, False, False, True)),
+            ("v5.0.0-RC.1", (True, False, False, True)),
         ]:
-            assert tuple(plan(tag).values())[:3] == expected
+            assert tuple(plan(tag)[key] for key in keys) == expected
         try:
             plan("main")
         except ValueError:
@@ -69,7 +72,7 @@ if __name__ == "__main__":
             pass
         else:
             raise AssertionError("tag with wrong product base accepted")
-        print("PASS release policy: exact dev5 exception, next preview tests, stable restrictions, version mapping")
+        print("PASS release policy: exact dev5 exception, unified next preview tests, stable restrictions, version mapping")
     else:
         for key, value in plan(sys.argv[1], product_base()).items():
             print(f"{key}={str(value).lower() if isinstance(value, bool) else value}")

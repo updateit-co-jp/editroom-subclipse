@@ -19,3 +19,11 @@ JavaHL 自体は Apache Subversion 1.15.0 のままです。Eclipse の JavaHL �
 タグに対応するコミットと検証済みの ZIP・SHA-256 が一致することを確認し、すべての条件を満たしたときだけ GitHub Release の下書きに添付します。Actions は公開や、既に公開したファイルの差し替えを行いません。
 
 安定版も Actions 内では署名せず、未署名のビルド成果物を下書きで引き渡します。既存の安定版の下書きがある場合は、CI は署名済みファイルを保護するため上書きしません。必要な署名は担当者がファイル単位で行い、必要に応じて再梱包し、変更後のファイルで SHA-256 を更新・再検証してから手動で公開します。署名で p2 内の JAR の内容が変わる場合は、p2 のアーティファクトメタデータ（チェックサム、サイズ）と最終 ZIP の SHA-256 を更新し、配布する最終 ZIP を使って Eclipse への新規インストールを確認します。安定版の Windows/macOS 配布・第三者再配布の承認は、評価版から引き継ぎません。
+
+## 共通の p2 更新サイトの検証
+
+本家のように 1 つの URL の「Subclipse」カテゴリに本体と追加機能を表示するため、`javahl-unified` プロファイルでは 1 回の Tycho ビルドで共通の p2 を作ります。JavaHL は選択しなければ同梱版が入りません。選択画面で実行環境に適合する JavaHL 項目を選ぶと、Linux GTK x86_64、Windows x86_64、macOS Cocoa Apple Silicon／Intel のうち、その Eclipse の OS と CPU に合うライブラリだけが入ります。対応外環境では本体だけが対象です。一覧を実行環境に合うものだけに絞るには、Eclipse の「対象環境に適用可能なソフトウェアのみ表示」（Show only software applicable to target environment）を有効にします。macOS は Sequoia 15 以上が必要です。
+
+検証用の Actions は公開権限を持たず、4 環境すべてで同一ハッシュの候補 ZIP を新規導入します。プラットフォーム別の既存 ZIP を連結すると、同じ p2 識別子・版で異なる JAR が混在するため使いません。単一ビルドでは公式 Linux 入力の JavaHL API JAR を 1 個だけ載せ、Windows/macOS のネイティブファイルは元のまま使用します。今後のプレリリースでは、同一 ZIP が4環境すべてに合格した場合だけ、共通 p2 の `subclipse-<tag>.zip` と管理者向け Dropins を GitHub Release の下書きに添付します。両 ZIP に SHA-256 を付けます。安定版での Windows/macOS 配布承認と人手署名は別です。
+
+利用者が Eclipse に登録する評価版URLは `https://updateit-co-jp.github.io/udi-subclipse/updates/preview/` の1本とし、公開時にその先を検証済みの版固定リポジトリに切り替えます。評価版と安定版の URL は共用しません。評価版同士の自動更新や設定移行は保証せず、新しい評価版を試すときは先に旧版をアンインストールして Eclipse を再起動します。今回の PR は、タグを作らず、既存の更新サイト・リリース・アーカイブも変更しません。
