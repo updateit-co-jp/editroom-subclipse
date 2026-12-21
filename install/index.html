@@ -25,7 +25,7 @@
     <section class="hero">
       <div class="wrap guide-head">
         <p class="crumb"><a href="../">udi-subclipse</a> / インストール</p>
-        <p class="eyebrow"><span>v5.0.0-dev4</span> 検証用プレリリース</p>
+        <p class="eyebrow"><span>v5.0.0-dev4</span> プレリリース</p>
         <h1>インストールガイド</h1>
         <p class="lead">Eclipse Marketplace で検索する必要はありません。環境に合う更新サイトの URL を Eclipse に登録するか、Release から取得した ZIP を選んでインストールします。</p>
         <nav class="contents" aria-label="このページの目次"><a href="#before">前提</a><a href="#sources">更新サイト</a><a href="#steps">導入</a><a href="#archive">ZIP</a><a href="#update">更新・復旧</a><a href="#check">動作確認</a></nav>
@@ -34,7 +34,7 @@
     <section class="wrap row" id="before">
       <div><p class="kicker">01 / 準備</p><h2>始める前に</h2></div>
       <div><p><strong>Eclipse 4.36（2025-06）以降を Java 21 以上で起動</strong>してください。このフォークで必要なのは Eclipse の起動に使う Java です。ワークスペース内のプロジェクトの Java 設定は変更不要です。</p>
-      <p class="fine">レビューでは本番とは別の Eclipse とワークスペースを推奨します。既存の作業コピーに未コミットの変更があれば、更新・移行の前にバックアップを取ってください。</p></div>
+      <p class="fine">既存環境をそのまま残したい場合は、別の Eclipse とワークスペースを使ってください。既存の作業コピーに未コミットの変更があれば、更新・移行の前にバックアップを取ってください。</p></div>
     </section>
     <section class="wrap section" id="sources">
       <p class="kicker">02 / 配布物</p><h2>OS と JavaHL の有無で選ぶ</h2>
@@ -87,7 +87,7 @@
       <p>p2 の構成を戻すには <strong>ヘルプ → Eclipse について → インストール詳細 → インストール・ヒストリー</strong>（Installation History）で以前の構成を選び、<strong>Revert</strong> を使います。これはワークスペースや作業コピーのバックアップを戻す機能ではありません。<a href="https://help.eclipse.org/latest/topic/org.eclipse.platform.doc.user/tasks/tasks-123.htm">Eclipse 公式ヘルプ：構成の復元 ↗</a></p></div>
     </section>
     <section class="wrap row" id="check">
-      <div><p class="kicker">06 / レビュー</p><h2>導入後に試すこと</h2></div>
+      <div><p class="kicker">06 / 確認</p><h2>導入後の確認</h2></div>
       <div><ol class="steps">
       <li>「インストール詳細」で Subclipse、Linux 同梱版なら JavaHL も入っていることを確認します。リリース名の <code>dev4</code> と Eclipse に表示される個々の機能のバージョン表記は異なります。</li>
       <li>設定の「チーム → SVN」を開き、JavaHL が使えるかを確認します。Linux 同梱版がロードできない場合は「ビューの表示 → エラー・ログ」で <code>jp.updateit.subclipse.javahl</code> の最初の原因を確認し、不足の OS ライブラリを整えて再起動してください。SVNKit への自動切り替えはありません。</li>
@@ -96,12 +96,19 @@
     </section>
   </main>
   <footer>
-    <div class="wrap bar">
-      <span><strong>udi-subclipse</strong> / update it</span>
-      <nav class="links" aria-label="フッター">
-        <a href="https://updateit-co-jp.github.io/tracmoon/">関連プロジェクト：TracMoon</a>
-        <a href="https://github.com/subclipse/subclipse">本家 Subclipse</a>
-        <a href="https://github.com/updateit-co-jp/udi-subclipse/blob/v5.0.0-dev4/LICENSE.md">ライセンス</a>
+    <div class="wrap">
+      <div class="bar">
+        <span><strong>udi-subclipse</strong> / update it, Inc.</span>
+        <nav class="links" aria-label="フッター">
+          <a href="https://github.com/subclipse/subclipse">本家 Subclipse</a>
+          <a href="https://github.com/updateit-co-jp/udi-subclipse/blob/v5.0.0-dev4/LICENSE.md">ライセンス</a>
+        </nav>
+      </div>
+      <nav class="footer-oss" aria-labelledby="footer-oss-title">
+        <p id="footer-oss-title">update it, Inc. がメンテナンスするOSS</p>
+        <ul class="links">
+          <li><a href="https://updateit-co-jp.github.io/tracmoon/">TracMoon</a></li>
+        </ul>
       </nav>
     </div>
   </footer>

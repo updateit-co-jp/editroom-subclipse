@@ -26,10 +26,10 @@
       <div class="wrap intro">
         <div>
           <p class="eyebrow"><span>v5.0.0-dev4</span> プレリリース</p>
-          <h1>Eclipse で SVN を、<br>JavaHL で使う。</h1>
-          <p class="lead">udi-subclipse は、Apache Subversion 用の Eclipse プラグイン「Subclipse」の独立フォークです。履歴や差分をたどる操作は引き継ぎ、SVN との通信には JavaHL だけを使います。</p>
+          <h1><span>EclipseでSVNを</span><span>使い続けるために</span></h1>
+          <p class="lead">udi-subclipse は、Eclipse の Subversion プラグイン「Subclipse」を update it, Inc. が独自にメンテナンスするフォークです。</p>
           <div class="actions">
-            <a class="button" href="install/">dev4 をインストール</a>
+            <a class="button" href="install/">導入ガイド</a>
             <a class="source" href="#comparison">本家との違いを見る ↓</a>
           </div>
         </div>
@@ -59,50 +59,61 @@
     </section>
     <section id="comparison" class="wrap section">
       <span id="development"></span>
-      <p class="kicker">01 / 比較</p>
-      <h2>本家 Subclipse と、このフォークの違い</h2>
-      <p class="summary">既存環境が SVNKit を使っている場合、切り替え前に JavaHL の準備が必要です。一方、Linux GTK x86_64 では、JavaHL 同梱版を選べます。</p>
-      <div class="comparison">
-        <section class="panel">
-          <p class="small-label">フォーク元</p><h3>Subclipse</h3>
-          <dl><dt>SVN クライアント</dt><dd>JavaHL API を利用します。本家はネイティブの JavaHL を推奨し、同じインターフェースを実装する SVNKit を使う方法も案内しています。</dd>
-          <dt>配布とサポート</dt><dd>本家の更新サイトとスナップショットがあります。対応環境や手順は<a href="https://github.com/subclipse/subclipse/wiki">本家の Wiki</a>を参照してください。</dd></dl>
-          <a href="https://github.com/subclipse/subclipse/blob/776381af0ad1174e5db82f052194c71a7fb0cce4/README.md">本家の説明を読む ↗</a>
-        </section>
-        <section class="panel primary">
-          <p class="small-label">このサイト</p><h3>udi-subclipse dev4</h3>
-          <dl><dt>SVN クライアント</dt><dd>JavaHL 専用です。SVNKit は配布せず、JavaHL が使えないときも SVNKit に切り替わりません。以前からある SVNKit を自動で削除することもありません。</dd>
-          <dt>配布とサポート</dt><dd>update it が独自に保守します。<strong>Eclipse 4.36（2025-06）以降・起動 Java 21 以上</strong>が対象です。本家の更新サイトではなく、<a href="install/#sources">このフォークの版固定の更新サイト</a>または Release ZIP を使います。</dd></dl>
-          <a href="https://github.com/updateit-co-jp/udi-subclipse/releases/tag/v5.0.0-dev4">dev4 のリリースノートを読む ↗</a>
-        </section>
-      </div>
-    </section>
-    <section class="wrap row" id="features">
-      <div><p class="kicker">02 / 操作</p><h2>引き継いだ操作と<br>フォークで変えたところ</h2></div>
-      <div>
-        <p>チェックアウト、更新、コミット、履歴と差分の表示は、これまでどおり Eclipse の SVN リポジトリー・ビューや「チーム」メニューから行えます。</p>
-        <dl class="features">
-          <div><dt>選択し忘れを防ぐ</dt><dd>コミットやパッチ作成では、対象が 0 件のまま確定できません。<a href="https://github.com/updateit-co-jp/udi-subclipse/pull/157">変更 #157</a></dd></div>
-          <div><dt>パッチを保護する</dt><dd>パッチの作成に失敗したとき、中止したとき、差分がなかったときは、既存の出力ファイルを保ちます。<a href="https://github.com/updateit-co-jp/udi-subclipse/pull/159">変更 #159</a></dd></div>
-          <div><dt>SVN の設定を見直す</dt><dd>dev4 では日本語ラベルを実際の動作に合わせ、「デフォルトに戻す」や履歴件数の入力チェックを修正しました。<a href="https://github.com/updateit-co-jp/udi-subclipse/releases/tag/v5.0.0-dev4">dev4 の変更点</a></dd></div>
-          <div><dt>依存不足を見つける</dt><dd>Linux 同梱版では、起動後にネイティブライブラリを検査し、不足があれば Eclipse のエラー・ログに原因を記録します。<a href="https://github.com/updateit-co-jp/udi-subclipse/pull/259">変更 #259</a></dd></div>
-        </dl>
-      </div>
-    </section>
-    <section class="wrap row" id="review">
-      <div><p class="kicker">03 / レビュー</p><h2>dev4 を試す</h2></div>
-      <div><p>まず検証用の Eclipse とワークスペースで試してください。Windows・macOS 用の JavaHL 同梱版は、このリリースにはありません。OS ごとの条件と、更新前に控えるものは導入ガイドで確認できます。</p>
-      <div class="actions"><a class="button" href="install/">導入ガイドへ</a><a class="source" href="https://github.com/updateit-co-jp/udi-subclipse/blob/v5.0.0-dev4/docs/prerelease-review.md">使い勝手レビューのチェックリスト ↗</a></div>
-      <p class="fine">本体は本家と同じ Eclipse Public License 1.0 です。同梱する第三者素材には個別の条件があります。<a href="https://github.com/updateit-co-jp/udi-subclipse/blob/v5.0.0-dev4/docs/release-source.md">対応するソースと通知</a></p></div>
+      <span id="features"></span>
+      <h2 id="comparison-heading">本家 Subclipse との違い</h2>
+      <table class="diff-table" aria-labelledby="comparison-heading">
+        <colgroup><col class="diff-topic"><col><col></colgroup>
+        <thead>
+          <tr><th scope="col">項目</th><th scope="col">本家 Subclipse</th><th scope="col">udi-subclipse <small>dev4</small></th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th scope="row">SVN 接続</th>
+            <td>JavaHL を推奨。<a href="https://github.com/subclipse/subclipse/blob/776381af0ad1174e5db82f052194c71a7fb0cce4/README.md#svnkit">SVNKit を別途入れて使う選択肢</a>もあります。</td>
+            <td>JavaHL 専用。SVNKit は同梱せず、JavaHL が使えない場合も切り替えません。</td>
+          </tr>
+          <tr>
+            <th scope="row">動作環境</th>
+            <td>対応環境は<a href="https://github.com/subclipse/subclipse/wiki">本家の案内</a>を参照してください。</td>
+            <td>Eclipse 4.36（2025-06）以降、起動 Java 21 以上。</td>
+          </tr>
+          <tr>
+            <th scope="row">導入方法</th>
+            <td><a href="https://github.com/subclipse/subclipse/discussions/157">本家の更新サイト</a>や Eclipse Marketplace を利用できます。</td>
+            <td><a href="install/#sources">このフォークの更新サイト</a>か Release の ZIP を使います。JavaHL 同梱版は Linux GTK x86_64 向けです。</td>
+          </tr>
+          <tr>
+            <th scope="row">基本操作</th>
+            <td colspan="2">どちらも Eclipse でチェックアウト、更新、コミット、履歴や差分の表示ができます。</td>
+          </tr>
+          <tr>
+            <th scope="row">パッチ出力</th>
+            <td>ファイル出力時は、<a href="https://github.com/subclipse/subclipse/blob/776381af0ad1174e5db82f052194c71a7fb0cce4/bundles/subclipse.ui/src/org/tigris/subversion/subclipse/ui/wizards/generatediff/GenerateDiffFileOperation.java#L118-L124">差分の生成前に出力先を開きます</a>。</td>
+            <td>生成成功後に置き換えます。<a href="https://github.com/updateit-co-jp/udi-subclipse/pull/159">失敗・中止・差分なしの場合は既存ファイルを残します</a>。</td>
+          </tr>
+          <tr>
+            <th scope="row">SVN 設定</th>
+            <td>「チーム → SVN」で接続や履歴取得などを設定します。</td>
+            <td><a href="https://github.com/updateit-co-jp/udi-subclipse/releases/tag/v5.0.0-dev4">日本語ラベルと既定値に戻す動作を修正</a>し、無効な履歴件数を保存できないようにしました。</td>
+          </tr>
+        </tbody>
+      </table>
     </section>
   </main>
   <footer>
-    <div class="wrap bar">
-      <span><strong>udi-subclipse</strong> / update it</span>
-      <nav class="links" aria-label="フッター">
-        <a href="https://updateit-co-jp.github.io/tracmoon/">関連プロジェクト：TracMoon</a>
-        <a href="https://github.com/subclipse/subclipse">本家 Subclipse</a>
-        <a href="https://github.com/updateit-co-jp/udi-subclipse/blob/v5.0.0-dev4/LICENSE.md">ライセンス</a>
+    <div class="wrap">
+      <div class="bar">
+        <span><strong>udi-subclipse</strong> / update it, Inc.</span>
+        <nav class="links" aria-label="フッター">
+          <a href="https://github.com/subclipse/subclipse">本家 Subclipse</a>
+          <a href="https://github.com/updateit-co-jp/udi-subclipse/blob/v5.0.0-dev4/LICENSE.md">ライセンス</a>
+        </nav>
+      </div>
+      <nav class="footer-oss" aria-labelledby="footer-oss-title">
+        <p id="footer-oss-title">update it, Inc. がメンテナンスするOSS</p>
+        <ul class="links">
+          <li><a href="https://updateit-co-jp.github.io/tracmoon/">TracMoon</a></li>
+        </ul>
       </nav>
     </div>
   </footer>
