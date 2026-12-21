@@ -203,17 +203,17 @@ public class ResourceSelectionTree extends Composite {
     for (TreeItem root : tree.getItems()) updateGroupCheck(root, candidates);
   }
 
-  private void updateGroupCheck(TreeItem item, Set<Object> candidates) {
-    boolean any = false, all = true;
-    for (TreeItem child : item.getItems()) {
-      updateGroupCheck(child, candidates);
-      any |= child.getChecked();
-      all &= child.getChecked() && !child.getGrayed();
+  private static final int CHECKED = 1, UNCHECKED = 2;
+
+  private int updateGroupCheck(TreeItem item, Set<Object> candidates) {
+    boolean candidate = candidates.contains(item.getData());
+    int state = candidate ? (item.getChecked() ? CHECKED : UNCHECKED) : 0;
+    for (TreeItem child : item.getItems()) state |= updateGroupCheck(child, candidates);
+    if (!candidate && state != 0) {
+      item.setChecked((state & CHECKED) != 0);
+      item.setGrayed(state == (CHECKED | UNCHECKED));
     }
-    if (item.getItemCount() > 0 && !candidates.contains(item.getData())) {
-      item.setChecked(any);
-      item.setGrayed(any && !all);
-    }
+    return state; // An unchecked actual directory can still contain a checked deletion.
   }
 
   public void setCustomOptions(Action[] customOptions) {

@@ -18,6 +18,7 @@ import org.eclipse.core.resources.IProject;
 import org.eclipse.core.resources.IResource;
 import org.eclipse.core.resources.ResourcesPlugin;
 import org.eclipse.core.runtime.NullProgressMonitor;
+import org.eclipse.jface.action.ActionContributionItem;
 import org.eclipse.jface.viewers.CheckboxTreeViewer;
 import org.eclipse.swt.SWT;
 import org.eclipse.swt.widgets.Composite;
@@ -26,6 +27,7 @@ import org.eclipse.swt.widgets.Event;
 import org.eclipse.swt.widgets.Shell;
 import org.eclipse.swt.widgets.Text;
 import org.eclipse.swt.widgets.TreeItem;
+import org.eclipse.swt.widgets.ToolBar;
 import org.eclipse.team.core.RepositoryProvider;
 import org.eclipse.team.core.synchronize.SyncInfo;
 import org.eclipse.team.core.synchronize.SyncInfoSet;
@@ -34,6 +36,7 @@ import jp.updateit.subclipse.core.SVNProviderPlugin;
 import jp.updateit.subclipse.core.sync.SVNWorkspaceSubscriber;
 import jp.updateit.subclipse.ui.ISVNUIConstants;
 import jp.updateit.subclipse.ui.SVNUIPlugin;
+import jp.updateit.subclipse.ui.Policy;
 import jp.updateit.subclipse.ui.actions.CommitAction;
 import jp.updateit.subclipse.ui.operations.CommitOperation;
 import jp.updateit.subclipse.ui.preferences.CommitSelectionPreferencePage;
@@ -112,7 +115,8 @@ final class CommitSelectionSmoke {
       Files.writeString(observer.resolve("out/conflict"), "remote edit\n");
       client.commit(new File[]{observer.resolve("out/conflict").toFile()}, "conflict fixture", false);
       Files.writeString(wc.resolve("out/conflict"), "local edit\n");
-      client.update(wc.resolve("out/conflict").toFile(), SVNRevision.HEAD, false);
+      // Also update the ancestor's BASE revision: its property is included in the test commit.
+      client.update(wc.toFile(), SVNRevision.HEAD, true);
       project.refreshLocal(IResource.DEPTH_INFINITE, monitor);
       var roots = new IResource[]{project};
       var action = new CommitAction() {
@@ -165,6 +169,16 @@ final class CommitSelectionSmoke {
           check(viewer.testFindItem(untracked) != null && !viewer.getChecked(untracked), "untracked add candidate missing/selected");
           tree.removeUnversioned();
           tree.addUnversioned();
+          ToolBar toolbar = find(tree, ToolBar.class);
+          for (String key : new String[]{"tree", "flat", "compressedFolders"}) {
+            var switchMode = Arrays.stream(toolbar.getItems()).map(i -> i.getData())
+                .filter(ActionContributionItem.class::isInstance).map(ActionContributionItem.class::cast)
+                .map(ActionContributionItem::getAction).filter(a -> Policy.bind("ResourceSelectionTree." + key).equals(a.getText()))
+                .findFirst().orElseThrow();
+            switchMode.run();
+            check(viewer.getChecked(modified) && viewer.getChecked(deleted) && !viewer.getChecked(added)
+                && !viewer.getChecked(untracked), "manual/default checks lost in " + key);
+          }
           check(page.performFinish(), "commit wizard could not finish");
           Set<IResource> result = Set.of(page.getSelectedResources());
           check(result.contains(modified) && result.contains(deleted) && result.contains(conflict) && result.contains(sibling)
