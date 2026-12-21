@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <?compositeMetadataRepository version='1.0.0'?>
 <repository name="udi-subclipse v5.0.0-dev5 (linux-x86_64)" type="org.eclipse.equinox.internal.p2.metadata.repository.CompositeMetadataRepository" version="1.0.0">
+  <properties size="1">
+    <property name="p2.timestamp" value="1797819550000"/>
+  </properties>
   <children size="1">
     <child location="jar:https://github.com/updateit-co-jp/udi-subclipse/releases/download/v5.0.0-dev5/subclipse-javahl-v5.0.0-dev5.zip!/"/>
   </children>

@@ -33,7 +33,8 @@
     </section>
     <section class="wrap section" id="assets">
       <h2>公開中の評価版：v5.0.0-dev5</h2>
-      <p class="summary">Eclipse 4.36（2025-06）以降と起動 Java 21 以上が必要です。下の各 URL はこの評価版だけを参照します。</p>
+      <p class="summary">Eclipse 4.36（2025-06）以降と起動 Java 21 以上が必要です。Eclipse で表示する本体・同梱機能の版は <code>5.0.0.dev5</code>、同梱する Apache Subversion JavaHL は <code>1.15.0</code> です。</p>
+      <p class="fine">プレリリースでは配布時の署名を必須にしていません。署名が必要な環境では導入しないでください。以前の dev5 を取得済みの場合は、現在のリリースから取り直し、SHA-256 を照合してください。</p>
       <div class="comparison">
         <section class="panel primary">
           <p class="small-label">Linux GTK x86_64</p>
@@ -42,10 +43,24 @@
           <p class="url-label"><a href="../updates/v5.0.0-dev5/linux-x86_64/">Eclipse に貼り付ける p2 URL</a></p>
           <code class="repo-url" id="url-linux">https://updateit-co-jp.github.io/udi-subclipse/updates/v5.0.0-dev5/linux-x86_64/</code>
         </section>
+        <section class="panel primary">
+          <p class="small-label">Windows x86_64</p>
+          <h3>JavaHL 同梱版</h3>
+          <p><strong>udi-subclipse</strong> 本体と <strong>udi-subclipse JavaHL (Windows x86_64)</strong> を選びます。Microsoft Visual C++ 再頒布可能パッケージ（x64）が別途必要です。JNA が未導入の場合は、対応する Eclipse の更新サイトを有効にしてください。</p>
+          <p class="url-label"><a href="../updates/v5.0.0-dev5/windows-x86_64/">Eclipse に貼り付ける p2 URL</a></p>
+          <code class="repo-url" id="url-windows">https://updateit-co-jp.github.io/udi-subclipse/updates/v5.0.0-dev5/windows-x86_64/</code>
+        </section>
+        <section class="panel primary">
+          <p class="small-label">macOS 15 Sequoia 以降・Apple Silicon / Intel</p>
+          <h3>JavaHL 同梱版</h3>
+          <p><strong>udi-subclipse</strong> 本体と <strong>udi-subclipse JavaHL (macOS)</strong> を選びます。両 CPU で同じ ZIP を使います。Eclipse と Java は同じ CPU 向けを使ってください。APR・Serf などは同梱します。この評価版には製品の署名・公証はありません。</p>
+          <p class="url-label"><a href="../updates/v5.0.0-dev5/macos/">Eclipse に貼り付ける p2 URL</a></p>
+          <code class="repo-url" id="url-macos">https://updateit-co-jp.github.io/udi-subclipse/updates/v5.0.0-dev5/macos/</code>
+        </section>
         <section class="panel">
-          <p class="small-label">JavaHL は別途用意</p>
+          <p class="small-label">対応する JavaHL を別途用意できる環境</p>
           <h3>標準版</h3>
-          <p><strong>udi-subclipse</strong> 本体と、任意の Graph・Mylyn 連携を配布します。SVN 操作には JavaHL アダプターと、OS・CPU に合うネイティブライブラリが別途必要です。この評価版には Windows・macOS 用の JavaHL 同梱版はありません。</p>
+          <p>本体と任意の Graph・Mylyn 連携を配布します。SVN 操作には Eclipse 用の JavaHL アダプターと、OS・CPU に合うネイティブライブラリが別途必要です。</p>
           <p class="url-label"><a href="../updates/v5.0.0-dev5/standard/">Eclipse に貼り付ける p2 URL</a></p>
           <code class="repo-url" id="url-standard">https://updateit-co-jp.github.io/udi-subclipse/updates/v5.0.0-dev5/standard/</code>
         </section>
@@ -53,9 +68,11 @@
       <p class="fine">p2 は「新規ソフトウェアのインストール → 追加 → ロケーション」で URL を指定します。ZIP を使う場合は「追加 → アーカイブ」で展開せず選択してください。</p>
       <h3 class="url-label">インストール用 ZIP</h3>
       <dl class="downloads">
-      <div><dt>Linux JavaHL 同梱版（p2）</dt><dd><a href="https://github.com/updateit-co-jp/udi-subclipse/releases/download/v5.0.0-dev5/subclipse-javahl-v5.0.0-dev5.zip">subclipse-javahl-v5.0.0-dev5.zip</a> · <a href="https://github.com/updateit-co-jp/udi-subclipse/releases/download/v5.0.0-dev5/subclipse-javahl-v5.0.0-dev5.zip.sha256">SHA-256</a></dd></div>
-      <div><dt>標準版（p2）</dt><dd><a href="https://github.com/updateit-co-jp/udi-subclipse/releases/download/v5.0.0-dev5/subclipse-v5.0.0-dev5.zip">subclipse-v5.0.0-dev5.zip</a> · <a href="https://github.com/updateit-co-jp/udi-subclipse/releases/download/v5.0.0-dev5/subclipse-v5.0.0-dev5.zip.sha256">SHA-256</a></dd></div>
-      <div><dt>管理者向け Dropins（p2 ではありません）</dt><dd><a href="https://github.com/updateit-co-jp/udi-subclipse/releases/download/v5.0.0-dev5/subclipse-dropins-v5.0.0-dev5.zip">subclipse-dropins-v5.0.0-dev5.zip</a> · <a href="https://github.com/updateit-co-jp/udi-subclipse/releases/download/v5.0.0-dev5/subclipse-dropins-v5.0.0-dev5.zip.sha256">SHA-256</a></dd></div>
+        <div><dt>Linux GTK x86_64 JavaHL 同梱版（p2）</dt><dd><a href="https://github.com/updateit-co-jp/udi-subclipse/releases/download/v5.0.0-dev5/subclipse-javahl-v5.0.0-dev5.zip">subclipse-javahl-v5.0.0-dev5.zip</a> · <a href="https://github.com/updateit-co-jp/udi-subclipse/releases/download/v5.0.0-dev5/subclipse-javahl-v5.0.0-dev5.zip.sha256">SHA-256</a></dd></div>
+        <div><dt>Windows x86_64 JavaHL 同梱版（p2）</dt><dd><a href="https://github.com/updateit-co-jp/udi-subclipse/releases/download/v5.0.0-dev5/subclipse-javahl-windows-v5.0.0-dev5.zip">subclipse-javahl-windows-v5.0.0-dev5.zip</a> · <a href="https://github.com/updateit-co-jp/udi-subclipse/releases/download/v5.0.0-dev5/subclipse-javahl-windows-v5.0.0-dev5.zip.sha256">SHA-256</a></dd></div>
+        <div><dt>macOS Apple Silicon / Intel JavaHL 同梱版（p2）</dt><dd><a href="https://github.com/updateit-co-jp/udi-subclipse/releases/download/v5.0.0-dev5/subclipse-javahl-macos-v5.0.0-dev5.zip">subclipse-javahl-macos-v5.0.0-dev5.zip</a> · <a href="https://github.com/updateit-co-jp/udi-subclipse/releases/download/v5.0.0-dev5/subclipse-javahl-macos-v5.0.0-dev5.zip.sha256">SHA-256</a></dd></div>
+        <div><dt>標準版（p2）</dt><dd><a href="https://github.com/updateit-co-jp/udi-subclipse/releases/download/v5.0.0-dev5/subclipse-v5.0.0-dev5.zip">subclipse-v5.0.0-dev5.zip</a> · <a href="https://github.com/updateit-co-jp/udi-subclipse/releases/download/v5.0.0-dev5/subclipse-v5.0.0-dev5.zip.sha256">SHA-256</a></dd></div>
+        <div><dt>管理者向け Dropins（p2 ではありません）</dt><dd><a href="https://github.com/updateit-co-jp/udi-subclipse/releases/download/v5.0.0-dev5/subclipse-dropins-v5.0.0-dev5.zip">subclipse-dropins-v5.0.0-dev5.zip</a> · <a href="https://github.com/updateit-co-jp/udi-subclipse/releases/download/v5.0.0-dev5/subclipse-dropins-v5.0.0-dev5.zip.sha256">SHA-256</a></dd></div>
       </dl>
       <p class="fine">Dropins は管理者向けの本体のみの ZIP です。p2 の「アーカイブ」には指定しません。使用する ZIP は同名の SHA-256 ファイルの値と照合してください。</p>
       <p class="fine"><a href="https://github.com/updateit-co-jp/udi-subclipse/releases/tag/v5.0.0-dev5">この評価版のリリースノート ↗</a></p>
