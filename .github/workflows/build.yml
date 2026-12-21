@@ -1,8 +1,8 @@
 name: Subclipse Build
 run-name: >-
   ${{ github.event_name == 'workflow_dispatch' && inputs.tag == ''
-      && format('Linux release preflight (no publication): {0}', github.ref_name)
-      || format('Subclipse Build: {0}', inputs.tag || github.event.release.tag_name || github.ref_name) }}
+      && format('Release preflight (no publication): {0}', inputs.preview_tag || github.ref_name)
+      || format('Subclipse Build: {0}', inputs.tag || github.ref_name) }}
 
 on:
   pull_request:
@@ -12,13 +12,14 @@ on:
     branches: [ master ]
     tags: [ 'v*.*.*' ]
 
-  release:
-    types: [ published ]
-
   workflow_dispatch:
     inputs:
       tag:
         description: Existing release tag to prepare; leave empty for verification without publication
+        required: false
+        type: string
+      preview_tag:
+        description: Simulate a pre-release tag without publishing or changing it
         required: false
         type: string
 
@@ -28,11 +29,7 @@ permissions:
 jobs:
   build:
     if: >-
-      (github.event_name != 'push' || !github.event.deleted) &&
-      (github.event_name != 'release' ||
-      !contains(github.event.release.assets.*.name, format('subclipse-{0}.zip', github.event.release.tag_name)) ||
-      !contains(github.event.release.assets.*.name, format('subclipse-javahl-{0}.zip', github.event.release.tag_name)) ||
-      !contains(github.event.release.assets.*.name, format('subclipse-dropins-{0}.zip.sha256', github.event.release.tag_name)))
+      github.event_name != 'push' || !github.event.deleted
     runs-on: ubuntu-latest
     env:
       # PRs, tags and manual checks exercise the Linux JavaHL packaging path.
@@ -42,6 +39,8 @@ jobs:
       javahl-site-id: ${{ steps.archive-javahl.outputs.artifact-id }}
       dropins-id: ${{ steps.archive-dropins.outputs.artifact-id }}
       prerelease: ${{ steps.release-tag.outputs.prerelease }}
+      native-previews: ${{ steps.release-tag.outputs.native-previews }}
+      native-test-waived: ${{ steps.release-tag.outputs.native-test-waived }}
       verified-source: ${{ steps.verified-archives.outputs.source }}
       verified-standard: ${{ steps.verified-archives.outputs.standard }}
       verified-linux: ${{ steps.verified-archives.outputs.linux }}
@@ -54,28 +53,25 @@ jobs:
         persist-credentials: false
         fetch-depth: ${{ ((github.event_name == 'workflow_dispatch' && inputs.tag != '') || (github.event_name == 'push' && github.ref_type == 'tag')) && '0' || '1' }}
 
-    - name: Validate release tag
+    - name: Validate release plan
       id: release-tag
-      if: (github.event_name == 'workflow_dispatch' && inputs.tag != '') || (github.event_name == 'push' && github.ref_type == 'tag')
+      if: (github.event_name == 'workflow_dispatch' && (inputs.tag != '' || inputs.preview_tag != '')) || (github.event_name == 'push' && github.ref_type == 'tag')
       env:
-        RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
+        RELEASE_TAG: ${{ inputs.tag || inputs.preview_tag || github.ref_name }}
+        ACTUAL_TAG: ${{ inputs.tag }}
+        SIMULATED_TAG: ${{ inputs.preview_tag }}
         DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
       run: |
-        version='v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)'
-        if [[ "$RELEASE_TAG" =~ ^$version$ ]]; then
-          prerelease=false
-        elif [[ "$RELEASE_TAG" =~ ^$version-[0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*$ ]]; then
-          prerelease=true
-        else
-          echo '::error::Expected a release tag such as v1.2.3, v1.2.3-dev1, or v1.2.3-RC1'
+        set -euo pipefail
+        if [[ -n "$ACTUAL_TAG" && -n "$SIMULATED_TAG" ]]; then
+          echo "::error::Choose an existing tag or a no-write rehearsal, not both"
           exit 1
         fi
-
-        if ! git merge-base --is-ancestor HEAD "refs/remotes/origin/$DEFAULT_BRANCH"; then
-          echo '::error::The tagged commit must be in the default branch history'
-          exit 1
+        if [[ -z "$SIMULATED_TAG" ]]; then
+          git merge-base --is-ancestor HEAD "refs/remotes/origin/$DEFAULT_BRANCH"
         fi
-        echo "prerelease=$prerelease" >> "$GITHUB_OUTPUT"
+        python3 -B releng/release-plan.py --test
+        python3 -B releng/release-plan.py "$RELEASE_TAG" >> "$GITHUB_OUTPUT"
 
     - name: Set up JDK 21
       uses: actions/setup-java@v5
@@ -157,7 +153,7 @@ jobs:
 
     # Run against the actual Linux release ZIP before artifacts can reach the release job.
     - name: Exercise Linux Eclipse fresh installation and no fallback
-      if: env.WITH_JAVAHL == 'true'
+      if: env.WITH_JAVAHL == 'true' && steps.release-tag.outputs.native-test-waived != 'true'
       run: |
         set -euo pipefail
         sudo apt-get install -y xvfb
@@ -210,20 +206,136 @@ jobs:
         path: release-assets/dropins.zip
         if-no-files-found: ignore
 
+  native-previews:
+    if: needs.build.outputs.native-previews == 'true'
+    needs: [build]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        platform: [windows, macos]
+    steps:
+    - uses: actions/checkout@v5
+      with:
+        ref: ${{ needs.build.outputs.verified-source }}
+        persist-credentials: false
+    - uses: actions/setup-java@v5
+      with:
+        java-version: '21'
+        distribution: temurin
+        cache: maven
+    - name: Build and validate the native pre-release p2 archive
+      env:
+        GH_TOKEN: ${{ github.token }}
+        PLATFORM: ${{ matrix.platform }}
+      run: bash releng/javahl/build-preview-site.sh "$PLATFORM" "$PWD/verified-preview"
+    - uses: actions/upload-artifact@v5
+      with:
+        name: native-preview-${{ matrix.platform }}
+        path: verified-preview/
+        if-no-files-found: error
+
+  native-preview-runtime:
+    if: needs.build.outputs.native-previews == 'true' && needs.build.outputs.native-test-waived == 'false'
+    needs: [build, native-previews]
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+        - {os: windows, arch: x86_64, runner: windows-2022}
+        - {os: macos, arch: aarch64, runner: macos-15}
+        - {os: macos, arch: x86_64, runner: macos-15-intel}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 35
+    steps:
+    - uses: actions/checkout@v5
+      with:
+        ref: ${{ needs.build.outputs.verified-source }}
+        persist-credentials: false
+    - uses: actions/setup-java@v5
+      with:
+        java-version: '21'
+        distribution: temurin
+    - uses: actions/setup-python@v6
+      with:
+        python-version: '3.13'
+    - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+      with:
+        name: native-preview-${{ matrix.os }}
+        path: verified-preview
+    - name: Check the exact tested commit and candidate ZIP
+      shell: bash
+      env:
+        TESTED_COMMIT: ${{ needs.build.outputs.verified-source }}
+      run: |
+        set -euo pipefail
+        test "$(git rev-parse HEAD)" = "$TESTED_COMMIT"
+        cd verified-preview
+        test "$(cat source.sha)" = "$TESTED_COMMIT"
+        if [[ "$RUNNER_OS" == macOS ]]; then
+          shasum -a 256 -c candidate.sha256
+        else
+          sha256sum -c candidate.sha256
+        fi
+    - name: Test fresh Windows Eclipse against the candidate
+      if: matrix.os == 'windows'
+      shell: pwsh
+      run: |
+        $ErrorActionPreference = 'Stop'
+        $name = 'eclipse-platform-4.36-win32-x86_64.zip'
+        $sdk = Join-Path $env:RUNNER_TEMP $name
+        curl.exe -fLsS --retry 3 -o $sdk "https://archive.eclipse.org/eclipse/downloads/drops4/R-4.36-202505281830/$name"
+        if ($LASTEXITCODE -ne 0) { throw 'Eclipse download failed' }
+        if ((Get-FileHash -Algorithm SHA512 $sdk).Hash -ne '7f3b518aaa44836e5e1fa5d9e32a9a5a3725224e094b196e1f886d98149dc50b10d600e2d7951f89051295808852cf124825bac5759a81cc5f3c130c84e637eb') {
+          throw 'Eclipse archive digest mismatch'
+        }
+        python -B releng/javahl/test_windows_eclipse.py --site verified-preview/candidate.zip --work (Join-Path $env:RUNNER_TEMP 'fresh-p2') --eclipse $sdk --feature jp.updateit.subclipse.javahl.win32.feature.group --version 1.15.0
+        if ($LASTEXITCODE -ne 0) { throw 'Windows Eclipse SVN smoke failed' }
+    - name: Test fresh macOS Eclipse against the same candidate on both CPUs
+      if: matrix.os == 'macos'
+      shell: bash
+      env:
+        ARCH: ${{ matrix.arch }}
+      run: |
+        set -euo pipefail
+        case "$ARCH" in
+          aarch64) sha=eac052591813838c7c4ef03a25805a0f9fa0526e8b291173b638d745aec15c3f33d59cf98bf7c7104d77d11a3811d22d5cb609a0862250183564e134fdc4da34 ;;
+          x86_64) sha=9ff923f79714e2234737ead86d1fa5905c6aa24ca8967d56ef414975e385775dfd1f6b8d8703de85a9b8b59690a698639a25412275a9ce77c1a8afd8be7b4d93 ;;
+          *) exit 2 ;;
+        esac
+        site="$PWD/verified-preview/candidate.zip"
+        cd "$RUNNER_TEMP"
+        sdk="eclipse-platform-4.36-macosx-cocoa-$ARCH.dmg"
+        curl -fLsS --retry 3 -o "$sdk" "https://archive.eclipse.org/eclipse/downloads/drops4/R-4.36-202505281830/$sdk"
+        printf '%s  %s\n' "$sha" "$sdk" | shasum -a 512 -c -
+        mkdir cocoa-mount
+        hdiutil attach -readonly -nobrowse -noautoopen -mountpoint "$PWD/cocoa-mount" "$sdk"
+        trap 'hdiutil detach "$PWD/cocoa-mount"' EXIT
+        apps=(cocoa-mount/*.app)
+        test "${#apps[@]}" = 1
+        python -B "$GITHUB_WORKSPACE/releng/javahl/test_macos_eclipse.py" --arch "$ARCH" --eclipse "${apps[0]}" --site "$site" --work "$PWD/fresh-p2"
+
   attach-release:
     if: >-
       !cancelled() && needs.build.result == 'success' &&
       needs.build.outputs.verified-source != '' &&
-      (github.event_name == 'release' ||
-        (needs.build.outputs.prerelease != '' &&
-          ((github.event_name == 'push' && github.ref_type == 'tag') ||
-           (github.event_name == 'workflow_dispatch' && inputs.tag != ''))))
-    needs: [build]
+      (needs.build.outputs.native-previews != 'true' ||
+        (needs.native-previews.result == 'success' &&
+          ((needs.build.outputs.native-test-waived == 'true' && needs.native-preview-runtime.result == 'skipped') ||
+           (needs.build.outputs.native-test-waived == 'false' && needs.native-preview-runtime.result == 'success')))) &&
+      needs.build.outputs.prerelease != '' &&
+      ((github.event_name == 'push' && github.ref_type == 'tag') ||
+       (github.event_name == 'workflow_dispatch' && inputs.tag != ''))
+    needs: [build, native-previews, native-preview-runtime]
     runs-on: ubuntu-latest
     permissions:
       contents: write
     concurrency:
-      group: release-${{ inputs.tag || github.event.release.tag_name || github.ref_name }}
+      group: release-${{ inputs.tag || github.ref_name }}
 
     steps:
     - name: Download this build's update site
@@ -251,13 +363,28 @@ jobs:
         merge-multiple: true
         path: dropins
 
+    - name: Download the Windows pre-release ZIP
+      if: needs.build.outputs.native-previews == 'true'
+      uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+      with:
+        name: native-preview-windows
+        path: site-windows
+
+    - name: Download the Mac pre-release ZIP
+      if: needs.build.outputs.native-previews == 'true'
+      uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+      with:
+        name: native-preview-macos
+        path: site-macos
+
     - name: Match tag and archives to the verified build
       env:
-        RELEASE_TAG: ${{ inputs.tag || github.event.release.tag_name || github.ref_name }}
+        RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
         VERIFIED_SOURCE: ${{ needs.build.outputs.verified-source }}
         VERIFIED_STANDARD: ${{ needs.build.outputs.verified-standard }}
         VERIFIED_LINUX: ${{ needs.build.outputs.verified-linux }}
         VERIFIED_DROPINS: ${{ needs.build.outputs.verified-dropins }}
+        NATIVE_PREVIEWS: ${{ needs.build.outputs.native-previews }}
       run: |
         set -euo pipefail
         ref="refs/tags/$RELEASE_TAG"
@@ -278,15 +405,21 @@ jobs:
         fi
         printf '%s  %s\n' "$VERIFIED_STANDARD" "${standard[0]}" \
           "$VERIFIED_LINUX" "${linux[0]}" "$VERIFIED_DROPINS" dropins/dropins.zip | sha256sum --strict -c -
-        echo "The three downloaded archives match the build tested at $VERIFIED_SOURCE."
+        if [[ "$NATIVE_PREVIEWS" == true ]]; then
+          for platform in windows macos; do
+            (cd "site-$platform"; test "$(cat source.sha)" = "$VERIFIED_SOURCE"; sha256sum --strict -c candidate.sha256)
+          done
+        fi
+        echo "The downloaded archives match the verified build at $VERIFIED_SOURCE."
 
     - name: Prepare Draft Release with Zipped Site
       env:
         GH_TOKEN: ${{ github.token }}
-        RELEASE_TAG: ${{ inputs.tag || github.event.release.tag_name || github.ref_name }}
+        RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
         PRERELEASE: ${{ needs.build.outputs.prerelease }}
         JAVAHL_SITE_ID: ${{ needs.build.outputs.javahl-site-id }}
         DROPINS_ID: ${{ needs.build.outputs.dropins-id }}
+        NATIVE_PREVIEWS: ${{ needs.build.outputs.native-previews }}
       run: |
         shopt -s nullglob
         suffix="${RELEASE_TAG//[^a-zA-Z0-9._-]/-}"
@@ -306,6 +439,13 @@ jobs:
           mv -- "${jfiles[0]}" "subclipse-javahl-$suffix.zip"
           assets+=("subclipse-javahl-$suffix.zip")
         fi
+        if [[ "$NATIVE_PREVIEWS" == true ]]; then
+          for platform in windows macos; do
+            name="subclipse-javahl-$platform-$suffix.zip"
+            mv -- "site-$platform/candidate.zip" "$name"
+            assets+=("$name")
+          done
+        fi
         if [[ -n "$DROPINS_ID" ]]; then
           if [[ ! -s dropins/dropins.zip ]]; then
             echo '::error::Expected a non-empty dropins ZIP'
@@ -313,38 +453,18 @@ jobs:
           fi
           mv -- dropins/dropins.zip "subclipse-dropins-$suffix.zip"
           assets+=("subclipse-dropins-$suffix.zip")
-          if [[ "$GITHUB_EVENT_NAME" == release ]]; then
-            release=$(gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json assets)
-            for asset in "${assets[@]}"; do
-              if jq -e --arg name "$asset" 'any(.assets[]; .name == $name)' <<< "$release" > /dev/null; then
-                digest=$(sha256sum -- "$asset")
-                if ! jq -e --arg name "$asset" --arg digest "sha256:${digest%% *}" \
-                    'any(.assets[]; .name == $name and .digest == $digest)' <<< "$release" > /dev/null; then
-                  echo "::error::Already published asset $asset differs from the tested archive; leaving the release untouched"
-                  exit 1
-                fi
-              fi
-            done
-          fi
           for asset in "${assets[@]}"; do
             sha256sum -- "$asset" > "$asset.sha256"
             sha256sum -c -- "$asset.sha256"
           done
           assets+=("${assets[@]/%/.sha256}")
         fi
-        if [[ "$GITHUB_EVENT_NAME" == release ]]; then
-          release=$(gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json assets)
-          missing=()
-          for asset in "${assets[@]}"; do
-            if ! jq -e --arg name "$asset" 'any(.assets[]; .name == $name)' <<< "$release" > /dev/null; then
-              missing+=("$asset")
-            fi
-          done
-          if (( ${#missing[@]} )); then
-            gh release upload --repo "$GITHUB_REPOSITORY" -- "$RELEASE_TAG" "${missing[@]}"
-          fi
-        elif release=$(gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json isDraft,isPrerelease,assets); then
+        if release=$(gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json isDraft,isPrerelease,assets); then
           if jq -e '.isDraft' <<< "$release" > /dev/null; then
+            if [[ "$PRERELEASE" != true ]]; then
+              echo '::error::Existing stable Draft may contain files signed by a human; no overwrite is allowed'
+              exit 1
+            fi
             if ! jq -e --argjson prerelease "$PRERELEASE" '.isPrerelease == $prerelease' <<< "$release" > /dev/null; then
               echo '::error::The existing draft release does not match the tag type'
               exit 1

@@ -14,7 +14,7 @@ Eclipse 用の Subversion チームプロバイダーです。[Subclipse](https:
 - 対応する下限は **Eclipse Platform 4.36 (2025-06)** です。4.35 でも Java 21 は使用できますが、[Codex for Eclipse](https://github.com/updateit-co-jp/codex-for-eclipse-plugin) と検証基準を揃えるため 4.36 を採用しています。4.35 以前の IDE では先に Eclipse を更新してください。
 - この下限は本体とオプションの各 feature に適用します。Graph は GEF、Mylyn 連携は Mylyn 4.7 以降の 4.x 系が必要です。
 - 標準の更新サイトに含まれるのは本体・Graph・Mylyn 連携です。SVNKit のアダプターは含みません。SVN 操作には Eclipse 用の JavaHL アダプターと、実行環境に合ったネイティブライブラリが別途必要です。
-- JavaHL 同梱版は Linux GTK x86_64 向けです。APR、Serf などの共有ライブラリは OS が提供します。同梱版では Eclipse を起動する環境にこれらのライブラリが必要です。
+- JavaHL 同梱版の配布対象は版によって異なります。Linux GTK x86_64 のほか、プレリリースには Windows x86_64 と macOS 15 以上（Apple Silicon / Intel）向けがあります。Linux ではAPR、Serf などの共有ライブラリは OS が提供します。同梱版では Eclipse を起動する環境にこれらのライブラリが必要です。
 
 ## 構成
 
@@ -31,6 +31,8 @@ Eclipse 用の Subversion チームプロバイダーです。[Subclipse](https:
 
 - `subclipse-<tag>.zip` は標準の更新サイトです。
 - `subclipse-javahl-<tag>.zip` がある場合、Linux GTK x86_64 では同梱版を選べます。udi-subclipse 本体と「udi-subclipse JavaHL (Linux x86_64)」をインストールします。共有ライブラリと起動時のエラーの調べ方は [JavaHL の案内](releng/javahl/README.md) を参照してください。
+- プレリリースの `subclipse-javahl-windows-<tag>.zip` は Windows x86_64 向けです。Microsoft Visual C++ ランタイム（x64）は OS 側に別途必要です。p2 が要求する JNA は Eclipse の対応する更新サイトから解決します。
+- プレリリースの `subclipse-javahl-macos-<tag>.zip` は macOS 15 以上向けです。Apple Silicon / Intel とも CPU に合った Eclipse・Java 21 を使用します。必要な APR・Serf などは同梱します。製品への署名・公証は行っていません。
 - `subclipse-dropins-<tag>.zip` は管理者が Eclipse の `dropins/` に展開する本体用 ZIP です。Graph、Mylyn 連携、SVN クライアントアダプターは収録しません。SVN を使う場合は対応する JavaHL アダプターとネイティブライブラリを別途導入してください。
 - ZIP に対応する `.zip.sha256` がある場合は、同じディレクトリに保存し、`sha256sum -c <ファイル名>.zip.sha256` で照合できます。
 
