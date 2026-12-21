@@ -24,6 +24,27 @@ public final class KeepLocalTestDriver {
         }
         throw new AssertionError("Allowed unsafe folder: " + dir);
       }
+      case "partial" -> {
+        // A second client can change svn:ignore after the first local SVN operation.
+        // Inject at that exact boundary, not using timing or a broad recursive rollback.
+        var plan = KeepLocalFolder.prepare(dir, () -> new org.apache.subversion.javahl.SVNClient() {
+          @Override public void propertySetLocal(java.util.Set<String> paths, String name, byte[] value,
+              org.apache.subversion.javahl.types.Depth depth, java.util.Collection<String> changelists, boolean force)
+              throws org.apache.subversion.javahl.ClientException {
+            super.propertySetLocal(paths, name, value, depth, changelists, force);
+            super.propertySetLocal(java.util.Set.of(dir.getParent().toString()), "svn:ignore",
+                "another editor\n".getBytes(java.nio.charset.StandardCharsets.UTF_8),
+                org.apache.subversion.javahl.types.Depth.empty, null, false);
+          }
+        });
+        try {
+          plan.stage();
+        } catch (IOException expected) {
+          if (!expected.getMessage().contains("Staging did not finish")) throw expected;
+          return;
+        }
+        throw new AssertionError("Partial operation reported success");
+      }
       case "changed-after-confirm" -> {
         var plan = KeepLocalFolder.prepare(dir);
         Files.writeString(dir.resolve("generated.txt"), "changed after preflight\n");

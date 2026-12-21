@@ -56,10 +56,10 @@ if not already listed. No commit is made. Inspect the deletion and the parent
 property together in Team Synchronizing; do not recursively commit unrelated changes.
 Other users updating after the commit lose clean tracked files and may get a tree
 conflict for local edits. Communicate the change and back up edits first. History stays in SVN.</p>
-<p>Local tracked changes, modified parent properties, sparse/switched folders, links,
+<p>Local tracked changes, unrelated parent property edits, sparse/switched folders, links,
 externals, nested working copies and names requiring wildcard escaping are refused.
-Removal and setting the property are separate SVN operations. If interrupted, check
-both paths and do not commit a partial result. An automatic recursive revert could
+The parent property is staged first. If only the intended ignore entry remains after
+an interruption, fix the cause and repeat the action. Check both paths and do not commit a partial result. An automatic recursive revert could
 overwrite unrelated work and is not attempted.</p>
 <p class="tasks">
     Related Tasks

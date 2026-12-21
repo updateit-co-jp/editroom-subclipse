@@ -77,4 +77,22 @@ svn checkout -q "$url" existing
 svn propset -q svn:ignore -F expected existing/module; svn commit -qm 'existing literal entry' existing/module
 run stage existing/module/generated
 svn propget --strict svn:ignore existing/module | cmp expected -
+svn checkout -qr1 "$url" retry
+svn propset -q svn:ignore -F new retry/module
+svn propset -q unrelated never-overwrite retry/module
+run reject retry/module/generated
+svn propdel -q unrelated retry/module
+run stage retry/module/generated
+svn status retry/module/generated | grep '^D ' >/dev/null
+svn checkout -qr1 "$url" partial
+run partial partial/module/generated
+test -z "$(svn status partial/module/generated)"
+test "$(svn propget --strict svn:ignore partial/module)" = 'another editor'
+test "$(cat partial/module/generated/generated.txt)" = baseline
+# WC BASE property comparisons must not contact the repository or require credentials.
+svn checkout -qr1 "$url" offline
+mv repo unavailable-repo
+run stage offline/module/generated
+svn status offline/module/generated | grep '^D ' >/dev/null
+mv unavailable-repo repo
 echo 'PASS keep-local JavaHL: clean/changed, no commit, exact ignore, siblings, external/switch/conflict/link/WC guards'
