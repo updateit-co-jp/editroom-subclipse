@@ -119,7 +119,10 @@ public class RevertResourceManager implements IResourceChangeListener {
                                 new IllegalStateException(
                                     "Could not rename " + tmp + " to " + file));
                           }
-
+                        } else {
+                          throw SVNException.wrapException(
+                              new IllegalStateException("Could not rename " + file + " to " + tmp));
+                        }
                       } else {
                         revert(revertResources[i]);
                       }
