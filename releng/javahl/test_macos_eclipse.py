@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 # Copyright (c) 2026 udi-subclipse contributors.
 # SPDX-License-Identifier: EPL-1.0
+
 """Exercise the actual p2/JavaHL entry points on one native Cocoa Eclipse platform."""
 import argparse
 import os

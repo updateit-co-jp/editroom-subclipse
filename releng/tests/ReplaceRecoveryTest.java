@@ -3,7 +3,8 @@
  * terms of the Eclipse Public License v1.0 which accompanies this distribution,
  * and is available at https://www.eclipse.org/legal/epl-v10.html
  *******************************************************************************/
-package org.tigris.subversion.subclipse.ui.operations;
+
+package jp.updateit.subclipse.ui.operations;
 
 import java.lang.reflect.Proxy;
 import java.nio.file.Files;

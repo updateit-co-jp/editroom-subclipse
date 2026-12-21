@@ -3,8 +3,8 @@
 <plugin>
    <extension point="org.eclipse.ui.editors">
       <editor
-            class="org.tigris.subversion.subclipse.graph.editors.RevisionGraphEditor"
-            contributorClass="org.tigris.subversion.subclipse.graph.editors.GraphActionBarContributor"
+            class="jp.updateit.subclipse.graph.editors.RevisionGraphEditor"
+            contributorClass="jp.updateit.subclipse.graph.editors.GraphActionBarContributor"
             icon="icons/chart_organisation.png"
             id="jp.updateit.subclipse.graph.editors.revisionGraphEditor"
             name="%editor.name">
@@ -18,7 +18,7 @@
             objectClass="org.eclipse.team.internal.ui.synchronize.SyncInfoModelElement"
             id="jp.updateit.subclipse.graph.SyncContributions">
          <action
-               class="org.tigris.subversion.subclipse.graph.popup.actions.SynchronizeViewGraphAction"
+               class="jp.updateit.subclipse.graph.popup.actions.SynchronizeViewGraphAction"
                icon="icons/chart_organisation.png"
                enablesFor="1"
                id="jp.updateit.subclipse.graph.popup.actions.SynchronizeViewGraphAction"
@@ -30,7 +30,7 @@
             objectClass="org.eclipse.team.internal.ui.synchronize.UnchangedResourceModelElement"
             id="jp.updateit.subclipse.graph.UnchangedResourceModelElementSyncContributions">
          <action
-               class="org.tigris.subversion.subclipse.graph.popup.actions.SynchronizeViewGraphAction"
+               class="jp.updateit.subclipse.graph.popup.actions.SynchronizeViewGraphAction"
                icon="icons/chart_organisation.png"
                enablesFor="1"
                id="jp.updateit.subclipse.graph.popup.actions.SynchronizeViewGraphAction"
@@ -48,7 +48,7 @@
            </adapt>
          </enablement>             
          <action
-               class="org.tigris.subversion.subclipse.graph.popup.actions.ViewGraphAction"
+               class="jp.updateit.subclipse.graph.popup.actions.ViewGraphAction"
                icon="icons/chart_organisation.png"
                enablesFor="1"
                id="jp.updateit.subclipse.graph.ResourceMappingViewGraphAction"
@@ -57,12 +57,12 @@
          </action>
       </objectContribution>
       <objectContribution
-            objectClass="org.tigris.subversion.subclipse.core.ISVNRemoteResource"
+            objectClass="jp.updateit.subclipse.core.ISVNRemoteResource"
             adaptable = "true"
             id="jp.updateit.subclipse.ui.RemoteResourceContributions">
          <action
                label="%actionLabel.showGraph"
-               class="org.tigris.subversion.subclipse.graph.popup.actions.RemoteResourceViewGraphAction"
+               class="jp.updateit.subclipse.graph.popup.actions.RemoteResourceViewGraphAction"
                icon="icons/chart_organisation.png"
                enablesFor="1"
                menubarPath="historyGroup"
@@ -70,19 +70,19 @@
          </action>                   
       </objectContribution>  
       <objectContribution
-            objectClass="org.tigris.subversion.subclipse.core.ISVNRepositoryLocation"
+            objectClass="jp.updateit.subclipse.core.ISVNRepositoryLocation"
             adaptable="true"
             id="jp.updateit.subclipse.ui.RepositoryLocationContributions">
          <action
                label="%actionLabel.clearCache"
-               class="org.tigris.subversion.subclipse.graph.popup.actions.DeleteCacheAction"
+               class="jp.updateit.subclipse.graph.popup.actions.DeleteCacheAction"
                menubarPath="revisionHistoryGroup"
                enablesFor="1"
                id="jp.updateit.subclipse.graph.popup.actions.DeleteCacheAction">
          </action> 
          <action
                label="%actionLabel.updateCache"
-               class="org.tigris.subversion.subclipse.graph.popup.actions.UpdateCacheAction"
+               class="jp.updateit.subclipse.graph.popup.actions.UpdateCacheAction"
                menubarPath="revisionHistoryGroup"
                enablesFor="1"
                id="jp.updateit.subclipse.graph.popup.actions.UpdateCacheAction">

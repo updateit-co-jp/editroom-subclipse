@@ -1,9 +1,16 @@
 #!/usr/bin/env bash
+# Copyright (c) 2026 update it, Inc. All rights reserved.
+#
+# This program and the accompanying materials are made available under the
+# terms of the Eclipse Public License v1.0 which accompanies this distribution,
+# and is available at http://www.eclipse.org/legal/epl-v10.html
+
 # Download the pinned udi-javahl release assets, verify their SHA-256, and unpack them.
 # Requires gh, sha256sum or shasum, and unzip.
 #
 #   fetch-javahl.sh PLATFORM... [--out DIR]   verify against pins; unpack to DIR/<platform>/
 #   fetch-javahl.sh --print-hashes            print the hashes of the pinned release to pin
+
 set -euo pipefail
 here=$(cd -- "$(dirname -- "$0")" && pwd)
 props=$here/javahl-release.properties

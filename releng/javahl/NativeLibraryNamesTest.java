@@ -2,6 +2,7 @@
  * Copyright (c) 2026 udi-subclipse contributors.
  * SPDX-License-Identifier: EPL-1.0
  */
+
 package org.tigris.subversion.clientadapter.javahl;
 
 import java.util.List;

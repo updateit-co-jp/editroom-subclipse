@@ -2,7 +2,8 @@
  * Copyright (c) 2026 udi-subclipse contributors.
  * SPDX-License-Identifier: EPL-1.0
  */
-package org.tigris.subversion.subclipse.core.resources;
+
+package jp.updateit.subclipse.core.resources;
 
 import java.io.File;
 import java.lang.reflect.Proxy;
@@ -14,7 +15,7 @@ import org.eclipse.core.resources.IResourceStatus;
 import org.eclipse.core.resources.team.IResourceTree;
 import org.eclipse.core.runtime.IStatus;
 import org.eclipse.core.runtime.NullProgressMonitor;
-import org.tigris.subversion.subclipse.core.SVNProviderPlugin;
+import jp.updateit.subclipse.core.SVNProviderPlugin;
 
 /** Only calls the preflight hook on a temporary project; never performs a project deletion. */
 public final class ProjectDeleteTest {

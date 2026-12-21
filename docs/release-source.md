@@ -9,7 +9,7 @@ EPL 対象部分には [Eclipse Public License 1.0](../LICENSE.md) が適用さ�
 
 ## UI に残る旧 Eclipse の表示
 
-UI 内の [4 つのソースファイル](../bundles/subclipse.ui/src/org/tigris/subversion/subclipse/ui/internal/)（`ContainerCheckedTreeViewer.java`、`GlobalRefreshResourceSelectionPage.java`、`TeamAction.java`、`Utils.java`）には、[取り込み時](https://github.com/subclipse/subclipse/commit/4865a370b6cbcf69eed49485703697555c04e454)から IBM ほかの著作権表示と Common Public License 1.0 への参照があります。
+UI 内の [4 つのソースファイル](../bundles/subclipse.ui/src/jp/updateit/subclipse/ui/internal/)（`ContainerCheckedTreeViewer.java`、`GlobalRefreshResourceSelectionPage.java`、`TeamAction.java`、`Utils.java`）には、[取り込み時](https://github.com/subclipse/subclipse/commit/4865a370b6cbcf69eed49485703697555c04e454)から IBM ほかの著作権表示と Common Public License 1.0 への参照があります。
 
 [CPL 1.0 本文](../bundles/subclipse.ui/about_files/cpl-v10.html)は、ヘッダーが参照する [Eclipse 公表版](https://www.eclipse.org/legal/cpl/cpl-v10.html)を、EPL を後継版とする 2009 年の注記も含めて収録したものです。導入後は、Eclipse の［インストール詳細］→［プラグイン］で `jp.updateit.subclipse.ui` を選び、プラグイン情報から参照できます。既存の権利表示や適用条件を変更するものではありません。
 

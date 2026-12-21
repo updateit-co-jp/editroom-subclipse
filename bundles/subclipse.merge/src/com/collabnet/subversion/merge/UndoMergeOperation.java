@@ -12,10 +12,10 @@ package com.collabnet.subversion.merge;
 import org.eclipse.core.resources.IResource;
 import org.eclipse.core.runtime.IProgressMonitor;
 import org.eclipse.ui.IWorkbenchPart;
-import org.tigris.subversion.subclipse.core.SVNException;
-import org.tigris.subversion.subclipse.core.SVNTeamProvider;
-import org.tigris.subversion.subclipse.ui.Policy;
-import org.tigris.subversion.subclipse.ui.operations.SVNOperation;
+import jp.updateit.subclipse.core.SVNException;
+import jp.updateit.subclipse.core.SVNTeamProvider;
+import jp.updateit.subclipse.ui.Policy;
+import jp.updateit.subclipse.ui.operations.SVNOperation;
 
 public class UndoMergeOperation extends SVNOperation {
   private IResource[] mergedResources;

@@ -26,7 +26,7 @@ import org.eclipse.jface.viewers.ISelection;
 import org.eclipse.jface.viewers.IStructuredSelection;
 import org.eclipse.swt.widgets.Display;
 import org.eclipse.ui.actions.ActionDelegate;
-import org.tigris.subversion.subclipse.ui.actions.RevertAction;
+import jp.updateit.subclipse.ui.actions.RevertAction;
 
 public class UndoMergeAction extends ActionDelegate {
   private IStructuredSelection fSelection;

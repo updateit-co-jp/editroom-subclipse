@@ -3,7 +3,8 @@
  * terms of the Eclipse Public License v1.0 which accompanies this distribution,
  * and is available at https://www.eclipse.org/legal/epl-v10.html
  *******************************************************************************/
-package org.tigris.subversion.subclipse.graph.dialogs;
+
+package jp.updateit.subclipse.graph.dialogs;
 
 /** Compile with GraphImageName.java. No files or display are needed. */
 public class GraphImageNameTest {

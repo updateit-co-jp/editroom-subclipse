@@ -28,7 +28,7 @@ import org.eclipse.swt.widgets.Button;
 import org.eclipse.swt.widgets.Composite;
 import org.eclipse.swt.widgets.Label;
 import org.eclipse.swt.widgets.Text;
-import org.tigris.subversion.subclipse.core.resources.SVNWorkspaceRoot;
+import jp.updateit.subclipse.core.resources.SVNWorkspaceRoot;
 import org.tigris.subversion.svnclientadapter.SVNConflictDescriptor;
 
 public class PropertyValueSelectionWizardPage extends WizardPage {

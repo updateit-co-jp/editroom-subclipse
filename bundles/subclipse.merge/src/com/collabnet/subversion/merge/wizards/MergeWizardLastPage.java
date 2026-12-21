@@ -27,8 +27,8 @@ import org.eclipse.swt.widgets.Combo;
 import org.eclipse.swt.widgets.Composite;
 import org.eclipse.swt.widgets.Group;
 import org.eclipse.swt.widgets.Label;
-import org.tigris.subversion.subclipse.ui.DepthComboHelper;
-import org.tigris.subversion.subclipse.ui.ISVNUIConstants;
+import jp.updateit.subclipse.ui.DepthComboHelper;
+import jp.updateit.subclipse.ui.ISVNUIConstants;
 import org.tigris.subversion.svnclientadapter.ISVNConflictResolver;
 
 public class MergeWizardLastPage extends WizardPage {

@@ -7,6 +7,10 @@
  * <p>Contributors: CollabNet - initial API and implementation
  * ****************************************************************************
  */
+/**
+ * Modifications Copyright (c) 2026 update it, Inc. All rights reserved.
+ * Licensed under the Eclipse Public License v1.0.
+ */
 package com.collabnet.subversion.merge.views;
 
 import com.collabnet.subversion.merge.Activator;
@@ -54,15 +58,15 @@ import org.eclipse.ui.IActionBars;
 import org.eclipse.ui.IWorkbenchActionConstants;
 import org.eclipse.ui.actions.OpenWithMenu;
 import org.eclipse.ui.part.ViewPart;
-import org.tigris.subversion.subclipse.core.ISVNLocalResource;
-import org.tigris.subversion.subclipse.core.ISVNRemoteFile;
-import org.tigris.subversion.subclipse.core.SVNException;
-import org.tigris.subversion.subclipse.core.resources.RemoteFile;
-import org.tigris.subversion.subclipse.core.resources.SVNTreeConflict;
-import org.tigris.subversion.subclipse.core.resources.SVNWorkspaceRoot;
-import org.tigris.subversion.subclipse.ui.SVNUIPlugin;
-import org.tigris.subversion.subclipse.ui.actions.EditConflictsAction;
-import org.tigris.subversion.subclipse.ui.compare.SVNLocalCompareInput;
+import jp.updateit.subclipse.core.ISVNLocalResource;
+import jp.updateit.subclipse.core.ISVNRemoteFile;
+import jp.updateit.subclipse.core.SVNException;
+import jp.updateit.subclipse.core.resources.RemoteFile;
+import jp.updateit.subclipse.core.resources.SVNTreeConflict;
+import jp.updateit.subclipse.core.resources.SVNWorkspaceRoot;
+import jp.updateit.subclipse.ui.SVNUIPlugin;
+import jp.updateit.subclipse.ui.actions.EditConflictsAction;
+import jp.updateit.subclipse.ui.compare.SVNLocalCompareInput;
 import org.tigris.subversion.svnclientadapter.ISVNClientAdapter;
 import org.tigris.subversion.svnclientadapter.ISVNStatus;
 import org.tigris.subversion.svnclientadapter.SVNClientException;

@@ -1,8 +1,8 @@
 /* SPDX-License-Identifier: EPL-1.0 */
 
 import java.util.Arrays;
-import org.tigris.subversion.subclipse.ui.settings.ProjectProperties;
-import org.tigris.subversion.subclipse.ui.util.LinkList;
+import jp.updateit.subclipse.ui.settings.ProjectProperties;
+import jp.updateit.subclipse.ui.util.LinkList;
 
 /** Run after the build, with the UI/Core classes, SVN adapter and Eclipse plugins on the classpath. */
 public class ProjectPropertiesTest {

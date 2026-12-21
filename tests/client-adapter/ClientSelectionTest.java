@@ -1,4 +1,11 @@
-package org.tigris.subversion.subclipse.ui;
+/**
+ * Copyright (c) 2026 update it, Inc. All rights reserved.
+ *
+ * This program and the accompanying materials are made available under the
+ * terms of the Eclipse Public License v1.0 which accompanies this distribution,
+ * and is available at http://www.eclipse.org/legal/epl-v10.html
+ */
+package jp.updateit.subclipse.ui;
 
 import java.io.File;
 import java.lang.reflect.Field;
@@ -10,9 +17,9 @@ import java.util.Locale;
 import java.util.Map;
 import org.tigris.subversion.clientadapter.Activator;
 import org.tigris.subversion.clientadapter.ISVNClientWrapper;
-import org.tigris.subversion.subclipse.core.SVNClientManager;
-import org.tigris.subversion.subclipse.core.SVNException;
-import org.tigris.subversion.subclipse.core.SVNProviderPlugin;
+import jp.updateit.subclipse.core.SVNClientManager;
+import jp.updateit.subclipse.core.SVNException;
+import jp.updateit.subclipse.core.SVNProviderPlugin;
 import org.tigris.subversion.svnclientadapter.ISVNClientAdapter;
 import org.tigris.subversion.svnclientadapter.SVNClientException;
 

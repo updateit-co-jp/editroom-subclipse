@@ -2,14 +2,15 @@
  * Copyright (c) 2026 udi-subclipse contributors.
  * SPDX-License-Identifier: EPL-1.0
  */
-package org.tigris.subversion.subclipse.ui.conflicts;
+
+package jp.updateit.subclipse.ui.conflicts;
 
 import java.io.File;
 import java.lang.reflect.InvocationHandler;
 import java.lang.reflect.Proxy;
 import java.util.HashMap;
 import java.util.Map;
-import org.tigris.subversion.subclipse.core.ISVNRepositoryLocation;
+import jp.updateit.subclipse.core.ISVNRepositoryLocation;
 import org.tigris.subversion.svnclientadapter.ISVNClientAdapter;
 import org.tigris.subversion.svnclientadapter.ISVNInfo;
 import org.tigris.subversion.svnclientadapter.ISVNStatus;

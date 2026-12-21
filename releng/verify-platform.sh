@@ -1,5 +1,12 @@
 #!/usr/bin/env bash
+# Copyright (c) 2026 update it, Inc. All rights reserved.
+#
+# This program and the accompanying materials are made available under the
+# terms of the Eclipse Public License v1.0 which accompanies this distribution,
+# and is available at http://www.eclipse.org/legal/epl-v10.html
+
 # Install the actual site ZIP on fresh Linux x86_64 platforms with the same JDK.
+
 set -euo pipefail
 if [[ -n "${ECLIPSE_ARCHIVES:-}" ]]; then ECLIPSE_ARCHIVES=$(realpath "$ECLIPSE_ARCHIVES"); fi
 dropins=${1:+$(realpath "$1")}

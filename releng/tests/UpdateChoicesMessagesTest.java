@@ -3,7 +3,8 @@
  * terms of the Eclipse Public License v1.0 which accompanies this distribution,
  * and is available at https://www.eclipse.org/legal/epl-v10.html
  *******************************************************************************/
-package org.tigris.subversion.subclipse.ui;
+
+package jp.updateit.subclipse.ui;
 
 import java.util.List;
 import java.util.Locale;
@@ -12,7 +13,7 @@ import java.util.ResourceBundle;
 /** Standalone check with bundles/subclipse.ui/src on the class path. */
 public class UpdateChoicesMessagesTest {
   public static void main(String[] args) {
-    String name = "org.tigris.subversion.subclipse.ui.messages";
+    String name = "jp.updateit.subclipse.ui.messages";
     ResourceBundle en = ResourceBundle.getBundle(name, Locale.ROOT);
     ResourceBundle ja = ResourceBundle.getBundle(name, Locale.JAPAN);
     List<String> prefixes = List.of(

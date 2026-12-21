@@ -21,12 +21,12 @@ import org.eclipse.core.runtime.CoreException;
 import org.eclipse.jface.action.IAction;
 import org.eclipse.jface.preference.IPreferenceStore;
 import org.osgi.service.prefs.BackingStoreException;
-import org.tigris.subversion.subclipse.core.ISVNLocalResource;
-import org.tigris.subversion.subclipse.core.SVNException;
-import org.tigris.subversion.subclipse.ui.ISVNUIConstants;
-import org.tigris.subversion.subclipse.ui.SVNUIPlugin;
-import org.tigris.subversion.subclipse.ui.actions.WorkspaceAction;
-import org.tigris.subversion.subclipse.ui.conflicts.MergeFileAssociation;
+import jp.updateit.subclipse.core.ISVNLocalResource;
+import jp.updateit.subclipse.core.SVNException;
+import jp.updateit.subclipse.ui.ISVNUIConstants;
+import jp.updateit.subclipse.ui.SVNUIPlugin;
+import jp.updateit.subclipse.ui.actions.WorkspaceAction;
+import jp.updateit.subclipse.ui.conflicts.MergeFileAssociation;
 import org.tigris.subversion.svnclientadapter.SVNConflictDescriptor;
 import org.tigris.subversion.svnclientadapter.utils.Command;
 

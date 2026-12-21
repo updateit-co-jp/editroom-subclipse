@@ -31,7 +31,7 @@
                   
                </documentation>
                <appInfo>
-                  <meta.attribute kind="java" basedOn="org.tigris.subversion.subclipse.ui.actions.WorkbenchWindowAction"/>
+                  <meta.attribute kind="java" basedOn="jp.updateit.subclipse.ui.actions.WorkbenchWindowAction"/>
                </appInfo>
             </annotation>
          </attribute>

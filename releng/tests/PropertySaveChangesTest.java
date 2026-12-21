@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: EPL-1.0
-package org.tigris.subversion.subclipse.ui.actions;
+package jp.updateit.subclipse.ui.actions;
 
 import java.lang.reflect.Proxy;
 import org.eclipse.core.resources.IResourceChangeEvent;

@@ -3,7 +3,8 @@
  * terms of the Eclipse Public License v1.0 which accompanies this distribution,
  * and is available at https://www.eclipse.org/legal/epl-v10.html
  *******************************************************************************/
-package org.tigris.subversion.subclipse.ui.console;
+
+package jp.updateit.subclipse.ui.console;
 
 /** Standalone regression check: no workbench, repository or test framework needed. */
 public class ConsoleDocumentTest {

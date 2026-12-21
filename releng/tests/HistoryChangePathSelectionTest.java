@@ -3,7 +3,8 @@
  * terms of the Eclipse Public License v1.0 which accompanies this distribution,
  * and is available at https://www.eclipse.org/legal/epl-v10.html
  *******************************************************************************/
-package org.tigris.subversion.subclipse.ui.history;
+
+package jp.updateit.subclipse.ui.history;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.InvocationTargetException;
@@ -14,7 +15,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.BooleanSupplier;
 import org.eclipse.jface.viewers.StructuredSelection;
 import org.eclipse.swt.widgets.Display;
-import org.tigris.subversion.subclipse.core.history.LogEntry;
+import jp.updateit.subclipse.core.history.LogEntry;
 import org.tigris.subversion.svnclientadapter.ISVNLogMessage;
 
 /**

@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 # Copyright (c) 2026 udi-subclipse contributors.
 # SPDX-License-Identifier: EPL-1.0
+
 """Install local p2 repositories into isolated Eclipse SDKs and test the Win32 runtime."""
 
 import argparse

@@ -1,5 +1,6 @@
 # Copyright (c) 2026 udi-subclipse contributors.
 # SPDX-License-Identifier: EPL-1.0
+
 """A temporary loopback-only Apache/DAV fixture for the Windows Eclipse p2 probe."""
 
 from contextlib import contextmanager

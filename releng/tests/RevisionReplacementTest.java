@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: EPL-1.0 */
-package org.tigris.subversion.subclipse.ui.compare;
+
+package jp.updateit.subclipse.ui.compare;
 
 import java.io.ByteArrayInputStream;
 import java.io.IOException;

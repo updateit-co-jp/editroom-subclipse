@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: EPL-1.0 */
-package org.tigris.subversion.subclipse.ui.wizards.generatediff;
+
+package jp.updateit.subclipse.ui.wizards.generatediff;
 
 import java.io.IOException;
 import java.nio.file.Files;

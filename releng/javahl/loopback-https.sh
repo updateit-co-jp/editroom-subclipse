@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: EPL-1.0
 # Sourced only by smoke-linux.sh --https. Never use the system server configuration.
+
 start_https_fixture() {
     local root=$1
     local -x HOME=$1

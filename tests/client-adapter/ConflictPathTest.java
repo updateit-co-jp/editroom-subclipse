@@ -2,7 +2,8 @@
  * Copyright (c) 2026 udi-subclipse contributors.
  * SPDX-License-Identifier: EPL-1.0
  */
-package org.tigris.subversion.subclipse.ui.conflicts;
+
+package jp.updateit.subclipse.ui.conflicts;
 
 import org.eclipse.core.runtime.IPath;
 import org.eclipse.core.runtime.Path;

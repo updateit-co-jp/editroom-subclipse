@@ -1,5 +1,12 @@
 #!/usr/bin/env bash
+# Copyright (c) 2026 update it, Inc. All rights reserved.
+#
+# This program and the accompanying materials are made available under the
+# terms of the Eclipse Public License v1.0 which accompanies this distribution,
+# and is available at http://www.eclipse.org/legal/epl-v10.html
+
 # Stage binaries for the optional Linux x86_64 update site.
+
 set -euo pipefail
 # Do not run native code for an old copy-only invocation.
 if [[ $# != 7 || $1 != --run-smoke || $(uname -s) != Linux || $(uname -m) != x86_64 ]]; then
