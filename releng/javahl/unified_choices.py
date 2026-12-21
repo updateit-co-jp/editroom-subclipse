@@ -7,11 +7,17 @@
 """Check core-only and the platform add-on over one isolated HTTPS p2 URL."""
 from contextlib import contextmanager
 from pathlib import Path, PurePosixPath
+import shutil
 import subprocess
 import time
 from zipfile import ZipFile
 
-CORE = "jp.updateit.subclipse.feature.group"
+PRODUCT = "jp.updateit.subclipse.install.feature.group"
+OPTIONAL_JAVAHL = "jp.updateit.subclipse.javahl.optional.feature.group"
+PRODUCT_BUNDLES = {"jp.updateit.subclipse.core", "jp.updateit.subclipse.ui",
+                   "jp.updateit.subclipse.graph", "jp.updateit.subclipse.mylyn",
+                   "org.eclipse.draw2d", "org.eclipse.gef",
+                   "org.eclipse.mylyn.tasks.ui", "org.eclipse.mylyn.team.ui"}
 HOST = "jp.updateit.subclipse.javahl"
 HERE = Path(__file__).resolve().parent
 
@@ -28,7 +34,10 @@ def local_site(runner):
         site.extractall(path)
     key = runner.tmp / "p2-key.p12"
     cert = runner.tmp / "p2-cert.cer"
-    trust = runner.tmp / "p2-trust.p12"
+    trust = runner.tmp / "p2-trust"
+    # Retain the JDK trust anchors so p2 can follow the official Eclipse
+    # repository reference for Graph/Mylyn without weakening TLS.
+    shutil.copyfile(runner.jdk_bin.parent / "lib/security/cacerts", trust)
     port = runner.tmp / "p2-port"
     tool = str(runner.jdk_bin / "keytool")
     runner.run("p2-make-local-identity", [tool, "-genkeypair", "-alias", "p2",
@@ -39,7 +48,7 @@ def local_site(runner):
                "-keystore", str(key), "-storepass", "changeit", "-file", str(cert)])
     runner.run("p2-trust-local-certificate", [tool, "-importcert", "-noprompt",
                "-alias", "p2", "-file", str(cert), "-keystore", str(trust),
-               "-storetype", "PKCS12", "-storepass", "changeit"])
+               "-storepass", "changeit"])
     log = runner.logs / "site-https.log"
     with log.open("wb") as out:
         server = subprocess.Popen([str(runner.jdk_bin / "java"), str(HERE / "LocalP2HttpsServer.java"),
@@ -66,28 +75,37 @@ def local_site(runner):
 
 
 def check_installed(runner, eclipse, fragments):
-    actual = {line.partition(",")[0]
-              for line in runner.bundle_cfg(eclipse).read_text(encoding="utf-8").splitlines()
-              if line.startswith(HOST + ".") or line.startswith(HOST + ",")}
+    bundles = {line.partition(",")[0]
+               for line in runner.bundle_cfg(eclipse).read_text(encoding="utf-8").splitlines()}
+    actual = {name for name in bundles if name == HOST or name.startswith(HOST + ".")}
     if actual != fragments:
         raise RuntimeError(f"expected JavaHL components {sorted(fragments)}; got {sorted(actual)}")
+    if not PRODUCT_BUNDLES <= bundles:
+        raise RuntimeError(f"product omitted mandatory bundles {sorted(PRODUCT_BUNDLES - bundles)}")
 
 
 def install(runner, eclipse):
+    product_only = runner.copy_installed(eclipse, runner.root / "product-only")
     with local_site(runner) as (uri, trust):
-        def install_iu(label, unit):
-            args = runner.java_args(eclipse)
+        def install_ius(label, target, *units):
+            args = runner.java_args(target)
             position = args.index("-jar")
             args[position:position] = [f"-Djavax.net.ssl.trustStore={trust}",
-                                       "-Djavax.net.ssl.trustStoreType=PKCS12",
                                        "-Djavax.net.ssl.trustStorePassword=changeit"]
             runner.run(label, args + ["-application", "org.eclipse.equinox.p2.director",
-                                      "-repository", uri, "-installIU", unit], cwd=eclipse)
+                                      "-repository", uri, "-followReferences",
+                                      "-installIU", ",".join(units)], cwd=target, timeout=420)
 
-        install_iu("unified-core-only", CORE)
-        runner.installed_root("unified-core-list", eclipse, CORE)
-        check_installed(runner, eclipse, set())
-        install_iu("unified-add-optional", runner.args.feature)
-        runner.installed_root("unified-option-list", eclipse, runner.args.feature)
+        # No manual Eclipse repository is supplied; p2 follows the product's
+        # repository reference for the official prerequisites if not installed.
+        install_ius("unified-product-only", product_only, PRODUCT)
+        runner.installed_root("unified-product-list", product_only, PRODUCT)
+        check_installed(runner, product_only, set())
+        print("PASS product includes Graph and Mylyn; JavaHL remains absent", flush=True)
+        # These are the only two selectable roots. Resolve both from a fresh
+        # Eclipse, matching Select All even when the environment filter is off.
+        install_ius("unified-select-all", eclipse, PRODUCT, OPTIONAL_JAVAHL)
+        runner.installed_root("unified-all-product-list", eclipse, PRODUCT)
+        runner.installed_root("unified-all-native-list", eclipse, OPTIONAL_JAVAHL)
         check_installed(runner, eclipse, {HOST, runner.fragment_name})
-    print(f"PASS same p2 URL: core only, then only optional {runner.fragment_name}", flush=True)
+    print(f"PASS same p2 URL: Select All installed product and only {runner.fragment_name}", flush=True)

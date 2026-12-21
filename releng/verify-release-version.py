@@ -69,6 +69,9 @@ def verify(path, product, variant):
         if variant in ("standard", "unified"):
             for suffix in ("graph", "mylyn"):
                 assert built.get(f"{CORE}.{suffix}.feature") == ("feature", product), f"{path}: missing {suffix} feature"
+        if variant == "unified":
+            for identifier in (f"{CORE}.install", f"{HOST}.optional"):
+                assert built.get(identifier) == ("feature", product), f"{path}: missing {identifier}"
         if addons:
             for addon in addons:
                 assert built.get(addon) == ("feature", product), f"{path}: missing platform integration feature"

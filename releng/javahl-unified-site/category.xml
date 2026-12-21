@@ -1,27 +1,13 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <site>
-   <feature url="features/jp.updateit.subclipse_5.0.0.qualifier.jar" id="jp.updateit.subclipse" version="5.0.0.qualifier">
+   <repository-reference location="https://download.eclipse.org/releases/2025-06/202506111000/" enabled="true"/>
+   <feature id="jp.updateit.subclipse.install" version="5.0.0.qualifier">
       <category name="Subclipse"/>
    </feature>
-   <feature url="features/jp.updateit.subclipse.graph.feature_5.0.0.qualifier.jar" id="jp.updateit.subclipse.graph.feature" version="5.0.0.qualifier">
-      <category name="Subclipse"/>
-   </feature>
-   <feature url="features/jp.updateit.subclipse.mylyn.feature_5.0.0.qualifier.jar" id="jp.updateit.subclipse.mylyn.feature" version="5.0.0.qualifier">
-      <category name="Subclipse"/>
-   </feature>
-   <feature id="jp.updateit.subclipse.javahl.linux" version="5.0.0.qualifier" os="linux" ws="gtk" arch="x86_64">
-      <category name="Subclipse"/>
-   </feature>
-   <feature id="jp.updateit.subclipse.javahl.win32" version="5.0.0.qualifier" os="win32" ws="win32" arch="x86_64">
-      <category name="Subclipse"/>
-   </feature>
-   <!-- Tycho category architecture is a single value. The feature itself restricts Cocoa to the two supported CPUs. -->
-   <feature id="jp.updateit.subclipse.javahl.macosx" version="5.0.0.qualifier" os="macosx" ws="cocoa">
+   <feature id="jp.updateit.subclipse.javahl.optional" version="5.0.0.qualifier">
       <category name="Subclipse"/>
    </feature>
    <category-def name="Subclipse" label="Subclipse">
-      <description>
-         Eclipse Team Provider for Subversion
-      </description>
+      <description>Eclipse Team Provider for Subversion</description>
    </category-def>
 </site>

@@ -86,6 +86,8 @@
                 <module>features/feature.javahl.linux</module>
                 <module>features/feature.javahl.win32</module>
                 <module>features/feature.javahl.macosx</module>
+                <module>features/feature.install</module>
+                <module>features/feature.javahl.optional</module>
                 <module>releng/javahl-unified-site</module>
             </modules>
             <build>

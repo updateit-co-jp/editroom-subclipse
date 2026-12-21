@@ -15,13 +15,16 @@ from zipfile import ZipFile
 
 CORE = "jp.updateit.subclipse"
 CORE_GROUP = f"{CORE}.feature.group"
+PRODUCT = f"{CORE}.install.feature.group"
+OPTIONAL_JAVAHL = f"{CORE}.javahl.optional.feature.group"
+ECLIPSE_REPO = "https://download.eclipse.org/releases/2025-06/202506111000/"
 HOST = f"{CORE}.javahl"
 GROUPS = {f"{HOST}.{os}.feature.group": tuple(
     f"{HOST}.{os}.{arch}" for arch in arches)
     for os, arches in (("linux", ("x86_64",)), ("win32", ("x86_64",)),
                        ("macosx", ("aarch64", "x86_64")))}
 FRAGMENTS = {fragment for family in GROUPS.values() for fragment in family}
-OPTIONAL = {f"{CORE}.{x}.feature.feature.group" for x in ("graph", "mylyn")}
+PRODUCT_PARTS = {CORE_GROUP, *(f"{CORE}.{x}.feature.feature.group" for x in ("graph", "mylyn"))}
 JNA = "com.sun.jna"
 
 
@@ -73,7 +76,11 @@ def verify(path):
             identifier = unit.attrib["id"]
             check(identifier not in units, f"more than one IU or version for {identifier}")
             units[identifier] = unit
-        required_roots = {CORE_GROUP, *OPTIONAL, *GROUPS}
+        required_roots = {PRODUCT, OPTIONAL_JAVAHL}
+        group_property = "org.eclipse.equinox.p2.type.group"
+        flat_visible = {name for name, unit in units.items()
+                        if unit.find(f"properties/property[@name='{group_property}'][@value='true']") is not None}
+        check(flat_visible == required_roots, f"unexpected selectable groups in flat view: {flat_visible}")
         categories = [u for u in units.values()
                       if u.find("properties/property[@name='org.eclipse.equinox.p2.type.category']") is not None]
         check(len(categories) == 1, "expected exactly one visible category")
@@ -85,6 +92,33 @@ def verify(path):
               f"category options: missing {sorted(required_roots - set(entries))}, "
               f"unexpected {sorted(set(entries) - required_roots)}; "
               f"available groups {sorted(identifier for identifier in units if identifier.endswith('.feature.group'))}")
+
+        def requirements(identifier):
+            return {r.attrib["name"]: r for r in units[identifier].findall("requires/required")}
+
+        root_requirements = requirements(PRODUCT)
+        check(PRODUCT_PARTS <= set(root_requirements),
+              f"{PRODUCT} must install Core, Revision Graph and Mylyn")
+        for name in PRODUCT_PARTS:
+            dep = root_requirements[name]
+            check(dep.get("optional") != "true" and dep.get("min", "1") != "0" and not filters(dep),
+                  f"{name} must be mandatory, not platform-filtered")
+        check(not any(name.startswith(HOST) for name in root_requirements),
+              "the product must not mandate bundled JavaHL")
+        jhl_requirements = requirements(OPTIONAL_JAVAHL)
+        parent = jhl_requirements.get(PRODUCT)
+        check(parent is not None and not filters(parent) and parent.get("optional") != "true" and
+              parent.get("min", "1") != "0",
+              f"selecting JavaHL alone must also select the product; actual options: "
+              f"{[(name, dep.attrib, filters(dep)) for name, dep in jhl_requirements.items()]}")
+        check(set(jhl_requirements) & GROUPS.keys() == set(GROUPS), "missing platform choice")
+        check(HOST not in jhl_requirements and not filters(units[OPTIONAL_JAVAHL]),
+              "no bundled host dependency on unsupported platforms")
+        check(not filters(entries[PRODUCT]) and not filters(entries[OPTIONAL_JAVAHL]),
+              "only the two portable choices should be listed in Subclipse")
+        refs = {r.get("uri") or r.get("location") for r in metadata("content").findall("references/repository")}
+        check(ECLIPSE_REPO.rstrip("/") in {u.rstrip("/") for u in refs if u},
+              f"missing official Eclipse dependency repository: {refs}")
 
         mode = {
             f"{HOST}.linux.feature.group": target("linux", "gtk", "x86_64"),
@@ -105,9 +139,9 @@ def verify(path):
                       f"{identifier} must not enable JavaHL automatically")
         for root, fragments in GROUPS.items():
             unit = units[root]
-            label = unit.find("properties/property[@name='org.eclipse.equinox.p2.name']").get("value")
-            check("Optional" in label, f"{root}: users must see this is optional")
-            check(filters(unit) == mode[root] == filters(entries[root]), f"{root}: group/category platform filters")
+            check(filters(unit) == mode[root], f"{root}: platform group filter")
+            check(filters(jhl_requirements[root]) == mode[root],
+                  f"{root}: platform dependency filter {filters(jhl_requirements[root])}, expected {mode[root]}")
             requirements = {q.get("name"): q for q in unit.findall("requires/required")}
             check(CORE_GROUP in requirements and HOST in requirements, f"{root}: missing required core or host")
             check((set(requirements) & FRAGMENTS) == set(fragments), f"{root}: unexpected fragment dependency")
@@ -115,7 +149,7 @@ def verify(path):
             for fragment in fragments:
                 check(filters(requirements[fragment]) == fragment_filters[fragment] == filters(units[fragment]),
                       f"{root}: incorrect dependency/fragment platform filter for {fragment}")
-            print(label, filters(unit))
+            print(root, filters(unit))
 
         payloads = {}
         for artifact in metadata("artifacts").findall("artifacts/artifact"):
@@ -139,7 +173,7 @@ def verify(path):
             fragment_jar, = (v for (c, i, _), v in payloads.items() if c == "osgi.bundle" and i == fragment)
             checksums(zip.read, fragment_jar, host)
 
-    print("PASS one category, three platform-filtered optional roots, four fragments, a single API host")
+    print("PASS two selectable roots, mandatory Graph/Mylyn, three filtered JavaHL paths and a single host")
 
 
 def check_staged(archive):

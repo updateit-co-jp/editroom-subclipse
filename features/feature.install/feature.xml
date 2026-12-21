@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<feature id="jp.updateit.subclipse.install" label="udi-subclipse"
+         version="5.0.0.qualifier" provider-name="update it, Inc."
+         plugin="jp.updateit.subclipse.core">
+   <description>Eclipse Team Provider for Subversion, including Revision Graph and Mylyn integration.</description>
+   <license url="https://www.eclipse.org/legal/epl-v10.html">The Eclipse integration is under the Eclipse Public License v1.0. The included features retain their own notices.</license>
+   <includes id="jp.updateit.subclipse" version="0.0.0"/>
+   <includes id="jp.updateit.subclipse.graph.feature" version="0.0.0"/>
+   <includes id="jp.updateit.subclipse.mylyn.feature" version="0.0.0"/>
+</feature>
