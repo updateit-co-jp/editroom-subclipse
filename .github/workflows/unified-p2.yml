@@ -166,6 +166,12 @@ jobs:
           --eclipse "$eclipse" --site "$JAVAHL_PATHNAME" \
           --work "$PWD/linux-p2-test" --unified-site
 
+    - name: Check JDT build output confirmation in the real Team Commit dialog
+      if: matrix.os == 'linux'
+      run: |
+        xvfb-run -a bash releng/javahl/test-jdt-commit-warning.sh \
+          "$RUNNER_TEMP/eclipse-platform-4.36-linux-gtk-x86_64.tar.gz" verified-preview/candidate.zip
+
     - name: Test fresh Windows Eclipse against the candidate
       if: matrix.os == 'windows'
       shell: pwsh
