@@ -12,6 +12,7 @@ import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Set;
+import java.util.function.BiPredicate;
 import org.eclipse.compare.CompareConfiguration;
 import org.eclipse.compare.structuremergeviewer.Differencer;
 import org.eclipse.core.resources.IContainer;
@@ -63,7 +64,6 @@ import jp.updateit.subclipse.ui.ISVNUIConstants;
 import jp.updateit.subclipse.ui.Policy;
 import jp.updateit.subclipse.ui.SVNUIPlugin;
 import jp.updateit.subclipse.ui.dialogs.ResourceWithStatusUtil;
-import jp.updateit.subclipse.ui.preferences.CommitSelectionRules;
 import org.tigris.subversion.svnclientadapter.SVNStatusKind;
 
 public class ResourceSelectionTree extends Composite {
@@ -119,7 +119,16 @@ public class ResourceSelectionTree extends Composite {
       boolean checkbox,
       IToolbarControlCreator toolbarControlCreator,
       SyncInfoSet syncInfoSet) {
+    this(parent, style, label, resources, statusMap, labelProvider, checkbox, toolbarControlCreator, syncInfoSet, null);
+  }
+
+  /** The optional check policy is consulted only while initially collecting row statuses. */
+  public ResourceSelectionTree(
+      Composite parent, int style, String label, IResource[] resources, HashMap statusMap,
+      LabelProvider labelProvider, boolean checkbox, IToolbarControlCreator toolbarControlCreator,
+      SyncInfoSet syncInfoSet, BiPredicate<IResource, LocalResourceStatus> initiallyUnchecked) {
     super(parent, style);
+    Set<IResource> unchecked = new HashSet<>();
     this.label = label;
     this.resources = resources;
     this.statusMap = statusMap;
@@ -140,8 +149,12 @@ public class ResourceSelectionTree extends Composite {
         for (int i = 0; i < resources.length; i++) {
           IResource resource = resources[i];
           ISVNLocalResource svnResource = SVNWorkspaceRoot.getSVNResourceFor(resource);
-          if (resource.exists() && !svnResource.getStatus().isManaged()) {
-            unversionedResourceList.add(resource);
+          if (resource.exists()) {
+            LocalResourceStatus status = svnResource.getStatus();
+            if (!status.isManaged()) unversionedResourceList.add(resource);
+            if (checkbox && initiallyUnchecked != null && initiallyUnchecked.test(resource, status)) {
+              unchecked.add(resource);
+            }
           }
         }
       } catch (Exception e) {
@@ -149,6 +162,13 @@ public class ResourceSelectionTree extends Composite {
       }
     }
     createControls();
+    if (!unchecked.isEmpty()) {
+      uncheckedWhileHidden = new HashSet<>();
+      CheckboxTreeViewer viewer = (CheckboxTreeViewer) treeViewer;
+      // Actual directories can have their own status. Do not propagate a default to children.
+      for (IResource resource : unchecked) viewer.setChecked(resource, false);
+      updateGroupChecks();
+    }
   }
 
   public TreeViewer getTreeViewer() {
@@ -174,42 +194,6 @@ public class ResourceSelectionTree extends Composite {
     IResource[] selectedResources = new IResource[selected.size()];
     selected.toArray(selectedResources);
     return selectedResources;
-  }
-
-  /** Commit page only, once before input. Never reapply preferences when the viewer refreshes. */
-  public void initializeCommitChecks(String configuration) {
-    CommitSelectionRules rules = new CommitSelectionRules(configuration);
-    if (!checkbox || rules.isEmpty()) return;
-    uncheckedWhileHidden = new HashSet<>();
-    CheckboxTreeViewer viewer = (CheckboxTreeViewer) treeViewer;
-    for (IResource resource : resources) {
-      if (rules.matches(resource.getProject().getName(), resource.getProjectRelativePath().toString(),
-              resource instanceof IContainer) && canInitiallyUncheck(resource)) {
-        // A directory can have its own status. Never propagate this to children: a
-        // scheduled deletion/conflict under an unchecked folder must keep its checkbox.
-        viewer.setChecked(resource, false);
-      }
-    }
-    updateGroupChecks();
-  }
-
-  private boolean canInitiallyUncheck(IResource resource) {
-    if (syncInfoSet != null) {
-      SyncInfo info = syncInfoSet.getSyncInfo(resource);
-      if (info == null || SyncInfo.getDirection(info.getKind()) != SyncInfo.OUTGOING) return false;
-      int change = SyncInfo.getChange(info.getKind());
-      if (change != SyncInfo.ADDITION && change != SyncInfo.CHANGE) return false;
-    }
-    try {
-      LocalResourceStatus s = SVNWorkspaceRoot.getSVNResourceFor(resource).getStatusFromCache();
-      if (s == LocalResourceStatus.NONE || s.hasTreeConflict() || s.isPropConflicted()
-          || s.isCopied() || s.getMovedFromAbspath() != null || s.getMovedToAbspath() != null) return false;
-      SVNStatusKind text = s.getTextStatus();
-      return s.isAdded() || s.isUnversioned() || s.isTextModified()
-          || (SVNStatusKind.NORMAL.equals(text) && s.isPropModified());
-    } catch (SVNException unavailable) {
-      return false; // An unknown, deleted or conflicted status is never excluded by this setting.
-    }
   }
 
   /** Derive grouping rows only. Actual candidates have an independent, nonrecursive check. */

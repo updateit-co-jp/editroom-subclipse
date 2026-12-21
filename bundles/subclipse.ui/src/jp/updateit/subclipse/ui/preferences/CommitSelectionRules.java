@@ -9,6 +9,12 @@ package jp.updateit.subclipse.ui.preferences;
 
 import java.util.HashSet;
 import java.util.Set;
+import org.eclipse.core.resources.IContainer;
+import org.eclipse.core.resources.IResource;
+import org.eclipse.team.core.synchronize.SyncInfo;
+import org.eclipse.team.core.synchronize.SyncInfoSet;
+import jp.updateit.subclipse.core.resources.LocalResourceStatus;
+import org.tigris.subversion.svnclientadapter.SVNStatusKind;
 
 /** Literal workspace project name plus project-relative folder. Not a filesystem path or a glob. */
 public final class CommitSelectionRules {
@@ -38,6 +44,22 @@ public final class CommitSelectionRules {
 
   public int invalidLine() { return invalidLine; }
   public boolean isEmpty() { return folders.isEmpty(); }
+
+  public boolean initiallyUnchecked(IResource resource, LocalResourceStatus status, SyncInfoSet syncSet) {
+    if (!matches(resource.getProject().getName(), resource.getProjectRelativePath().toString(),
+        resource instanceof IContainer)) return false;
+    if (syncSet != null) {
+      SyncInfo info = syncSet.getSyncInfo(resource);
+      if (info == null || SyncInfo.getDirection(info.getKind()) != SyncInfo.OUTGOING) return false;
+      int change = SyncInfo.getChange(info.getKind());
+      if (change != SyncInfo.ADDITION && change != SyncInfo.CHANGE) return false;
+    }
+    if (status == LocalResourceStatus.NONE || status.hasTreeConflict() || status.isPropConflicted()
+        || status.isCopied() || status.getMovedFromAbspath() != null || status.getMovedToAbspath() != null) return false;
+    SVNStatusKind text = status.getTextStatus();
+    return status.isAdded() || status.isUnversioned() || status.isTextModified()
+        || ((SVNStatusKind.NORMAL.equals(text) || SVNStatusKind.NONE.equals(text)) && status.isPropModified());
+  }
 
   public boolean matches(String projectName, String relativePath, boolean isFolder) {
     if (relativePath.isEmpty()) return false;
