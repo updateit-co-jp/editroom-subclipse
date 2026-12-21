@@ -36,6 +36,14 @@ with ZipFile(bundle) as z:
     entry,=(n for n in z.namelist() if re.fullmatch(r"lib/adapter-base(?:-[^/]+)?[.]jar",n))
     Path(argv[1]).write_bytes(z.read(entry))
 PYTHON
+# For this experiment only, install the candidate class into the isolated dev7 copy.
+# The shipping archive remains untouched. The PR will do a normal Tycho build.
+mkdir "$task/patch"
+candidate="$root/bundles/subclipse.ui/src/jp/updateit/subclipse/ui/wizards/dialogs/SvnWizardCommitPage.java"
+"$JAVA_HOME/bin/javac" --release 21 -proc:none -cp "$task/adapter-base.jar:plugins/*" -d "$task/patch" "$candidate"
+appui=(plugins/jp.updateit.subclipse.ui_*.jar)
+test "${#appui[@]}" = 1
+"$JAVA_HOME/bin/jar" --update --file "${appui[0]}" -C "$task/patch" jp/updateit/subclipse/ui/wizards/dialogs
 "$JAVA_HOME/bin/javac" --release 21 -proc:none -cp "$task/adapter-base.jar:plugins/*" -d "$task/classes" "$root/releng/diagnostics/MacCommitInputProbe.java"
 cat >"$task/manifest.mf" <<'MANIFEST'
 Manifest-Version: 1.0

@@ -279,6 +279,18 @@ public class SvnWizardCommitPage extends SvnWizardDialogPage {
     horizontalSash.setWeights(new int[] {hWeight1, hWeight2});
   }
 
+  @Override
+  public void setVisible(boolean visible) {
+    super.setVisible(visible);
+    if (visible && "cocoa".equals(SWT.getPlatform()) && getControl() instanceof Composite page) {
+      // On Cocoa the first layout can clip the top of the comment editor until the shell is
+      // shown. Recompute its bounds once the wizard is visible, without moving the focus.
+      page.getDisplay().asyncExec(() -> {
+        if (!page.isDisposed() && page.isVisible()) page.getShell().layout(true, true);
+      });
+    }
+  }
+
   public void updatePreference(boolean includeUnversioned) {
     SVNUIPlugin.getPlugin()
         .getPreferenceStore()
