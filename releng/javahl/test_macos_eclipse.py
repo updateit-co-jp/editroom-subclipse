@@ -87,6 +87,7 @@ def main():
     for key in ("site", "work", "eclipse"):
         p.add_argument("--" + key, type=Path, required=True)
     p.add_argument("--arch", choices=("aarch64", "x86_64"), required=True)
+    p.add_argument("--unified-site", action="store_true")
     args = p.parse_args()
     machine = {"aarch64": "arm64", "x86_64": "x86_64"}[args.arch]
     require(platform.system() == "Darwin" and platform.machine() == machine, "wrong runner CPU/OS")

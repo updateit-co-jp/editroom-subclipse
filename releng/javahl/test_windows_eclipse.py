@@ -274,8 +274,12 @@ class Runner:
     def execute(self):
         fresh = self.unpack_sdk(self.root / "fresh")
         candidate = p2_location(self.args.site)
-        self.director("fresh-install", fresh, "-repository", candidate,
-                      "-installIU", CORE_IU + "," + self.args.feature)
+        if self.args.unified_site:
+            from unified_choices import install
+            install(self, fresh)
+        else:
+            self.director("fresh-install", fresh, "-repository", candidate,
+                          "-installIU", CORE_IU + "," + self.args.feature)
         if sys.platform == "win32":
             self.verify_windows_runtime_diagnosis(fresh)
         jar = self.build_probe(fresh)
@@ -306,6 +310,7 @@ def main():
     parser.add_argument("--feature", required=True)
     parser.add_argument("--version", required=True)
     parser.add_argument("--runtime-diagnosis-only", action="store_true")
+    parser.add_argument("--unified-site", action="store_true")
     args = parser.parse_args()
     require(sys.platform == "win32" and os.environ.get("PROCESSOR_ARCHITECTURE") == "AMD64",
             "Windows x64 test runner required")

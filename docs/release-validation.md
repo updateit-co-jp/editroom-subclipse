@@ -24,4 +24,6 @@ JavaHL 自体は Apache Subversion 1.15.0 のままです。Eclipse の JavaHL �
 
 本家のように 1 つの URL の「Subclipse」カテゴリに本体と追加機能を表示するため、`javahl-unified` プロファイルでは 1 回の Tycho ビルドで共通の p2 を作ります。JavaHL は選択しなければ同梱版が入りません。選択画面で実行環境に適合する JavaHL 項目を選ぶと、Linux GTK x86_64、Windows x86_64、macOS Cocoa Apple Silicon／Intel のうち、その Eclipse の OS と CPU に合うライブラリだけが入ります。対応外環境では本体だけが対象です。
 
-検証用の Actions は公開権限を持たず、4 環境すべてで同一ハッシュの候補 ZIP を新規導入します。プラットフォーム別の既存 ZIP を連結すると、同じ p2 識別子・版で異なる JAR が混在するため使いません。単一ビルドでは公式 Linux 入力の JavaHL API JAR を 1 個だけ載せ、Windows/macOS のネイティブファイルは元のまま使用します。検証から公開への接続とチャンネル URL の案内は別途行います。既存の更新サイト・リリース・アーカイブはこの検証で変更しません。
+検証用の Actions は公開権限を持たず、4 環境すべてで同一ハッシュの候補 ZIP を新規導入します。プラットフォーム別の既存 ZIP を連結すると、同じ p2 識別子・版で異なる JAR が混在するため使いません。単一ビルドでは公式 Linux 入力の JavaHL API JAR を 1 個だけ載せ、Windows/macOS のネイティブファイルは元のまま使用します。今後のプレリリースでは、同一 ZIP が4環境すべてに合格した場合だけ、共通 p2 の `subclipse-<tag>.zip` と管理者向け Dropins を GitHub Release の下書きに添付します。両 ZIP に SHA-256 を付けます。安定版での Windows/macOS 配布承認と人手署名は別です。
+
+利用者が Eclipse に登録する評価版URLは `https://updateit-co-jp.github.io/udi-subclipse/updates/preview/` の1本とし、公開時にその先を検証済みの版固定リポジトリに切り替えます。評価版と安定版の URL は共用しません。評価版同士の自動更新や設定移行は保証せず、新しい評価版を試すときは先に旧版をアンインストールして Eclipse を再起動します。今回の PR は、タグを作らず、既存の更新サイト・リリース・アーカイブも変更しません。

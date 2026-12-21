@@ -10,6 +10,22 @@ on:
     - 'pom.xml'
     - 'releng/**'
   workflow_dispatch:
+  workflow_call:
+    inputs:
+      source:
+        required: true
+        type: string
+      qualifier:
+        required: true
+        type: string
+      product:
+        required: true
+        type: string
+    outputs:
+      archive-id:
+        value: ${{ jobs.build.outputs.archive-id }}
+      archive-sha:
+        value: ${{ jobs.build.outputs.archive-sha }}
 
 permissions:
   contents: read
@@ -18,9 +34,13 @@ jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 25
+    outputs:
+      archive-id: ${{ steps.upload.outputs.artifact-id }}
+      archive-sha: ${{ steps.archive.outputs.sha256 }}
     steps:
     - uses: actions/checkout@v5
       with:
+        ref: ${{ inputs.source || github.sha }}
         persist-credentials: false
     - uses: actions/setup-java@v5
       with:
@@ -36,11 +56,18 @@ jobs:
         sudo apt-get install -y patchelf subversion file
         bash releng/javahl/stage-unified-preview.sh
     - name: Build and verify one p2 archive
+      id: archive
+      env:
+        QUALIFIER: ${{ inputs.qualifier || 'unifiedtest' }}
+        PRODUCT: ${{ inputs.product }}
       run: |
         set -euo pipefail
-        ./mvnw -B -ntp -DforceContextQualifier=unifiedtest -Pjavahl-unified clean verify
+        ./mvnw -B -ntp -DforceContextQualifier="$QUALIFIER" -Pjavahl-unified clean verify
         sites=(releng/javahl-unified-site/target/*.zip)
         test "${#sites[@]}" = 1
+        if [[ -n "$PRODUCT" ]]; then
+          python3 -B releng/verify-release-version.py "${sites[0]}" "$PRODUCT" unified
+        fi
         python3 -B releng/javahl/verify_unified_preview.py "${sites[0]}"
         python3 -B releng/verify-svnkit-free.py "${sites[0]}"
         python3 -B releng/verify-adapter-notices.py --javahl "${sites[0]}"
@@ -49,7 +76,9 @@ jobs:
         cp -- "${sites[0]}" verified-preview/candidate.zip
         (cd verified-preview; sha256sum candidate.zip > candidate.sha256)
         git rev-parse HEAD > verified-preview/source.sha
+        echo "sha256=$(cut -d' ' -f1 verified-preview/candidate.sha256)" >> "$GITHUB_OUTPUT"
     - uses: actions/upload-artifact@v5
+      id: upload
       with:
         name: unified-javaHL-preview
         path: verified-preview/
@@ -72,6 +101,7 @@ jobs:
     steps:
     - uses: actions/checkout@v5
       with:
+        ref: ${{ inputs.source || github.sha }}
         persist-credentials: false
     - uses: actions/setup-java@v5
       with:
@@ -82,7 +112,8 @@ jobs:
         python-version: '3.13'
     - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
       with:
-        name: unified-javaHL-preview
+        artifact-ids: ${{ needs.build.outputs.archive-id }}
+        merge-multiple: true
         path: verified-preview
     - name: Check the exact tested commit and candidate ZIP
       shell: bash
@@ -101,7 +132,7 @@ jobs:
       run: |
         set -euo pipefail
         sudo apt-get update
-        sudo apt-get install -y xvfb subversion libapr1t64 libaprutil1t64 libserf-1-1
+        sudo apt-get install -y xvfb subversion patchelf libapr1t64 libaprutil1t64 libserf-1-1
         JAVAHL_PATHNAME="$PWD/verified-preview/candidate.zip"
         cd "$RUNNER_TEMP"
         eclipse=eclipse-platform-4.36-linux-gtk-x86_64.tar.gz
@@ -109,7 +140,7 @@ jobs:
         printf '%s  %s\n' cbd9055e959bd951d0cc52d9511db7ce6409618e4cba06a7f8f8f043510f3fd6ce2ddc846e8db5a52f79c941b41db6e78ed249bb4355999f22999f2ac9d6a67d "$eclipse" | sha512sum -c -
         xvfb-run -a python3 -B "$GITHUB_WORKSPACE/releng/javahl/test_linux_eclipse.py" \
           --eclipse "$eclipse" --site "$JAVAHL_PATHNAME" \
-          --work "$PWD/linux-p2-test"
+          --work "$PWD/linux-p2-test" --unified-site
 
     - name: Test fresh Windows Eclipse against the candidate
       if: matrix.os == 'windows'
@@ -123,7 +154,7 @@ jobs:
         if ((Get-FileHash -Algorithm SHA512 $sdk).Hash -ne '7f3b518aaa44836e5e1fa5d9e32a9a5a3725224e094b196e1f886d98149dc50b10d600e2d7951f89051295808852cf124825bac5759a81cc5f3c130c84e637eb') {
           throw 'Eclipse archive digest mismatch'
         }
-        python -B releng/javahl/test_windows_eclipse.py --site verified-preview/candidate.zip --work (Join-Path $env:RUNNER_TEMP 'fresh-p2') --eclipse $sdk --feature jp.updateit.subclipse.javahl.win32.feature.group --version 1.15.0
+        python -B releng/javahl/test_windows_eclipse.py --site verified-preview/candidate.zip --work (Join-Path $env:RUNNER_TEMP 'fresh-p2') --eclipse $sdk --feature jp.updateit.subclipse.javahl.win32.feature.group --version 1.15.0 --unified-site
         if ($LASTEXITCODE -ne 0) { throw 'Windows Eclipse SVN smoke failed' }
     - name: Test fresh macOS Eclipse against the same candidate on both CPUs
       if: matrix.os == 'macos'
@@ -147,4 +178,4 @@ jobs:
         trap 'hdiutil detach "$PWD/cocoa-mount"' EXIT
         apps=(cocoa-mount/*.app)
         test "${#apps[@]}" = 1
-        python -B "$GITHUB_WORKSPACE/releng/javahl/test_macos_eclipse.py" --arch "$ARCH" --eclipse "${apps[0]}" --site "$site" --work "$PWD/fresh-p2"
+        python -B "$GITHUB_WORKSPACE/releng/javahl/test_macos_eclipse.py" --arch "$ARCH" --eclipse "${apps[0]}" --site "$site" --work "$PWD/fresh-p2" --unified-site

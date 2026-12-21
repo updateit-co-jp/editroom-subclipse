@@ -41,6 +41,7 @@ jobs:
       prerelease: ${{ steps.release-tag.outputs.prerelease }}
       native-previews: ${{ steps.release-tag.outputs.native-previews }}
       native-test-waived: ${{ steps.release-tag.outputs.native-test-waived }}
+      unified-preview: ${{ steps.release-tag.outputs.unified-preview }}
       qualifier: ${{ steps.release-tag.outputs.qualifier }}
       product-version: ${{ steps.release-tag.outputs.product-version }}
       verified-source: ${{ steps.verified-archives.outputs.source }}
@@ -338,10 +339,23 @@ jobs:
         test "${#apps[@]}" = 1
         python -B "$GITHUB_WORKSPACE/releng/javahl/test_macos_eclipse.py" --arch "$ARCH" --eclipse "${apps[0]}" --site "$site" --work "$PWD/fresh-p2"
 
+  unified-preview:
+    if: needs.build.outputs.unified-preview == 'true'
+    needs: build
+    permissions:
+      contents: read
+    uses: ./.github/workflows/unified-p2.yml
+    with:
+      source: ${{ needs.build.outputs.verified-source }}
+      qualifier: ${{ needs.build.outputs.qualifier }}
+      product: ${{ needs.build.outputs.product-version }}
+
   attach-release:
     if: >-
       !cancelled() && needs.build.result == 'success' &&
       needs.build.outputs.verified-source != '' &&
+      (needs.build.outputs.unified-preview != 'true' ||
+        (needs.unified-preview.result == 'success' && needs.unified-preview.outputs.archive-sha != '')) &&
       (needs.build.outputs.native-previews != 'true' ||
         (needs.native-previews.result == 'success' &&
           ((needs.build.outputs.native-test-waived == 'true' && needs.native-preview-runtime.result == 'skipped') ||
@@ -349,7 +363,7 @@ jobs:
       needs.build.outputs.prerelease != '' &&
       ((github.event_name == 'push' && github.ref_type == 'tag') ||
        (github.event_name == 'workflow_dispatch' && inputs.tag != ''))
-    needs: [build, native-previews, native-preview-runtime]
+    needs: [build, native-previews, native-preview-runtime, unified-preview]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -396,6 +410,14 @@ jobs:
         name: native-preview-macos
         path: site-macos
 
+    - name: Download the unified archive tested on all four environments
+      if: needs.build.outputs.unified-preview == 'true'
+      uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+      with:
+        artifact-ids: ${{ needs.unified-preview.outputs.archive-id }}
+        merge-multiple: true
+        path: site-unified
+
     - name: Match tag and archives to the verified build
       env:
         RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
@@ -404,6 +426,8 @@ jobs:
         VERIFIED_LINUX: ${{ needs.build.outputs.verified-linux }}
         VERIFIED_DROPINS: ${{ needs.build.outputs.verified-dropins }}
         NATIVE_PREVIEWS: ${{ needs.build.outputs.native-previews }}
+        UNIFIED_PREVIEW: ${{ needs.build.outputs.unified-preview }}
+        VERIFIED_UNIFIED: ${{ needs.unified-preview.outputs.archive-sha }}
       run: |
         set -euo pipefail
         ref="refs/tags/$RELEASE_TAG"
@@ -429,6 +453,12 @@ jobs:
             (cd "site-$platform"; test "$(cat source.sha)" = "$VERIFIED_SOURCE"; sha256sum --strict -c candidate.sha256)
           done
         fi
+        if [[ "$UNIFIED_PREVIEW" == true ]]; then
+          cd site-unified
+          test "$(cat source.sha)" = "$VERIFIED_SOURCE"
+          printf '%s  %s\n' "$VERIFIED_UNIFIED" candidate.zip | sha256sum --strict -c -
+          cd ..
+        fi
         echo "The downloaded archives match the verified build at $VERIFIED_SOURCE."
 
     - name: Prepare Draft Release with Zipped Site
@@ -439,10 +469,12 @@ jobs:
         JAVAHL_SITE_ID: ${{ needs.build.outputs.javahl-site-id }}
         DROPINS_ID: ${{ needs.build.outputs.dropins-id }}
         NATIVE_PREVIEWS: ${{ needs.build.outputs.native-previews }}
+        UNIFIED_PREVIEW: ${{ needs.build.outputs.unified-preview }}
       run: |
         shopt -s nullglob
         suffix="${RELEASE_TAG//[^a-zA-Z0-9._-]/-}"
         files=(site/*.zip)
+        if [[ "$UNIFIED_PREVIEW" == true ]]; then files=(site-unified/candidate.zip); fi
         if (( ${#files[@]} != 1 )) || [[ ! -s "${files[0]}" ]]; then
           echo "::error::Expected a single non-empty update site ZIP"
           exit 1
