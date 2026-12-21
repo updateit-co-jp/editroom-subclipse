@@ -3,7 +3,6 @@ package dots.commit.probe;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -82,7 +81,7 @@ public class MacCommitInputProbe implements IApplication {
                 client.setConfigDirectory(fixture.resolve("svn-config").toFile());
                 client.createRepository(repo.toFile(), ISVNClientAdapter.REPOSITORY_FSTYPE_FSFS);
                 client.doImport(seed.toFile(), url, "seed", true);
-                client.checkout(url, project.getLocation().toFile(), SVNRevision.HEAD, true);
+                client.checkout(url, res.getRoot().getLocation().append(project.getName()).toFile(), SVNRevision.HEAD, true);
             } finally {
                 core.getSVNClientManager().returnSVNClient(client);
             }

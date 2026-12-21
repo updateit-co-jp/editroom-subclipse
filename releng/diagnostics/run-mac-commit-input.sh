@@ -9,7 +9,7 @@ sdk=eclipse-platform-4.42-macosx-cocoa-aarch64.dmg
 base=https://download.eclipse.org/eclipse/downloads/drops4/R-4.42-202611252300
 curl -fLsS --retry 3 -o "$sdk" "$base/$sdk"
 test "$(wc -c <"$sdk" | tr -d ' ')" = 87481407
-shasum -a 256 "$sdk"
+printf '%s  %s\n' 7fabe74dd5fdb940e95949214459db48726d6f68c47716df9256e2ba3cbd6e5a "$sdk" | shasum -a 256 -c -
 hdiutil verify "$sdk"
 mkdir mount
 hdiutil attach -readonly -nobrowse -noautoopen -mountpoint "$task/mount" "$sdk"
@@ -26,7 +26,17 @@ export HOME="$task/home"
 cd Eclipse.app/Contents/Eclipse
 driver=( "$JAVA_HOME/bin/java" -XstartOnFirstThread "-Duser.home=$HOME" -jar plugins/org.eclipse.equinox.launcher_*.jar -nosplash -consoleLog )
 "${driver[@]}" -application org.eclipse.equinox.p2.director -repository "jar:file:$task/dev7.zip!/" -followReferences -installIU jp.updateit.subclipse.javahl.optional.feature.group
-"$JAVA_HOME/bin/javac" -cp 'plugins/*' -d "$task/classes" "$root/releng/diagnostics/MacCommitInputProbe.java"
+python3 -B - "$task/adapter-base.jar" <<'PYTHON'
+from pathlib import Path
+from sys import argv
+from zipfile import ZipFile
+import re
+bundle,=Path("plugins").glob("org.tigris.subversion.clientadapter_*.jar")
+with ZipFile(bundle) as z:
+    entry,=(n for n in z.namelist() if re.fullmatch(r"lib/adapter-base(?:-[^/]+)?[.]jar",n))
+    Path(argv[1]).write_bytes(z.read(entry))
+PYTHON
+"$JAVA_HOME/bin/javac" --release 21 -proc:none -cp "$task/adapter-base.jar:plugins/*" -d "$task/classes" "$root/releng/diagnostics/MacCommitInputProbe.java"
 cat >"$task/manifest.mf" <<'MANIFEST'
 Manifest-Version: 1.0
 Bundle-ManifestVersion: 2
@@ -37,6 +47,7 @@ Require-Bundle: org.eclipse.core.runtime,org.eclipse.core.resources,
  org.eclipse.equinox.app,org.eclipse.swt,org.eclipse.jface,org.eclipse.ui,
  org.eclipse.team.core,jp.updateit.subclipse.core,jp.updateit.subclipse.ui,
  org.tigris.subversion.clientadapter
+Import-Package: org.osgi.framework
 
 MANIFEST
 cat >"$task/plugin.xml" <<'PLUGIN'
