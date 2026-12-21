@@ -45,9 +45,7 @@ import org.eclipse.swt.layout.GridLayout;
 import org.eclipse.swt.widgets.Button;
 import org.eclipse.swt.widgets.Composite;
 import org.eclipse.swt.widgets.Control;
-import org.eclipse.swt.widgets.Event;
 import org.eclipse.swt.widgets.Label;
-import org.eclipse.swt.widgets.Listener;
 import org.eclipse.swt.widgets.Text;
 import org.eclipse.team.core.synchronize.SyncInfoSet;
 import org.eclipse.team.internal.core.subscribers.ChangeSet;
@@ -279,29 +277,6 @@ public class SvnWizardCommitPage extends SvnWizardDialogPage {
 
     verticalSash.setWeights(new int[] {vWeight1, vWeight2});
     horizontalSash.setWeights(new int[] {hWeight1, hWeight2});
-  }
-
-  @Override
-  public void setVisible(boolean visible) {
-    super.setVisible(visible);
-    if (visible && "cocoa".equals(SWT.getPlatform()) && getControl() instanceof Composite page) {
-      // The Cocoa comment editor can still be outside its container when the shell opens.
-      // Recalculate on the first activation, before the user can click the clipped area.
-      var shell = page.getShell();
-      Listener onActivate = new Listener() {
-        @Override
-        public void handleEvent(Event event) {
-          shell.removeListener(SWT.Activate, this);
-          if (!page.isDisposed() && page.isVisible()) shell.layout(true, true);
-        }
-      };
-      shell.addListener(SWT.Activate, onActivate);
-      page.getDisplay().asyncExec(() -> {
-        if (shell.isDisposed()) return;
-        shell.removeListener(SWT.Activate, onActivate);
-        if (!page.isDisposed() && page.isVisible()) shell.layout(true, true);
-      });
-    }
   }
 
   public void updatePreference(boolean includeUnversioned) {
