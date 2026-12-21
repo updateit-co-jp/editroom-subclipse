@@ -82,7 +82,68 @@ final class KeepLocalWorkbenchTest {
       if (client.getLogMessages(url, SVNRevision.HEAD, SVNRevision.HEAD, SVNRevision.HEAD, false, false, 1, false)[0]
               .getRevision().getNumber() != 1) throw new AssertionError("Unexpected automatic commit");
       System.out.println("PASS Team > Stop Tracking: Cancel/no-op, explicit staging, local bytes, HEAD unchanged");
+      testPasteRevertScope(display, root, client);
     } finally { core.getSVNClientManager().returnSVNClient(client); }
+  }
+
+  // Drive the automatic job from the same resource delta as an IDE paste,
+  // without depending on operating-system clipboard content.
+  private static void testPasteRevertScope(Display display, Path root, ISVNClientAdapter client)
+      throws Exception {
+    Path repo = root.resolve("paste-alias-repo"), wc = root.resolve("paste-alias-wc");
+    Path seed = Files.createDirectories(root.resolve("paste-alias-seed/nested"));
+    Files.writeString(seed.resolve("tracked"), "repository bytes");
+    Files.writeString(seed.resolve("neighbor"), "unrelated bytes");
+    client.createRepository(repo.toFile(), ISVNClientAdapter.REPOSITORY_FSTYPE_FSFS);
+    var url = new SVNUrl(repo.toUri().toASCIIString().replaceFirst("/$", ""));
+    client.doImport(seed.getParent().toFile(), url, "seed", true);
+    client.checkout(url, wc.toFile(), SVNRevision.HEAD, true);
+
+    var workspace = ResourcesPlugin.getWorkspace();
+    org.eclipse.core.resources.IProject nested = null;
+    for (var name : new String[]{"paste-alias", "paste-logical"}) {
+      var project = workspace.getRoot().getProject(name);
+      var description = workspace.newProjectDescription(name);
+      description.setLocationURI((name.equals("paste-alias") ? wc : wc.resolve("nested")).toUri());
+      project.create(description, null);
+      project.open(null);
+      project.refreshLocal(IResource.DEPTH_INFINITE, null);
+      if (RepositoryProvider.getProvider(project) == null)
+        RepositoryProvider.map(project, SVNProviderPlugin.getTypeId());
+      if (name.equals("paste-logical")) nested = project;
+    }
+    var logical = nested.getFile("tracked");
+    var physical = wc.resolve("nested/tracked");
+    var osPath = org.eclipse.core.runtime.Path.fromOSString(physical.toString());
+    var handles = jp.updateit.subclipse.core.resources.SVNWorkspaceRoot.getResourcesFor(osPath, false);
+    if (Arrays.stream(handles).map(IResource::getProject).distinct().count() != 2)
+      throw new AssertionError("Fixture did not expose two logical project handles");
+    client.remove(new java.io.File[]{physical.toFile()}, true);
+    logical.refreshLocal(IResource.DEPTH_ZERO, null);
+    var svnFile = jp.updateit.subclipse.core.resources.SVNWorkspaceRoot.getSVNResourceFor(logical);
+    svnFile.refreshStatus();
+    if (!svnFile.getStatusFromCache().isDeleted())
+      throw new AssertionError("Fixture must expose scheduled deletion");
+
+    String pasted = "pasted bytes";
+    logical.create(new java.io.ByteArrayInputStream(pasted.getBytes(java.nio.charset.StandardCharsets.UTF_8)),
+        false, null);
+    nested.build(org.eclipse.core.resources.IncrementalProjectBuilder.INCREMENTAL_BUILD, null);
+    var deadline = System.nanoTime() + java.util.concurrent.TimeUnit.SECONDS.toNanos(20);
+    boolean done = false;
+    while (System.nanoTime() < deadline) {
+      if (Files.isRegularFile(physical) && Files.readString(physical).equals(pasted)
+          && client.getSingleStatus(physical.toFile()).getTextStatus()
+              .equals(org.tigris.subversion.svnclientadapter.SVNStatusKind.MODIFIED)) {
+        done = true;
+        break;
+      }
+      if (!display.readAndDispatch()) Thread.sleep(25);
+    }
+    if (!done || Files.exists(physical.resolveSibling("tracked.svntmp"))
+        || !Files.readString(physical.resolveSibling("neighbor")).equals("unrelated bytes"))
+      throw new AssertionError("Automatic Revert Resources failed or lost the pasted content");
+    System.out.println("PASS automatic Revert Resources restores pasted bytes under logical project rule");
   }
 
   private static final class Dialogs implements Runnable {
