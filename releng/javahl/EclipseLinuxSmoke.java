@@ -39,7 +39,6 @@ import org.tigris.subversion.svnclientadapter.SVNUrl;
 
 /** Test-only Equinox application. Only manipulates repositories under the supplied fixture root. */
 public final class EclipseLinuxSmoke implements IApplication {
-  private static final String LEGACY = "org.tigris.subversion.clientadapter.svnkit";
   private static final String SAMPLE = "file with space.txt";
   private static final String ORIGINAL = "repository original\n";
   private static final String CHANGED = "edited by the JavaHL test\n";
@@ -69,10 +68,21 @@ public final class EclipseLinuxSmoke implements IApplication {
     }
   }
 
+  /** Independently contributed test adapter. Selecting it or probing it would violate JavaHL-only policy. */
+  public static final class FixtureSvnKit implements ISVNClientWrapper {
+    @Override public String getAdapterID() { return "svnkit"; }
+    @Override public void setDisplayName(String name) {}
+    @Override public String getDisplayName() { return "Independent test adapter"; }
+    @Override public String getVersionString() { return ""; }
+    @Override public String getLoadErrors() { throw new AssertionError("SVNKit diagnostics were queried"); }
+    @Override public boolean isAvailable() { throw new AssertionError("SVNKit availability was queried"); }
+    @Override public ISVNClientAdapter getAdapter() { throw new AssertionError("SVNKit was selected"); }
+  }
+
   @Override
   public Object start(IApplicationContext context) throws Exception {
     String[] args = (String[]) context.getArguments().get(IApplicationContext.APPLICATION_ARGS);
-    require(args.length == 5, "Expected mode, fixture, native version, core bundle version, independent SVNKit flag");
+    require(args.length == 4, "Expected mode, fixture, native version and core bundle version");
     String mode = args[0];
     Path root = Path.of(args[1]).toRealPath();
     String version = args[2];
@@ -83,6 +93,10 @@ public final class EclipseLinuxSmoke implements IApplication {
     require(
         org.osgi.framework.FrameworkUtil.getBundle(SVNProviderPlugin.class).getVersion().toString().equals(args[3]),
         "unexpected Subclipse core version");
+    boolean fixtureRegistered = Arrays.stream(Platform.getExtensionRegistry()
+            .getConfigurationElementsFor("org.tigris.subversion.clientadapter.wrapper"))
+        .anyMatch(e -> FixtureSvnKit.class.getName().equals(e.getAttribute("class")));
+    require(fixtureRegistered, "independent SVNKit fixture not registered with Eclipse");
     if (mode.equals("fresh")) {
       var elements = Platform.getExtensionRegistry().getConfigurationElementsFor("org.eclipse.ui.startup");
       var element = Arrays.stream(elements)
@@ -109,7 +123,7 @@ public final class EclipseLinuxSmoke implements IApplication {
       testMissingLibrary();
     } else {
       require(mode.equals("fresh"), "mode");
-      testLocalRepository(root, version, Boolean.parseBoolean(args[4]));
+      testLocalRepository(root, version);
       testPreferenceSaving(mode);
     }
     // The runner records actual modules while this exact JVM is still alive.
@@ -119,6 +133,7 @@ public final class EclipseLinuxSmoke implements IApplication {
     long until = System.nanoTime() + java.util.concurrent.TimeUnit.SECONDS.toNanos(30);
     while (!Files.exists(checked) && System.nanoTime() < until) Thread.sleep(50);
     require(Files.exists(checked), "runner did not verify JVM native-module origins");
+    System.out.println("PASS independent SVNKit fixture remains unused: " + mode);
     System.out.println("PASS SUBCLIPSE_ECLIPSE " + mode);
     return EXIT_OK;
   }
@@ -351,9 +366,7 @@ public final class EclipseLinuxSmoke implements IApplication {
     System.out.println("PASS Team > SVN history input boundaries and atomic saving");
   }
 
-  private static void testLocalRepository(Path root, String version, boolean independentSvnKit) throws Exception {
-    Bundle legacy = Platform.getBundle(LEGACY);
-    require((legacy != null) == independentSvnKit, "unexpected independent SVNKit bundle");
+  private static void testLocalRepository(Path root, String version) throws Exception {
     var core = SVNProviderPlugin.getPlugin();
     var manager = core.getSVNClientManager();
     require("javahl".equals(manager.getSvnClientInterface()), "JavaHL not selected by Subclipse");
@@ -377,8 +390,6 @@ public final class EclipseLinuxSmoke implements IApplication {
       System.out.println("PASS JavaHL log with maximum history preference");
       exercise(client, url(root.resolve("fresh repo")),
           root.resolve("fresh wc"), root.resolve("fresh observer"));
-      require(legacy == null || legacy.getState() != Bundle.ACTIVE, "independent SVNKit adapter was activated");
-      if (independentSvnKit) System.out.println("PASS independent SVNKit remains unused");
     } finally {
       manager.returnSVNClient(client);
     }

@@ -126,7 +126,10 @@ class Runner:
         plugin.write_text(
             '<?xml version="1.0" encoding="UTF-8"?>\n<plugin>'
             '<extension id="run" point="org.eclipse.core.runtime.applications"><application>'
-            f'<run class="{PROBE}.EclipseLinuxSmoke"/></application></extension></plugin>\n',
+            f'<run class="{PROBE}.EclipseLinuxSmoke"/></application></extension>'
+            '<extension id="svnkit-fixture" point="org.tigris.subversion.clientadapter.wrapper">'
+            f'<svnclient class="{PROBE}.EclipseLinuxSmoke$FixtureSvnKit" '
+            'id="svnkit" name="Independent test adapter"/></extension></plugin>\n',
             encoding="utf-8")
         with ZipFile(adapter) as outer:
             contents = single((n for n in outer.namelist() if re.fullmatch(r"lib/adapter-base(?:-[^/]+)?[.]jar", n)),
@@ -189,8 +192,8 @@ class Runner:
         for path in sorted(libraries):
             print(f"Mapped {path}", flush=True)
 
-    def probe(self, mode, eclipse, jar, workspace, native_search=None, *, installed_svnkit=False, variant=""):
-        label = mode + variant + ("-with-svnkit" if installed_svnkit else "")
+    def probe(self, mode, eclipse, jar, workspace, native_search=None, *, variant=""):
+        label = mode + variant
         target = eclipse / "plugins" / jar.name
         shutil.copy2(jar, target)
         config = self.bundle_cfg(eclipse)
@@ -202,7 +205,6 @@ class Runner:
         command = self.java_args(eclipse, native_search) + [
             "-clean", "-data", str(workspace), "-application", PROBE + ".run",
             mode, str(self.fixture), self.args.version, core_version,
-            str(installed_svnkit).lower(),
         ]
         if mode.startswith("preferences-"):
             raw = self.run(label, command, cwd=eclipse)
