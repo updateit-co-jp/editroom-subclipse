@@ -1,0 +1,133 @@
+"""Check the published p2 identities, category, filters and physical artifact hashes."""
+from argparse import ArgumentParser
+from hashlib import sha256
+from io import BytesIO
+from pathlib import PurePosixPath
+from xml.etree import ElementTree as ET
+from zipfile import ZipFile
+
+CORE = "jp.updateit.subclipse"
+CORE_GROUP = f"{CORE}.feature.group"
+HOST = f"{CORE}.javahl"
+GROUPS = {f"{HOST}.{os}.feature.group": tuple(
+    f"{HOST}.{os}.{arch}" for arch in arches)
+    for os, arches in (("linux", ("x86_64",)), ("win32", ("x86_64",)),
+                       ("macosx", ("aarch64", "x86_64")))}
+FRAGMENTS = {fragment for family in GROUPS.values() for fragment in family}
+OPTIONAL = {f"{CORE}.{x}.feature.feature.group" for x in ("graph", "mylyn")}
+JNA = "com.sun.jna"
+
+
+def check(condition, detail):
+    if not condition:
+        raise ValueError(detail)
+
+
+def filters(node):
+    return "".join((node.findtext("filter") or "").split())
+
+
+def target(os, ws, arch):
+    return f"(&(osgi.arch={arch})(osgi.os={os})(osgi.ws={ws}))"
+
+
+def checksums(read, entry, host):
+    with ZipFile(BytesIO(read(entry))) as jar:
+        sums = {}
+        for line in jar.read("native/SHA256SUMS").decode("ascii").splitlines():
+            digest, name = line.split("  ", 1)
+            check(name not in sums, f"duplicate {name} in {entry}")
+            sums[name] = digest
+        covered = {name for name in jar.namelist()
+                   if name.startswith("native/") and not name.endswith(("/", "/SHA256SUMS"))}
+        covered |= set(host)
+        check(set(sums) == covered, f"{entry}: unexpected or missing checksum coverage")
+        for name, digest in sums.items():
+            body = host[name] if name in host else jar.read(name)
+            check(sha256(body).hexdigest() == digest, f"{entry} stale digest: {name}")
+
+
+def verify(path):
+    with ZipFile(path) as zip:
+        files = zip.namelist()
+        check(len(files) == len(set(files)) and zip.testzip() is None, "duplicate ZIP member or CRC mismatch")
+
+        def metadata(kind):
+            with ZipFile(BytesIO(zip.read(f"{kind}.jar"))) as index:
+                return ET.fromstring(index.read(f"{kind}.xml"))
+
+        units = {}
+        for unit in metadata("content").findall("units/unit"):
+            identifier = unit.attrib["id"]
+            check(identifier not in units, f"more than one IU or version for {identifier}")
+            units[identifier] = unit
+        required_roots = {CORE_GROUP, *OPTIONAL, *GROUPS}
+        categories = [u for u in units.values()
+                      if u.find("properties/property[@name='org.eclipse.equinox.p2.type.category']") is not None]
+        check(len(categories) == 1, "expected exactly one visible category")
+        category = categories[0]
+        check(category.find("properties/property[@name='org.eclipse.equinox.p2.name']").get("value")
+              == "Subclipse", "expected the Subclipse install category")
+        entries = {r.attrib["name"]: r for r in category.findall("requires/required")}
+        check(set(entries) == required_roots, "category must list the core, Graph/Mylyn and three optional roots")
+
+        mode = {
+            f"{HOST}.linux.feature.group": target("linux", "gtk", "x86_64"),
+            f"{HOST}.win32.feature.group": target("win32", "win32", "x86_64"),
+            f"{HOST}.macosx.feature.group":
+                "(&(osgi.os=macosx)(osgi.ws=cocoa)(|(osgi.arch=aarch64)(osgi.arch=x86_64)))",
+        }
+        fragment_filters = {
+            f"{HOST}.linux.x86_64": mode[f"{HOST}.linux.feature.group"],
+            f"{HOST}.win32.x86_64": mode[f"{HOST}.win32.feature.group"],
+            f"{HOST}.macosx.aarch64": target("macosx", "cocoa", "aarch64"),
+            f"{HOST}.macosx.x86_64": target("macosx", "cocoa", "x86_64"),
+        }
+        check(HOST in units and not filters(units[HOST]), "one common JavaHL host must be present")
+        for identifier in (CORE_GROUP, CORE, f"{CORE}.core", f"{CORE}.ui", f"{CORE}.merge"):
+            if identifier in units:
+                check(not any(r.get("name", "").startswith(HOST) for r in units[identifier].findall("requires/required")),
+                      f"{identifier} must not enable JavaHL automatically")
+        for root, fragments in GROUPS.items():
+            unit = units[root]
+            label = unit.find("properties/property[@name='org.eclipse.equinox.p2.name']").get("value")
+            check("Optional" in label, f"{root}: users must see this is optional")
+            check(filters(unit) == mode[root] == filters(entries[root]), f"{root}: group/category platform filters")
+            requirements = {q.get("name"): q for q in unit.findall("requires/required")}
+            check(CORE_GROUP in requirements and HOST in requirements, f"{root}: missing required core or host")
+            check((set(requirements) & FRAGMENTS) == set(fragments), f"{root}: unexpected fragment dependency")
+            check((JNA in requirements) == (root == f"{HOST}.win32.feature.group"), f"{root}: incorrectly scoped JNA")
+            for fragment in fragments:
+                check(filters(requirements[fragment]) == fragment_filters[fragment] == filters(units[fragment]),
+                      f"{root}: incorrect dependency/fragment platform filter for {fragment}")
+            print(label, filters(unit))
+
+        payloads = {}
+        for artifact in metadata("artifacts").findall("artifacts/artifact"):
+            classifier, identifier, version = (artifact.get(k) for k in ("classifier", "id", "version"))
+            key = classifier, identifier, version
+            check(key not in payloads, f"duplicate p2 ArtifactKey {key}")
+            directory = {"osgi.bundle": "plugins", "org.eclipse.update.feature": "features"}[classifier]
+            filename = f"{directory}/{identifier}_{version}.jar"
+            props = {p.attrib["name"]: p.attrib["value"] for p in artifact.findall("properties/property")}
+            data = zip.read(filename)
+            check(str(len(data)) == props["download.size"], f"{key}: archive size metadata mismatch")
+            if "download.checksum.sha-256" in props:
+                check(sha256(data).hexdigest() == props["download.checksum.sha-256"], f"{key}: checksum mismatch")
+            payloads[key] = filename
+        jar_paths = {x for x in files if PurePosixPath(x).parent.name in {"plugins", "features"} and x.endswith(".jar")}
+        check(jar_paths == set(payloads.values()), "site must not contain unindexed feature/bundle JARs")
+        host_jar, = (v for (c, i, _), v in payloads.items() if c == "osgi.bundle" and i == HOST)
+        with ZipFile(BytesIO(zip.read(host_jar))) as jar:
+            host = {name: jar.read(name) for name in ("lib/svn-javahl.jar", "lib/adapter-javahl.jar")}
+        for fragment in FRAGMENTS:
+            fragment_jar, = (v for (c, i, _), v in payloads.items() if c == "osgi.bundle" and i == fragment)
+            checksums(zip.read, fragment_jar, host)
+
+    print("PASS one category, three platform-filtered optional roots, four fragments, a single API host")
+
+
+if __name__ == "__main__":
+    cli = ArgumentParser(description=__doc__)
+    cli.add_argument("archive")
+    verify(cli.parse_args().archive)
