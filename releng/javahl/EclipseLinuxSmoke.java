@@ -181,6 +181,8 @@ public final class EclipseLinuxSmoke implements IApplication {
             try {
               if (mode.equals("fresh") && Platform.OS_LINUX.equals(Platform.getOS()))
                 KeepLocalWorkbenchTest.run(display, root);
+              if (mode.equals("fresh"))
+                SharingLocationSmoke.run(PlatformUI.getWorkbench().getActiveWorkbenchWindow().getShell(), root);
               saveAndReopenPreferences(display, mode);
               if (mode.equals("fresh")) {
                 var workbenchShell = PlatformUI.getWorkbench().getActiveWorkbenchWindow().getShell();

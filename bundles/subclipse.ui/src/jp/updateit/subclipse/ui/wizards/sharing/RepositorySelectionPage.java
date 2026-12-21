@@ -17,9 +17,7 @@ import org.eclipse.jface.dialogs.ProgressMonitorDialog;
 import org.eclipse.jface.operation.IRunnableWithProgress;
 import org.eclipse.jface.resource.ImageDescriptor;
 import org.eclipse.jface.viewers.ColumnWeightData;
-import org.eclipse.jface.viewers.ISelectionChangedListener;
 import org.eclipse.jface.viewers.IStructuredSelection;
-import org.eclipse.jface.viewers.SelectionChangedEvent;
 import org.eclipse.jface.viewers.StructuredSelection;
 import org.eclipse.jface.viewers.TableLayout;
 import org.eclipse.jface.viewers.TableViewer;
@@ -53,7 +51,8 @@ public class RepositorySelectionPage extends SVNWizardPage {
   private Button useExistingRepo;
   private Button useNewRepo;
 
-  private ISVNRepositoryLocation result;
+  // Updated on the UI thread and read by the sharing operation.
+  private volatile ISVNRepositoryLocation result;
   private ISVNRepositoryLocation[] locations;
 
   private IDialogSettings settings = SVNUIPlugin.getPlugin().getDialogSettings();
@@ -115,30 +114,14 @@ public class RepositorySelectionPage extends SVNWizardPage {
     table = createTable(composite, 1);
     table.setContentProvider(new WorkbenchContentProvider());
     table.setLabelProvider(new WorkbenchLabelProvider());
-    table.addSelectionChangedListener(
-        new ISelectionChangedListener() {
-          public void selectionChanged(SelectionChangedEvent event) {
-            result =
-                (ISVNRepositoryLocation)
-                    ((IStructuredSelection) table.getSelection()).getFirstElement();
-            settings.put(LAST_LOCATION, result.getLocation());
-            setPageComplete(canFinish());
-          }
-        });
+    table.addSelectionChangedListener(event -> updateSelection());
 
     SelectionListener selectionListener =
         new SelectionAdapter() {
+          @Override
           public void widgetSelected(SelectionEvent e) {
-            if (useNewRepo.getSelection()) {
-              table.getTable().setEnabled(false);
-              result = null;
-            } else {
-              table.getTable().setEnabled(true);
-              result =
-                  (ISVNRepositoryLocation)
-                      ((IStructuredSelection) table.getSelection()).getFirstElement();
-            }
-            setPageComplete(canFinish());
+            table.getTable().setEnabled(!useNewRepo.getSelection());
+            updateSelection();
           }
         };
 
@@ -180,20 +163,23 @@ public class RepositorySelectionPage extends SVNWizardPage {
         }
       }
       table.setSelection(new StructuredSelection(locations[selectionIndex]));
-      result = locations[selectionIndex];
     }
-    setPageComplete(canFinish());
+    table.getTable().setEnabled(!useNewRepo.getSelection());
+    updateSelection();
   }
 
   public ISVNRepositoryLocation getLocation() {
     return result;
   }
 
-  private boolean canFinish() {
-    if (useNewRepo.getSelection()) {
-      return true;
-    } else {
-      return !table.getSelection().isEmpty();
-    }
+  private void updateSelection() {
+    boolean newRepository = useNewRepo.getSelection();
+    result =
+        newRepository || !useExistingRepo.getSelection()
+            ? null
+            : (ISVNRepositoryLocation)
+                ((IStructuredSelection) table.getSelection()).getFirstElement();
+    if (result != null) settings.put(LAST_LOCATION, result.getLocation());
+    setPageComplete(newRepository || result != null);
   }
 }
