@@ -2,6 +2,7 @@
 from argparse import ArgumentParser
 from hashlib import sha256
 from io import BytesIO
+from lzma import decompress
 from pathlib import PurePosixPath
 from xml.etree import ElementTree as ET
 from zipfile import ZipFile
@@ -54,7 +55,12 @@ def verify(path):
 
         def metadata(kind):
             with ZipFile(BytesIO(zip.read(f"{kind}.jar"))) as index:
-                return ET.fromstring(index.read(f"{kind}.xml"))
+                xml = index.read(f"{kind}.xml")
+            for other, decode in ((f"{kind}.xml", lambda b: b), (f"{kind}.xml.xz", decompress)):
+                if other in files:
+                    check(ET.canonicalize(decode(zip.read(other))) == ET.canonicalize(xml),
+                          f"{other} metadata differs from {kind}.jar")
+            return ET.fromstring(xml)
 
         units = {}
         for unit in metadata("content").findall("units/unit"):

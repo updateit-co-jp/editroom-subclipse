@@ -355,7 +355,8 @@ jobs:
       !cancelled() && needs.build.result == 'success' &&
       needs.build.outputs.verified-source != '' &&
       (needs.build.outputs.unified-preview != 'true' ||
-        (needs.unified-preview.result == 'success' && needs.unified-preview.outputs.archive-sha != '')) &&
+        (needs.unified-preview.result == 'success' && needs.unified-preview.outputs.archive-id != '' &&
+         needs.unified-preview.outputs.archive-sha != '')) &&
       (needs.build.outputs.native-previews != 'true' ||
         (needs.native-previews.result == 'success' &&
           ((needs.build.outputs.native-test-waived == 'true' && needs.native-preview-runtime.result == 'skipped') ||
@@ -482,7 +483,7 @@ jobs:
         mv -- "${files[0]}" "subclipse-$suffix.zip"
         assets=("subclipse-$suffix.zip")
         jfiles=(site-javahl/*.zip)
-        if [[ -n "${JAVAHL_SITE_ID}" ]]; then
+        if [[ -n "$JAVAHL_SITE_ID" && "$UNIFIED_PREVIEW" != true ]]; then
           if (( ${#jfiles[@]} != 1 )) || [[ ! -s "${jfiles[0]}" ]]; then
             echo "::error::Expected a single non-empty JavaHL update site ZIP"
             exit 1
@@ -511,6 +512,13 @@ jobs:
           assets+=("${assets[@]/%/.sha256}")
         fi
         if release=$(gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json isDraft,isPrerelease,assets); then
+          if [[ "$UNIFIED_PREVIEW" == true ]]; then
+            allowed=$(printf '%s\n' "${assets[@]}" | jq -R . | jq -s .)
+            if ! jq -e --argjson allowed "$allowed" '[.assets[].name] - $allowed | length == 0'               <<< "$release" > /dev/null; then
+              echo '::error::The existing release includes unexpected assets; leaving it untouched'
+              exit 1
+            fi
+          fi
           if jq -e '.isDraft' <<< "$release" > /dev/null; then
             if [[ "$PRERELEASE" != true ]]; then
               echo '::error::Existing stable Draft may contain files signed by a human; no overwrite is allowed'
