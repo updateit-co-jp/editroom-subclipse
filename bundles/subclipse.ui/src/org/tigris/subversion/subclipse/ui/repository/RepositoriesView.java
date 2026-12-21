@@ -96,7 +96,7 @@ import org.tigris.subversion.subclipse.ui.wizards.dialogs.SvnWizardNewRepository
  */
 public class RepositoriesView extends ViewPart implements ISelectionListener {
   public static final String VIEW_ID =
-      "org.tigris.subversion.subclipse.ui.repository.RepositoriesView"; //$NON-NLS-1$
+      "jp.updateit.subclipse.ui.repository.RepositoriesView"; //$NON-NLS-1$
 
   // The root
   private AllRootsElement root;
@@ -212,7 +212,7 @@ public class RepositoriesView extends ViewPart implements ISelectionListener {
           if (array[i] instanceof ISVNRemoteResource) {
             event.data =
                 new PluginTransferData(
-                    "org.tigris.subversion.subclipse.ui.svnRemoteDrop",
+                    "jp.updateit.subclipse.ui.svnRemoteDrop",
                     RemoteResourceTransfer.getInstance()
                         .toByteArray((ISVNRemoteResource) array[i])); // $NON-NLS-1$
             return;

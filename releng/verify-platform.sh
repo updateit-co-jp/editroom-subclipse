@@ -6,7 +6,7 @@ dropins=${1:+$(realpath "$1")}
 cd "$(dirname "$0")/.."
 project=$PWD
 site=$(python3 -c 'from pathlib import Path; site, = Path("releng/update-site/target").glob("*.zip"); print("jar:" + site.resolve().as_uri() + "!/")')
-feature=org.tigris.subversion.subclipse.feature.group
+feature=jp.updateit.subclipse.feature.group
 scratch=$(mktemp -d)
 trap 'rm -rf "$scratch"' EXIT
 

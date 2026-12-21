@@ -33,7 +33,7 @@ public class MergeMethodPreferenceTest {
     for (int i = 0; i < inputs.getLength(); i++) {
       Element input = (Element) inputs.item(i);
       Element extension = (Element) input.getParentNode();
-      if (!"com.collabnet.subversion.merge.mergeInputProviders"
+      if (!"jp.updateit.subclipse.merge.mergeInputProviders"
           .equals(extension.getAttribute("point"))) continue;
       String type = input.getAttribute("class");
       String key = input.getAttribute("name").substring(1);

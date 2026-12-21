@@ -5,7 +5,7 @@ Eclipse 用の Subversion チームプロバイダーです。[Subclipse](https:
 ## 開発方針
 
 - **上流とは独立して開発します。** GitHub 上の「N commits ahead of subclipse/subclipse:master」や Contribute ボタンは、フォーク関係が登録されているために表示されるものです。上流へ Pull Request を送ることは想定していません。
-- **SVN クライアントは JavaHL を直接使う方針です。** SVNKit への依存は段階的に取り除きます。
+- **SVN クライアントは JavaHL のみです。** プラグインには SVNKit を同梱せず、JavaHL を読み込めない場合にも SVNKit に切り替えません。
 - 不具合報告と要望は、このリポジトリの [Issues](https://github.com/updateit-co-jp/udi-subclipse/issues) へお寄せください。このフォークの問題を上流の Subclipse へ問い合わせないでください。
 
 ## 動作要件
@@ -27,14 +27,14 @@ Eclipse 用の Subversion チームプロバイダーです。[Subclipse](https:
 
 ## インストール
 
-[リリース](https://github.com/updateit-co-jp/udi-subclipse/releases) から更新サイトの ZIP を取得し、Eclipse の「ヘルプ」→「新規ソフトウェアのインストール」→「追加」→「アーカイブ」で選択します。
+[リリース一覧](https://github.com/updateit-co-jp/udi-subclipse/releases)から安定版（プレリリース表示のない版）の更新サイト ZIP を取得し、Eclipse の「ヘルプ」→「新規ソフトウェアのインストール」→「追加」→「アーカイブ」で選択します。
 
 - `subclipse-<tag>.zip` は標準の更新サイトです。
-- `subclipse-javahl-<tag>.zip` がある場合、Linux GTK x86_64 では同梱版を選べます。Subclipse 本体と「udi-subclipse JavaHL (Linux x86_64)」をインストールします。共有ライブラリと起動時のエラーの調べ方は [JavaHL の案内](releng/javahl/README.md) を参照してください。
+- `subclipse-javahl-<tag>.zip` がある場合、Linux GTK x86_64 では同梱版を選べます。udi-subclipse 本体と「udi-subclipse JavaHL (Linux x86_64)」をインストールします。共有ライブラリと起動時のエラーの調べ方は [JavaHL の案内](releng/javahl/README.md) を参照してください。
 - `subclipse-dropins-<tag>.zip` は管理者が Eclipse の `dropins/` に展開する本体用 ZIP です。Graph、Mylyn 連携、SVN クライアントアダプターは収録しません。SVN を使う場合は対応する JavaHL アダプターとネイティブライブラリを別途導入してください。
 - ZIP に対応する `.zip.sha256` がある場合は、同じディレクトリに保存し、`sha256sum -c <ファイル名>.zip.sha256` で照合できます。
 
-この更新サイトは、旧環境に別途インストールされた SVNKit を自動で削除しません。既存の Eclipse を更新する場合は、必要な JavaHL が利用できることを先に確認してください。
+本家 Subclipse とは別製品です。[Eclipse の製品 ID と導入時の注意](docs/fork-identity.md)を確認してください。プレリリースはアンインストールしてから入れ直す前提で、プレリリース間の更新およびインストール互換性は対象外です。検証用の Eclipse では[動作レビューのチェックリスト](docs/prerelease-review.md)を参照してください。
 
 ## ビルド
 

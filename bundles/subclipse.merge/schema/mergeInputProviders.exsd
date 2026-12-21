@@ -1,9 +1,9 @@
 <?xml version='1.0' encoding='UTF-8'?>
 
-<schema targetNamespace="com.collabnet.subversion.merge">
+<schema targetNamespace="jp.updateit.subclipse.merge">
 <annotation>
       <appInfo>
-         <meta.schema plugin="com.collabnet.subversion.merge" id="com.collabnet.subversion.merge.mergeInputProviders" name="Merge Input Providers"/>
+         <meta.schema plugin="jp.updateit.subclipse.merge" id="jp.updateit.subclipse.merge.mergeInputProviders" name="Merge Input Providers"/>
       </appInfo>
       <documentation>
          

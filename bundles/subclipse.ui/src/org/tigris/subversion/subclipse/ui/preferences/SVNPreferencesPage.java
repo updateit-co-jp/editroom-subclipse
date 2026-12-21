@@ -10,6 +10,8 @@
 package org.tigris.subversion.subclipse.ui.preferences;
 
 import java.io.File;
+import java.util.function.Function;
+import java.util.function.Predicate;
 import org.eclipse.jface.dialogs.MessageDialogWithToggle;
 import org.eclipse.jface.preference.IPreferenceStore;
 import org.eclipse.jface.preference.PreferencePage;
@@ -63,6 +65,7 @@ public class SVNPreferencesPage extends PreferencePage implements IWorkbenchPref
   private Button defaultConfigLocationRadio;
   private Button useDirectoryLocationRadio;
   private Text directoryLocationText;
+  private String configError;
   private Button browseConfigDirButton;
   private Button commitOnlyChangesetResources;
 
@@ -287,7 +290,7 @@ public class SVNPreferencesPage extends PreferencePage implements IWorkbenchPref
           }
         });
 
-    initializeValues();
+    loadPreferences(false);
     verifyValidation();
 
     FocusListener focusListener =
@@ -301,6 +304,7 @@ public class SVNPreferencesPage extends PreferencePage implements IWorkbenchPref
           }
         };
     logEntriesToFetchText.addFocusListener(focusListener);
+    logEntriesToFetchText.addModifyListener(event -> updateValidationMessage());
 
     PlatformUI.getWorkbench()
         .getHelpSystem()
@@ -309,89 +313,40 @@ public class SVNPreferencesPage extends PreferencePage implements IWorkbenchPref
     return composite;
   }
 
-  /** Initializes states of the controls from the preference store. */
-  private void initializeValues() {
+  /** Load controls only. Restore Defaults must not modify preferences until Apply or OK. */
+  private void loadPreferences(boolean defaults) {
     final IPreferenceStore store = getPreferenceStore();
-    showCompareRevisionInDialog.setSelection(
-        store.getBoolean(ISVNUIConstants.PREF_SHOW_COMPARE_REVISION_IN_DIALOG));
+    var core = SVNProviderPlugin.getPlugin().getPluginPreferences();
+    var legacyUi = SVNUIPlugin.getPlugin().getPluginPreferences();
+    Predicate<String> uiFlag = defaults ? store::getDefaultBoolean : store::getBoolean;
+    Predicate<String> coreFlag = defaults ? core::getDefaultBoolean : core::getBoolean;
+    Function<String, String> uiValue = defaults ? store::getDefaultString : store::getString;
 
-    fetchChangePathOnDemand.setSelection(
-        store.getBoolean(ISVNUIConstants.PREF_FETCH_CHANGE_PATH_ON_DEMAND));
-
-    showTagsInRemoteHistory.setSelection(
-        store.getBoolean(ISVNUIConstants.PREF_SHOW_TAGS_IN_REMOTE));
-
-    showOutOfDateFolders.setSelection(
-        SVNProviderPlugin.getPlugin()
-            .getPluginPreferences()
-            .getBoolean(ISVNCoreConstants.PREF_SHOW_OUT_OF_DATE_FOLDERS));
-
-    useJavaHLCommitHack.setSelection(store.getBoolean(ISVNUIConstants.PREF_USE_JAVAHL_COMMIT_HACK));
-
-    shareNestedProjects.setSelection(
-        SVNProviderPlugin.getPlugin()
-            .getPluginPreferences()
-            .getBoolean(ISVNCoreConstants.PREF_SHARE_NESTED_PROJECTS));
-
+    showCompareRevisionInDialog.setSelection(uiFlag.test(ISVNUIConstants.PREF_SHOW_COMPARE_REVISION_IN_DIALOG));
+    fetchChangePathOnDemand.setSelection(uiFlag.test(ISVNUIConstants.PREF_FETCH_CHANGE_PATH_ON_DEMAND));
+    showTagsInRemoteHistory.setSelection(uiFlag.test(ISVNUIConstants.PREF_SHOW_TAGS_IN_REMOTE));
+    showOutOfDateFolders.setSelection(coreFlag.test(ISVNCoreConstants.PREF_SHOW_OUT_OF_DATE_FOLDERS));
+    useJavaHLCommitHack.setSelection(uiFlag.test(ISVNUIConstants.PREF_USE_JAVAHL_COMMIT_HACK));
+    shareNestedProjects.setSelection(coreFlag.test(ISVNCoreConstants.PREF_SHARE_NESTED_PROJECTS));
+    String skipTagWarning = ISVNUIConstants.PREF_COMMIT_TO_TAGS_PATH_WITHOUT_WARNING;
     warnOnCommitToTagPath.setSelection(
-        !SVNUIPlugin.getPlugin()
-            .getPluginPreferences()
-            .getBoolean(ISVNUIConstants.PREF_COMMIT_TO_TAGS_PATH_WITHOUT_WARNING));
+        !(defaults ? legacyUi.getDefaultBoolean(skipTagWarning) : legacyUi.getBoolean(skipTagWarning)));
+    ignoreHiddenChanges.setSelection(coreFlag.test(ISVNCoreConstants.PREF_IGNORE_HIDDEN_CHANGES));
+    ignoreManagedDerivedResources.setSelection(coreFlag.test(ISVNCoreConstants.PREF_IGNORE_MANAGED_DERIVED_RESOURCES));
+    ignoreRefreshSvnStatusCache.setSelection(coreFlag.test(ISVNCoreConstants.PREF_IGNORE_REFRESH_SVN_STATUS_CACHE));
+    commitOnlyChangesetResources.setSelection(uiFlag.test(ISVNUIConstants.PREF_COMMIT_ONLY_CHANGESET_RESOURCES));
+    removeOnReplace.setSelection(uiFlag.test(ISVNUIConstants.PREF_REMOVE_UNADDED_RESOURCES_ON_REPLACE));
 
-    ignoreHiddenChanges.setSelection(
-        SVNProviderPlugin.getPlugin()
-            .getPluginPreferences()
-            .getBoolean(ISVNCoreConstants.PREF_IGNORE_HIDDEN_CHANGES));
+    String historyLimit = ISVNUIConstants.PREF_LOG_ENTRIES_TO_FETCH;
+    logEntriesToFetchText.setText(Integer.toString(defaults ? store.getDefaultInt(historyLimit) : store.getInt(historyLimit)));
+    selectMode(uiValue.apply(ISVNUIConstants.PREF_USE_QUICKDIFFANNOTATE),
+        quickDiffAnnotateYes, quickDiffAnnotateNo, quickDiffAnnotatePrompt);
+    selectMode(uiValue.apply(ISVNUIConstants.PREF_ALLOW_COMMIT_WITH_ERRORS),
+        resourcesWithErrorsYes, resourcesWithErrorsNo, resourcesWithErrorsPrompt);
+    selectMode(uiValue.apply(ISVNUIConstants.PREF_ALLOW_COMMIT_WITH_WARNINGS),
+        resourcesWithWarningsYes, resourcesWithWarningsNo, resourcesWithWarningsPrompt);
 
-    ignoreManagedDerivedResources.setSelection(
-        SVNProviderPlugin.getPlugin()
-            .getPluginPreferences()
-            .getBoolean(ISVNCoreConstants.PREF_IGNORE_MANAGED_DERIVED_RESOURCES));
-
-    ignoreRefreshSvnStatusCache.setSelection(
-        SVNProviderPlugin.getPlugin()
-            .getPluginPreferences()
-            .getBoolean(ISVNCoreConstants.PREF_IGNORE_REFRESH_SVN_STATUS_CACHE));
-
-    commitOnlyChangesetResources.setSelection(store.getBoolean(ISVNUIConstants.PREF_COMMIT_ONLY_CHANGESET_RESOURCES));
-
-    removeOnReplace.setSelection(
-        store.getBoolean(ISVNUIConstants.PREF_REMOVE_UNADDED_RESOURCES_ON_REPLACE));
-
-    logEntriesToFetchText.setText(
-        Integer.toString(store.getInt(ISVNUIConstants.PREF_LOG_ENTRIES_TO_FETCH)));
-
-    quickDiffAnnotateYes.setSelection(
-        MessageDialogWithToggle.ALWAYS.equals(
-            store.getString(ISVNUIConstants.PREF_USE_QUICKDIFFANNOTATE)));
-    quickDiffAnnotateNo.setSelection(
-        MessageDialogWithToggle.NEVER.equals(
-            store.getString(ISVNUIConstants.PREF_USE_QUICKDIFFANNOTATE)));
-    quickDiffAnnotatePrompt.setSelection(
-        MessageDialogWithToggle.PROMPT.equals(
-            store.getString(ISVNUIConstants.PREF_USE_QUICKDIFFANNOTATE)));
-
-    resourcesWithErrorsYes.setSelection(
-        MessageDialogWithToggle.ALWAYS.equals(
-            store.getString(ISVNUIConstants.PREF_ALLOW_COMMIT_WITH_ERRORS)));
-    resourcesWithErrorsNo.setSelection(
-        MessageDialogWithToggle.NEVER.equals(
-            store.getString(ISVNUIConstants.PREF_ALLOW_COMMIT_WITH_ERRORS)));
-    resourcesWithErrorsPrompt.setSelection(
-        MessageDialogWithToggle.PROMPT.equals(
-            store.getString(ISVNUIConstants.PREF_ALLOW_COMMIT_WITH_ERRORS)));
-
-    resourcesWithWarningsYes.setSelection(
-        MessageDialogWithToggle.ALWAYS.equals(
-            store.getString(ISVNUIConstants.PREF_ALLOW_COMMIT_WITH_WARNINGS)));
-    resourcesWithWarningsNo.setSelection(
-        MessageDialogWithToggle.NEVER.equals(
-            store.getString(ISVNUIConstants.PREF_ALLOW_COMMIT_WITH_WARNINGS)));
-    resourcesWithWarningsPrompt.setSelection(
-        MessageDialogWithToggle.PROMPT.equals(
-            store.getString(ISVNUIConstants.PREF_ALLOW_COMMIT_WITH_WARNINGS)));
-
-    String configLocation = store.getString(ISVNUIConstants.PREF_SVNCONFIGDIR);
+    String configLocation = uiValue.apply(ISVNUIConstants.PREF_SVNCONFIGDIR);
     directoryLocationText.setText(configLocation);
     if (configLocation.equals("")) { // $NON-NLS-1$
       defaultConfigLocationRadio.setSelection(true);
@@ -404,6 +359,12 @@ public class SVNPreferencesPage extends PreferencePage implements IWorkbenchPref
     }
   }
 
+  private static void selectMode(String mode, Button yes, Button no, Button prompt) {
+    yes.setSelection(MessageDialogWithToggle.ALWAYS.equals(mode));
+    no.setSelection(MessageDialogWithToggle.NEVER.equals(mode));
+    prompt.setSelection(MessageDialogWithToggle.PROMPT.equals(mode));
+  }
+
   /** @see IWorkbenchPreferencePage#init(IWorkbench) */
   public void init(IWorkbench workbench) {}
 
@@ -413,6 +374,8 @@ public class SVNPreferencesPage extends PreferencePage implements IWorkbenchPref
    * @return whether it is okay to close the preference page
    */
   public boolean performOk() {
+    verifyValidation();
+    if (!isValid()) return false;
     final IPreferenceStore store = getPreferenceStore();
     // save show compare revision in dialog pref
     store.setValue(
@@ -506,13 +469,7 @@ public class SVNPreferencesPage extends PreferencePage implements IWorkbenchPref
           ISVNUIConstants.PREF_ALLOW_COMMIT_WITH_WARNINGS, MessageDialogWithToggle.PROMPT);
     }
 
-    int entriesToFetch = store.getInt(ISVNUIConstants.PREF_LOG_ENTRIES_TO_FETCH);
-    try {
-      entriesToFetch = Integer.parseInt(logEntriesToFetchText.getText().trim());
-    } catch (Exception e) {
-    }
-
-    store.setValue(ISVNUIConstants.PREF_LOG_ENTRIES_TO_FETCH, entriesToFetch);
+    store.setValue(ISVNUIConstants.PREF_LOG_ENTRIES_TO_FETCH, historyLimit());
 
     //		HistoryView historyView = HistoryView.getView();
     //		if (historyView != null) {
@@ -540,7 +497,7 @@ public class SVNPreferencesPage extends PreferencePage implements IWorkbenchPref
   /** Defaults was clicked. Restore the SVN preferences to their default values */
   protected void performDefaults() {
     super.performDefaults();
-    initializeValues();
+    loadPreferences(true);
 
     verifyValidation();
   }
@@ -553,23 +510,41 @@ public class SVNPreferencesPage extends PreferencePage implements IWorkbenchPref
     return SVNUIPlugin.getPlugin().getPreferenceStore();
   }
 
-  /** Verify the selection of the interface method */
+  private int historyLimit() {
+    try {
+      return Integer.parseInt(logEntriesToFetchText.getText().trim());
+    } catch (NumberFormatException invalid) {
+      return -1;
+    }
+  }
+
+  /** Validate both the history limit and the optional SVN configuration directory. */
   private void verifyValidation() {
-    setErrorMessage(null);
+    configError = null;
 
     if (useDirectoryLocationRadio.getSelection()) {
       File configDir = new File(directoryLocationText.getText());
       if (!configDir.exists()) {
-        setErrorMessage(Policy.bind("SVNPreferencePage.svnConfigDirDoesNotExist")); // $NON-NLS-1$
+        configError = Policy.bind("SVNPreferencePage.svnConfigDirDoesNotExist"); // $NON-NLS-1$
       } else {
         File serversFile = new File(configDir, "servers"); // $NON-NLS-1$
         File configFile = new File(configDir, "config"); // $NON-NLS-1$
         if (!serversFile.exists() && !configFile.exists()) {
-          setErrorMessage(Policy.bind("SVNPreferencePage.isNotSvnConfigDir")); // $NON-NLS-1$
+          configError = Policy.bind("SVNPreferencePage.isNotSvnConfigDir"); // $NON-NLS-1$
         }
       }
     }
 
-    setValid(getErrorMessage() == null);
+    updateValidationMessage();
+  }
+
+  private void updateValidationMessage() {
+    // Do not stat a possibly remote configuration directory on every history-field keystroke.
+    String message = configError;
+    if (message == null && historyLimit() < 0) {
+      message = Policy.bind("SVNPreferencePage.invalidHistoryLimit"); // $NON-NLS-1$
+    }
+    setErrorMessage(message);
+    setValid(message == null);
   }
 }

@@ -1,9 +1,9 @@
 <?xml version='1.0' encoding='UTF-8'?>
 <!-- Schema file written by PDE -->
-<schema targetNamespace="org.tigris.subversion.subclipse.core">
+<schema targetNamespace="jp.updateit.subclipse.core">
 <annotation>
       <appInfo>
-         <meta.schema plugin="org.tigris.subversion.subclipse.core" id="propertyTypes" name="SVN Property Type Definition"/>
+         <meta.schema plugin="jp.updateit.subclipse.core" id="propertyTypes" name="SVN Property Type Definition"/>
       </appInfo>
       <documentation>
          Extension point for defining new Subversion properties

@@ -9,7 +9,7 @@ from zipfile import ZipFile
 
 
 FEATURE = "jp.updateit.subclipse.javahl.linux"
-FRAGMENT = FEATURE + ".x86_64"
+FRAGMENT = "jp.updateit.subclipse.javahl.linux.x86_64"
 NOTICES = ("LICENSE", "NOTICE", "PROVENANCE.md", "INPUT-SHA256SUMS", "SHA256SUMS")
 
 

@@ -1,6 +1,7 @@
 # 更新サイトに含まれる画像を照合する
 
 公開予定の **ZIP ごと** に、配布物の画像と[対応するソース](release-source.md)を突き合わせます。
+通常の p2 ZIP（plugins/）と、配布用 Dropins ZIP（subclipse/eclipse/plugins/）の直下にあるバンドルを照合します。
 同じ絵でもプラグインが違えば参照できる通知も異なるため、ハッシュでまとめず、収録先ごとに1行を出力します。
 これは [#7](https://github.com/updateit-co-jp/udi-subclipse/issues/7) の確認材料で、配布許諾の判定ではありません。
 
@@ -30,9 +31,9 @@ TSV の `archive` と `entry` が ZIP 内の収録先です。`!` は入れ子�
   プラグイン全体の About は個々の画像の許諾・例外を証明しません。
   旧 TortoiseSVN セットと、その画像を重ねた `merge_aborted.gif` は、旧版とバイト一致すれば別名でも `retired` です。
 - [置換時の固定版](https://github.com/updateit-co-jp/udi-subclipse/tree/f0605016b297a62c599103f6179617f88b1a46e5)の Lucide 画像は
-  [変換元 SVG と手順](../releng/icon-source/README.md)、変換済み PNG、帰属表、ISC・Feather MIT の通知と照合します。
-- Subversive は [#36 の対応表](https://github.com/updateit-co-jp/udi-subclipse/blob/356a7f7df8c221d0da990c2c71b33b9c22f55a3c/bundles/subclipse.ui/about_files/subversive/ATTRIBUTION.html)の SHA-256 欄で、原版のパスを確認できます。対応表、上流 About、EPL 本文を固定した値で照合します。
-- Silk 1.3 は [#45](https://github.com/updateit-co-jp/udi-subclipse/pull/45) の2点について、該当 JAR の About に作者・ファイル名・原典と CC BY 2.5 のリンクがあるかを確認します。
+  [変換元 SVG と手順](../releng/icon-source/README.md)、変換済み PNG、帰属表、ISC・Feather MIT の通知と照合します。3文書とも同じ JAR 内の About から相対リンクで参照できることが必要です。
+- Subversive は [#36 の対応表](https://github.com/updateit-co-jp/udi-subclipse/blob/356a7f7df8c221d0da990c2c71b33b9c22f55a3c/bundles/subclipse.ui/about_files/subversive/ATTRIBUTION.html)の SHA-256 欄で、原版のパスを確認できます。同じ JAR 内の About から対応表への相対リンクを確認し、対応表、上流 About、EPL 本文を固定した値で照合します。
+- Silk 1.3 は [#45](https://github.com/updateit-co-jp/udi-subclipse/pull/45) の2点について、該当 JAR の About の本文に作者・ファイル名があること、原典 PNG と CC BY 2.5 の URL が実際のリンク先であることを確認します。HTML コメントや属性値だけにある著者名、スクリプト・スタイル・テンプレート内の記載は根拠にしません。
   Graph の場合は About が同梱の `about_files/silk/readme.txt` にリンクしていることと、その内容が[上流 Subclipse の固定版にある通知](https://github.com/subclipse/subclipse/blob/776381af0ad1174e5db82f052194c71a7fb0cce4/bundles/subclipse.graph/icons/readme.txt)と一致することも確認します。Merge 単独にはこの文書を要求しません。
 
 対象は ZIP と内部の JAR・ZIP 中で画像の拡張子を持つファイルです。画像の加工や再圧縮による類似、文書への埋め込み、実行時の表示やリンクの利用可否は判定しません。

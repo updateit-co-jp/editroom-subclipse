@@ -32,6 +32,7 @@ GRAPH_SILK_NOTICE_SHA256 = "9677f88fb496c6c0af26606e0855c5159bb128ec4a47edb60298
 SILK_FILES = {"bundles/subclipse.graph/icons/chart_organisation.png": "chart_organisation.png",
               "bundles/subclipse.merge/icons/checkmark.png": "tick.png"}
 IMAGES = {".png", ".gif", ".svg", ".jpeg", ".jpg", ".bmp", ".ico", ".webp", ".tif", ".tiff"}
+PRODUCT_PLUGIN_DIRS = {"plugins", "subclipse/eclipse/plugins"}
 HEADER = ("archive", "entry", "sha256", "source", "origin", "change", "terms", "evidence", "status")
 
 
@@ -57,14 +58,37 @@ def symbolic_name(data):
                  if line.startswith("Bundle-SymbolicName:")), None)
 
 
-class Anchors(HTMLParser):
+class AboutEvidence(HTMLParser):
     def __init__(self):
         super().__init__()
         self.hrefs = set()
+        self.text = []
+        self.ignored = []
 
     def handle_starttag(self, tag, attrs):
-        if tag == "a":
+        if tag in {"head", "script", "style", "template"}:
+            self.ignored.append(tag)
+        elif not self.ignored and tag == "a":
             self.hrefs.add(dict(attrs).get("href"))
+
+    def handle_endtag(self, tag):
+        if self.ignored and self.ignored[-1] == tag:
+            self.ignored.pop()
+
+    def handle_data(self, data):
+        if not self.ignored:
+            self.text.append(data)
+
+
+def about_evidence(about):
+    evidence = AboutEvidence()
+    evidence.feed(about.decode("utf-8", errors="replace"))
+    evidence.close()
+    return evidence
+
+
+def notice_links(about):
+    return about_evidence(about).hrefs
 
 
 def classify(jar, path, data, source, original, replacement):
@@ -75,14 +99,17 @@ def classify(jar, path, data, source, original, replacement):
         origin = f"https://github.com/lucide-icons/lucide/blob/{LUCIDE}/icons/{name.stem}.svg"
         files = ["ATTRIBUTION.txt", "LICENSE.lucide", "LICENSE.feather"]
         folder = "about_files/lucide/"
-        if (folder + files[0]).encode() not in about:
-            folder = path.split("/", 2)[2].rsplit("/", 1)[0] + "/"
+        links = notice_links(about)
+        old_folder = path.split("/", 2)[2].rsplit("/", 1)[0] + "/"
+        # Older releases linked the notices in the icon directory itself.
+        if not any(folder + f in links for f in files) and any(old_folder + f in links for f in files):
+            folder = old_folder
         evidence = [folder + f for f in files]
         names = jar.namelist()
         status = "notice-gap"
         if not (source / svg).is_file() or blob((source / svg).read_bytes()) != replacement.get(svg):
             status = "source-gap"
-        elif all(f in names and f.encode() in about and
+        elif all(f in names and f in links and
                  blob(jar.read(f)) == replacement.get(str(name.parent / PurePosixPath(f).name))
                  for f in evidence) and origin.encode() in jar.read(evidence[0]):
             status = "matched"
@@ -93,22 +120,21 @@ def classify(jar, path, data, source, original, replacement):
 
     if path in SILK_FILES:
         origin = f"https://github.com/markjames/famfamfam-silk-icons/blob/{SILK}/icons/{SILK_FILES[path]}"
-        ok = all(text in about for text in (b"Mark James", b"creativecommons.org/licenses/by/2.5/",
-                                           origin.encode(), name.name.encode()))
+        credit = about_evidence(about)
+        body = " ".join("".join(credit.text).split())
+        ok = ("Mark James" in body and name.name in body and origin in credit.hrefs
+              and "https://creativecommons.org/licenses/by/2.5/" in credit.hrefs)
         evidence = "about.html"
         if path == "bundles/subclipse.graph/icons/chart_organisation.png":
-            anchors = Anchors()
-            anchors.feed(about.decode("utf-8", errors="replace"))
-            anchors.close()
             evidence += ";" + GRAPH_SILK_NOTICE
-            ok = (ok and GRAPH_SILK_NOTICE in anchors.hrefs
+            ok = (ok and GRAPH_SILK_NOTICE in credit.hrefs
                   and GRAPH_SILK_NOTICE in jar.namelist()
                   and sha256(jar.read(GRAPH_SILK_NOTICE)).hexdigest() == GRAPH_SILK_NOTICE_SHA256)
         return origin, "unchanged", "CC BY 2.5", evidence, "matched" if ok else "notice-gap"
 
     if name.parent.name == "subversive":
         table = "about_files/subversive/ATTRIBUTION.html"
-        ok = (table.encode() in about
+        ok = (table in notice_links(about)
               and all(f in jar.namelist() and sha256(jar.read(f)).hexdigest() == expected
                       for f, expected in SUBVERSIVE_NOTICES.items())
               and sha256(data).hexdigest().encode() in jar.read(table))
@@ -143,7 +169,10 @@ def inventory(site, source, original, replacement):
             if name.suffix.lower() in {".jar", ".zip"}:
                 with ZipFile(BytesIO(jar.read(entry))) as inner:
                     bundle = None
-                    if (not location and entry.startswith("plugins/")
+                    # p2 sites and the official Dropins archive use different
+                    # roots. Do not attribute nested/third-party JARs to our source tree.
+                    if (not location and name.suffix.lower() == ".jar"
+                            and name.parent.as_posix() in PRODUCT_PLUGIN_DIRS
                             and "META-INF/MANIFEST.MF" in inner.namelist()):
                         bundle = modules.get(symbolic_name(inner.read("META-INF/MANIFEST.MF")))
                     yield from visit(inner, f"{location}!{entry}" if location else entry, bundle)

@@ -11,7 +11,7 @@
       <repository
             typeClass="org.tigris.subversion.subclipse.core.SVNTeamProviderType"
             class="org.tigris.subversion.subclipse.core.SVNTeamProvider"
-            id="org.tigris.subversion.subclipse.core.svnnature"
+            id="jp.updateit.subclipse.core.svnnature"
             metaFilePaths=".svn/entries">
       </repository>
    </extension>
@@ -23,7 +23,7 @@
             type="org.eclipse.core.resources.problemmarker">
       </super>
       <super
-            type="org.tigris.subversion.subclipse.core.svnmarker">
+            type="jp.updateit.subclipse.core.svnmarker">
       </super>
       <attribute
             name="name">
@@ -49,7 +49,7 @@
    </extension>   
    
    <extension
-         point="org.tigris.subversion.subclipse.core.svnPropertyTypes">
+         point="jp.updateit.subclipse.core.svnPropertyTypes">
       <svnPropertyTypes
             type="String"
             fileOrFolder="file"

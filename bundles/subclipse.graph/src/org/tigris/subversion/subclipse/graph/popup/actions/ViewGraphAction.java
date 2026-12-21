@@ -44,7 +44,7 @@ public class ViewGraphAction extends WorkbenchWindowAction {
                   getTargetPage()
                       .openEditor(
                           new RevisionGraphEditorInput(resources[0]),
-                          "org.tigris.subversion.subclipse.graph.editors.revisionGraphEditor"); //$NON-NLS-1$
+                          "jp.updateit.subclipse.graph.editors.revisionGraphEditor"); //$NON-NLS-1$
                 }
               } catch (Exception e) {
                 Activator.handleError(e);

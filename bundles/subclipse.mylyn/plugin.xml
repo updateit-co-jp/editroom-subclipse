@@ -21,7 +21,7 @@
   <extension point="org.eclipse.mylyn.tasks.ui.projectLinkProviders">
     <linkProvider
         class="org.tigris.subversion.subclipse.mylyn.SubclipseTaskRepositoryLinkProvider"
-        id="org.tigris.subversion.subclipse.mylar.taskRepositoryLinkProvider"
+        id="jp.updateit.subclipse.mylar.taskRepositoryLinkProvider"
         name="Subclipse Link Provider"
         order="100">
     </linkProvider>
@@ -29,12 +29,12 @@
   
   <extension
         point="org.eclipse.ui.perspectiveExtensions">
-    <perspectiveExtension targetID="org.tigris.subversion.subclipse.ui.svnPerspective">
+    <perspectiveExtension targetID="jp.updateit.subclipse.ui.svnPerspective">
        <view
               id="org.eclipse.mylyn.tasks.ui.views.repositories"
               ratio="0.7"
               relationship="bottom"
-              relative="org.tigris.subversion.subclipse.ui.repository.RepositoriesView"
+              relative="jp.updateit.subclipse.ui.repository.RepositoriesView"
               visible="true"/>
        <viewShortcut id="org.eclipse.mylyn.tasks.ui.views.repositories"/>
     </perspectiveExtension>

@@ -39,9 +39,23 @@ class ImageInventory(unittest.TestCase):
         index = self.old if target is None else target
         index[path.relative_to(self.source).as_posix()] = images.blob(data)
 
-    def rows(self):
-        site = archive({"plugins/test.merge_1.0.0.jar": archive(self.files)})
+    def rows(self, directory="plugins"):
+        site = archive({f"{directory}/test.merge_1.0.0.jar": archive(self.files)})
         return images.inventory(BytesIO(site), self.source, self.old, self.new)
+
+    def test_dropins_layout_matches_p2_without_changing_the_archive_path(self):
+        regular, = self.rows()
+        dropins, = self.rows("subclipse/eclipse/plugins")
+        self.assertEqual(dropins[0], "subclipse/eclipse/plugins/test.merge_1.0.0.jar")
+        self.assertEqual(dropins[1:], regular[1:])
+
+    def test_other_layouts_do_not_gain_source_attribution(self):
+        for directory in ("other/eclipse/plugins", "plugins/tools", "subclipse/eclipse/plugins/tools",
+                          "subclipse/eclipse/plugins/../plugins"):
+            with self.subTest(directory=directory):
+                row, = self.rows(directory)
+                self.assertEqual(row[3], "-")
+                self.assertEqual(row[-1], "source-gap")
 
     def test_each_path_even_when_bytes_match(self):
         self.save("icons/a-copy.GIF", b"shared")
@@ -71,10 +85,20 @@ class ImageInventory(unittest.TestCase):
         row = self.rows()[-1]
         self.assertEqual(row[-1], "notice-gap")
         self.assertTrue(row[4].endswith("/tick.png"))
-        self.files["about.html"] = (
-            "Mark James checkmark.png https://creativecommons.org/licenses/by/2.5/ " + row[4]
-        ).encode()
-        self.assertEqual(self.rows()[-1][-1], "matched")
+        credit = "Mark James checkmark.png"
+        license_url = "https://creativecommons.org/licenses/by/2.5/"
+        links = f'<a href="{license_url}">CC BY 2.5</a><a href="{row[4]}">original</a>'
+        good = credit + links
+        for about, status in ((good, "matched"), (credit + " " + license_url + " " + row[4], "notice-gap"),
+                              (good.replace(f'href="{license_url}"', f'title="{license_url}"'), "notice-gap"),
+                              (good.replace(f'href="{row[4]}"', f'href="elsewhere"> {row[4]} '), "notice-gap"),
+                              (f"<!--{credit}-->{links}", "notice-gap"),
+                              (f'<span title="{credit}">credit</span>{links}', "notice-gap"),
+                              (f"<script>{credit}</script>{links}", "notice-gap"),
+                              (credit + f'<template>{links}</template>', "notice-gap")):
+            with self.subTest(about=about):
+                self.files["about.html"] = about.encode()
+                self.assertEqual(self.rows()[-1][-1], status)
 
     def test_graph_silk_notice_must_be_linked_and_intact_in_same_jar(self):
         self.module = self.source / "bundles/subclipse.graph"
@@ -83,8 +107,8 @@ class ImageInventory(unittest.TestCase):
         self.save("icons/chart_organisation.png", b"chart")
         url = self.rows()[0][4]
         notice = images.GRAPH_SILK_NOTICE
-        credit = ("Mark James chart_organisation.png https://creativecommons.org/licenses/by/2.5/ "
-                  + url).encode()
+        credit = ('Mark James chart_organisation.png <a href="https://creativecommons.org/licenses/by/2.5/">CC BY</a>'
+                  + f'<a href="{url}">original</a>').encode()
         link = f'<a href="{notice}">Silk</a>'.encode()
         original = (images.ROOT / "bundles/subclipse.graph/icons/readme.txt").read_bytes()
         for label, about, entries, status in (
@@ -112,10 +136,39 @@ class ImageInventory(unittest.TestCase):
         self.save(prefix + "ATTRIBUTION.txt", origin.encode(), self.new)
         self.save(prefix + "LICENSE.lucide", b"ISC", self.new)
         self.save(prefix + "LICENSE.feather", b"MIT", self.new)
-        self.files["about.html"] = " ".join(self.files).encode()
-        self.assertEqual(self.rows()[-1][-1], "matched")
-        del self.files[prefix + "LICENSE.feather"]
-        self.assertEqual(self.rows()[-1][-1], "notice-gap")
+        names = ("ATTRIBUTION.txt", "LICENSE.lucide", "LICENSE.feather")
+        notice_files = {name: self.files[prefix + name] for name in names}
+        for folder in (prefix, "about_files/lucide/"):
+            with self.subTest(folder=folder):
+                self.files.update({folder + name: data for name, data in notice_files.items()})
+                links = [f'<a href="{folder}{name}">{name}</a>' for name in names]
+                self.files["about.html"] = "".join(links).encode()
+                self.assertEqual(self.rows()[-1][-1], "matched")
+                for i, name in enumerate(names):
+                    for fake in (folder + name, "<!--" + links[i] + "-->",
+                                 f'<a href="https://example.invalid/{folder}{name}">elsewhere</a>',
+                                 f'<span data-path="{folder}{name}">not a link</span>'):
+                        with self.subTest(name=name, fake=fake):
+                            self.files["about.html"] = "".join(links[:i] + [fake] + links[i+1:]).encode()
+                            self.assertEqual(self.rows()[-1][-1], "notice-gap")
+                self.files["about.html"] = "".join(links).encode()
+                del self.files[folder + "LICENSE.feather"]
+                self.assertEqual(self.rows()[-1][-1], "notice-gap")
+
+    def test_subversive_notice_must_be_linked_in_same_jar(self):
+        upstream = images.ROOT / "bundles/subclipse.ui"
+        entry = "icons/full/subversive/annotate.gif"
+        self.save(entry, (upstream / entry).read_bytes())
+        for name in images.SUBVERSIVE_NOTICES:
+            self.files[name] = (upstream / name).read_bytes()
+        table = "about_files/subversive/ATTRIBUTION.html"
+        link = f'<a href="{table}">Source and license</a>'
+        for about, expected in ((link, "matched"), (table, "notice-gap"),
+                                ("<!--" + link + "-->", "notice-gap"),
+                                (f'<a href="elsewhere">{table}</a>', "notice-gap")):
+            with self.subTest(about=about):
+                self.files["about.html"] = about.encode()
+                self.assertEqual(self.rows()[-1][-1], expected)
 
     def test_duplicate_entry_is_not_merged(self):
         site = BytesIO()

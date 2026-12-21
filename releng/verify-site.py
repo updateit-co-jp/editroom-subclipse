@@ -9,16 +9,16 @@ from zipfile import ZipFile
 
 BUNDLES = {
     "org.tigris.subversion.clientadapter",
-    "org.tigris.subversion.subclipse.core",
-    "org.tigris.subversion.subclipse.ui",
-    "org.tigris.subversion.subclipse.graph",
-    "org.tigris.subversion.subclipse.mylyn",
-    "com.collabnet.subversion.merge",
+    "jp.updateit.subclipse.core",
+    "jp.updateit.subclipse.ui",
+    "jp.updateit.subclipse.graph",
+    "jp.updateit.subclipse.mylyn",
+    "jp.updateit.subclipse.merge",
 }
 FEATURES = {
-    "org.tigris.subversion.subclipse",
-    "org.tigris.subversion.subclipse.graph.feature",
-    "org.tigris.subversion.subclipse.mylyn.feature",
+    "jp.updateit.subclipse",
+    "jp.updateit.subclipse.graph.feature",
+    "jp.updateit.subclipse.mylyn.feature",
 }
 
 
@@ -37,7 +37,7 @@ def check_bundle(jar, name):
     manifest = jar.read("META-INF/MANIFEST.MF").decode().replace("\r\n ", "")
     if 'osgi.ee;filter:="(&(osgi.ee=JavaSE)(version=21))"' not in manifest:
         raise SystemExit(f"{name}: missing JavaSE-21")
-    if name.startswith("plugins/org.tigris.subversion.subclipse.ui_"):
+    if name.startswith("plugins/jp.updateit.subclipse.ui_"):
         check_context_help(jar)
     # Nested third-party JARs are not compiled by this build.
     classes = [path for path in jar.namelist() if path.endswith(".class")]
@@ -59,7 +59,7 @@ def check_context_help(jar):
     # The shipped interface contains the fully qualified Help IDs as String constants.
     ids = jar.read("org/tigris/subversion/subclipse/ui/IHelpContextIds.class")
     expected = {s.decode("ascii") for s in re.findall(
-        rb"org\.tigris\.subversion\.subclipse\.ui\.([a-z0-9_]+_context)", ids)}
+        rb"jp\.updateit\.subclipse\.ui\.([a-z0-9_]+_context)", ids)}
     if not expected:
         raise SystemExit("No context IDs in IHelpContextIds")
     for prefix in ("", "nl/ja/"):
@@ -106,10 +106,53 @@ def check_distribution_notices(jar, name):
             raise SystemExit(f"{name}: historical license still included: {path}")
 
 
+
+CORE_FEATURE = "jp.updateit.subclipse"
+LINUX_FEATURE = CORE_FEATURE + ".javahl.linux"
+LEGACY_PRODUCT = "org.tigris.subversion.subclipse"
+
+
+def check_p2_identity(archive, *, javahl=False):
+    with ZipFile(BytesIO(archive.read("content.jar"))) as content:
+        units = ElementTree.fromstring(content.read("content.xml")).findall("units/unit")
+    by_id = {}
+    for unit in units:
+        by_id.setdefault(unit.get("id"), []).append(unit)
+    retired = (LEGACY_PRODUCT, "com.collabnet.subversion.merge")
+    def retired_id(identifier):
+        return any(identifier == p or identifier.startswith(p + ".") for p in retired)
+    for unit in units:
+        refs = [unit.get("id")]
+        refs.extend(e.get("id", "") for e in unit.findall("update"))
+        refs.extend(e.get("name", "") for e in unit.findall("requires/required")
+                    if e.get("namespace") == "org.eclipse.equinox.p2.iu")
+        if any(retired_id(ref) for ref in refs):
+            raise SystemExit(f"p2 unit {unit.get('id')} claims a prior product identity: {refs}")
+    roots = {CORE_FEATURE}
+    if javahl:
+        roots.add(LINUX_FEATURE)
+    else:
+        roots.update({CORE_FEATURE + ".graph.feature", CORE_FEATURE + ".mylyn.feature"})
+    for feature in sorted(roots):
+        group = feature + ".feature.group"
+        roots_found = by_id.get(group, [])
+        if len(roots_found) != 1:
+            raise SystemExit(f"p2: expected one {group}")
+        root = roots_found[0]
+        update = root.find("update")
+        if update is None or update.get("id") != group:
+            raise SystemExit(f"p2: {group} must only update its own root")
+    if javahl:
+        group = by_id[LINUX_FEATURE + ".feature.group"][0]
+        if group.find(f"requires/required[@name='{CORE_FEATURE}.feature.group']") is None:
+            raise SystemExit("Linux JavaHL p2 feature missing the fork's main feature dependency")
+    print("p2 identities and update roots verified:", ", ".join(sorted(roots)))
+
 def verify():
     base = Path(__file__).resolve().parent
     site, = (base / "update-site/target").glob("*.zip")
     with ZipFile(site) as archive:
+        check_p2_identity(archive)
         for folder, expected, check in (("plugins", BUNDLES, check_bundle),
                                         ("features", FEATURES, check_feature)):
             found = set()
@@ -136,6 +179,7 @@ def check_javahl_site():
         ),
     }
     with ZipFile(site) as archive:
+        check_p2_identity(archive, javahl=True)
         for bundle, required in bundles.items():
             name, = (name for name in archive.namelist()
                      if name.startswith(f"plugins/{bundle}_") and name.endswith(".jar"))
@@ -154,10 +198,10 @@ def check_javahl_site():
 
 
 def check_lucide_notices(jar, name):
-    if name.startswith("plugins/org.tigris.subversion.subclipse.ui_"):
+    if name.startswith("plugins/jp.updateit.subclipse.ui_"):
         icons = "icons/full/lucide/"
-    elif name.startswith(("plugins/org.tigris.subversion.subclipse.graph_",
-                          "plugins/com.collabnet.subversion.merge_")):
+    elif name.startswith(("plugins/jp.updateit.subclipse.graph_",
+                          "plugins/jp.updateit.subclipse.merge_")):
         icons = "icons/lucide/"
     else:
         return

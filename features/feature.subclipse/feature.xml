@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <feature
-      id="org.tigris.subversion.subclipse"
-      label="Subclipse"
+      id="jp.updateit.subclipse"
+      label="udi-subclipse"
       version="4.3.5.qualifier"
-      provider-name="Subclipse"
-      plugin="org.tigris.subversion.subclipse.core">
+      provider-name="Update It"
+      plugin="jp.updateit.subclipse.core">
 
    <description>
       %description
@@ -38,21 +38,21 @@
    </requires>
 
    <plugin
-         id="org.tigris.subversion.subclipse.core"
+         id="jp.updateit.subclipse.core"
          download-size="0"
          install-size="0"
          version="0.0.0"
          unpack="false"/>
 
    <plugin
-         id="org.tigris.subversion.subclipse.ui"
+         id="jp.updateit.subclipse.ui"
          download-size="0"
          install-size="0"
          version="0.0.0"
          unpack="false"/>
 
    <plugin
-         id="com.collabnet.subversion.merge"
+         id="jp.updateit.subclipse.merge"
          download-size="0"
          install-size="0"
          version="0.0.0"

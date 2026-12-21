@@ -59,6 +59,7 @@ import org.tigris.subversion.subclipse.ui.ISVNUIConstants;
 import org.tigris.subversion.subclipse.ui.Policy;
 import org.tigris.subversion.subclipse.ui.SVNUIPlugin;
 import org.tigris.subversion.subclipse.ui.history.ChangePathsTreeViewer;
+import org.tigris.subversion.subclipse.ui.history.HistoryFetchLimit;
 import org.tigris.subversion.subclipse.ui.history.HistoryFolder;
 import org.tigris.subversion.subclipse.ui.history.HistoryTableProvider;
 import org.tigris.subversion.subclipse.ui.settings.ProjectProperties;
@@ -353,7 +354,7 @@ public class HistoryDialog extends SubclipseTrayDialog {
                         revisionStart,
                         revisionEnd,
                         stopOnCopy,
-                        limit + 1,
+                        HistoryFetchLimit.withLookahead(entriesToFetch),
                         tagManager);
                 long entriesLength = entries.length;
                 if (entriesLength > limit) {
@@ -401,7 +402,7 @@ public class HistoryDialog extends SubclipseTrayDialog {
                         revisionStart,
                         revisionEnd,
                         stopOnCopy,
-                        limit + 1,
+                        HistoryFetchLimit.withLookahead(entriesToFetch),
                         tagManager);
                 long entriesLength = nextEntries.length;
                 if (entriesLength > limit) {
