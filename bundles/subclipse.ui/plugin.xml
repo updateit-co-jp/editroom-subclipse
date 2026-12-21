@@ -569,7 +569,7 @@
          
         <action
                label="%ShowRevisionPropertiesAction.label"
-               helpContextId="jp.updateit.subclipse.ui.team_show_svn_properties_action_context"
+               helpContextId="jp.updateit.subclipse.ui.rev_properties_view_context"
                class="org.tigris.subversion.subclipse.ui.actions.ShowSvnRevPropertiesAction"
                tooltip="%ShowRevisionPropertiesAction.tooltip"
                menubarPath="team.main/group4"
@@ -578,7 +578,7 @@
        
          <action
                label="%ShowSvnPropertiesAction.label"
-               helpContextId="jp.updateit.subclipse.ui.team_show_svn_properties_action_context"
+               helpContextId="jp.updateit.subclipse.ui.properties_view_context"
                class="org.tigris.subversion.subclipse.ui.actions.ShowSvnPropertiesAction"
                tooltip="%ShowSvnPropertiesAction.tooltip"
                menubarPath="team.main/group4"
@@ -1303,7 +1303,7 @@ For example:
                 definitionId="jp.updateit.subclipse.ui.showsvnproperties"
 				label="%ShowSvnPropertiesAction.label"
 				icon="icons/full/cview16/props_view.gif"
-                helpContextId="jp.updateit.subclipse.ui.team_show_svn_properties_action_context"
+                helpContextId="jp.updateit.subclipse.ui.properties_view_context"
 				class="org.tigris.subversion.subclipse.ui.actions.ShowSvnPropertiesAction"
 				tooltip="%ShowSvnPropertiesAction.tooltip"
                 menubarPath="jp.updateit.subclipse.svnmenu/SVNGroupMenu3"

@@ -50,7 +50,7 @@ if [[ "$with_javahl" == true ]]; then
         cd "$project"
         python3 -c 'from pathlib import Path; site, = Path("releng/javahl-site/target").glob("*.zip"); print("jar:" + site.resolve().as_uri() + "!/")'
     )
-    javahl_feature=jp.updateit.subclipse.javahl.linux.feature.group
+    javahl_feature=jp.updateit.subclipse.javahl.linux.integration.feature.group
     director -repository "$javahl_site" -installIU "$javahl_feature"
     director -listInstalledRoots | grep -F "$javahl_feature/"
 fi
