@@ -3,6 +3,23 @@
 set -euo pipefail
 sdk=$(realpath "$1")
 site=$(realpath "$2")
+python3 -B - "$site" <<'PY'
+from io import BytesIO
+from sys import argv
+from xml.etree import ElementTree
+from zipfile import ZipFile
+
+with ZipFile(argv[1]) as site:
+    assert not any(n.startswith("plugins/org.eclipse.jdt.") for n in site.namelist())
+    with ZipFile(BytesIO(site.read("content.jar"))) as content:
+        root = ElementTree.fromstring(content.read("content.xml"))
+ui, = [unit for unit in root.findall("./units/unit") if unit.get("id") == "jp.updateit.subclipse.ui"]
+jdt, = [
+    requirement for requirement in ui.findall("./requires/required")
+    if requirement.get("namespace") == "java.package" and requirement.get("name") == "org.eclipse.jdt.core"
+]
+assert jdt.get("optional") == "true" and jdt.get("greedy") == "false", jdt.attrib
+PY
 src=$(cd "$(dirname "$0")" && pwd)
 work=$(mktemp -d "${RUNNER_TEMP:-/tmp}/jdt-commit-warning.XXXXXXXX")
 cd "$work"
