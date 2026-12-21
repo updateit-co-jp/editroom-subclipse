@@ -128,9 +128,7 @@ public class CommitCommentArea extends DialogArea {
       cc.setLayoutData(new GridData(GridData.FILL_BOTH));
 
       SourceViewer sourceViewer =
-          new SourceViewer(
-              cc, null, null, true,
-              SWT.MULTI | SWT.V_SCROLL | (mustWrapWord() ? SWT.WRAP : SWT.H_SCROLL));
+          new SourceViewer(cc, null, null, true, SWT.MULTI | SWT.V_SCROLL | SWT.H_SCROLL);
 
       if (modifyListener != null) {
         sourceViewer.getTextWidget().addModifyListener(modifyListener);
@@ -195,6 +193,7 @@ public class CommitCommentArea extends DialogArea {
               event.gc.setForeground(oldColor);
             }
           });
+      fTextField.setWordWrap(mustWrapWord());
 
       MenuManager menuManager = new MenuManager();
       IMenuListener listener =

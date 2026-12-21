@@ -122,19 +122,29 @@ public class MacCommitInputProbe implements IApplication {
                 wizard = shell;
                 editor = matches.get(0);
                 System.out.println("Actual Team Commit shell: " + shell.getText());
-                editor.addListener(SWT.KeyDown, ev -> keyEvents++);
-                var caret = editor.getLocationAtOffset(0);
-                System.out.printf("Initial comment bounds=%s, caret=%s, client=%s%n",
-                    editor.getBounds(), caret, editor.getClientArea());
-                check(editor.getBounds().y >= 0 && caret.y >= 0
-                    && caret.y + editor.getLineHeight() <= editor.getClientArea().height,
-                    "first comment line is clipped before any resize");
-                click();
-                display.timerExec(450, this::typeAscii);
+                // The shell can become observable during JFace's open call, before queued
+                // layout and activation have run. Do not click until these first UI events settle.
+                display.asyncExec(() -> display.timerExec(250, this::checkInitialEditor));
                 return;
             }
             if (System.currentTimeMillis() < end) display.timerExec(120, this::detectDialog);
             else throw new IllegalStateException("real commit editor did not open");
+        } catch (Throwable ex) {
+            stop(ex);
+        }
+    }
+
+    private void checkInitialEditor() {
+        try {
+            editor.addListener(SWT.KeyDown, ev -> keyEvents++);
+            var caret = editor.getLocationAtOffset(0);
+            System.out.printf("Initial comment bounds=%s, caret=%s, client=%s%n",
+                editor.getBounds(), caret, editor.getClientArea());
+            check(editor.getBounds().y >= 0 && caret.y >= 0
+                && caret.y + editor.getLineHeight() <= editor.getClientArea().height,
+                "first comment line is clipped before any resize");
+            click();
+            display.timerExec(450, this::typeAscii);
         } catch (Throwable ex) {
             stop(ex);
         }

@@ -4,6 +4,10 @@ permissions:
   contents: read
 jobs:
   mac:
+    strategy:
+      fail-fast: false
+      matrix:
+        patch: ['false', 'true']
     runs-on: macos-15
     timeout-minutes: 12
     steps:
@@ -15,4 +19,17 @@ jobs:
         java-version: '25'
         distribution: temurin
     - name: Real Eclipse 4.42 Team Commit on the published dev7 package
-      run: bash releng/diagnostics/run-mac-commit-input.sh
+      env:
+        PATCH_FIRST_LAYOUT: ${{ matrix.patch }}
+      run: |
+        set -euo pipefail
+        if [[ "$PATCH_FIRST_LAYOUT" == true ]]; then
+          bash releng/diagnostics/run-mac-commit-input.sh | tee "$RUNNER_TEMP/input.log"
+          grep -F 'PASS real macOS Team Commit' "$RUNNER_TEMP/input.log"
+        else
+          if bash releng/diagnostics/run-mac-commit-input.sh 2>&1 | tee "$RUNNER_TEMP/input.log"; then
+            echo 'Expected failure on the released dev7 archive'
+            exit 1
+          fi
+          grep -F 'first comment line is clipped before any resize' "$RUNNER_TEMP/input.log"
+        fi
