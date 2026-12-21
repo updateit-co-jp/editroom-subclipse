@@ -121,6 +121,7 @@ class Runner:
             "Require-Bundle: org.eclipse.core.runtime,org.eclipse.equinox.app,\n"
             " org.eclipse.equinox.preferences,org.tigris.subversion.clientadapter,\n"
             f" {CORE_BUNDLE},{UI_BUNDLE},\n"
+            " org.eclipse.core.resources,org.eclipse.team.core,\n"
             " org.eclipse.swt,org.eclipse.jface,org.eclipse.ui\n"
             "Import-Package: org.osgi.framework,org.osgi.service.prefs\n\n", encoding="ascii")
         plugin = output / "plugin.xml"
@@ -141,7 +142,8 @@ class Runner:
         classes.mkdir()
         self.run("probe-compile", [str(self.jdk_bin / "javac"), "--release", "21", "-proc:none",
                                   "-cp", os.pathsep.join([str(api), str(eclipse / "plugins" / "*")]),
-                                  "-d", str(classes), str(HERE / "EclipseLinuxSmoke.java")])
+                                  "-d", str(classes), str(HERE / "EclipseLinuxSmoke.java"),
+                                  str(HERE / "CommitSelectionSmoke.java")])
         jar = output / (PROBE + "_1.0.0.jar")
         self.run("probe-jar", [str(self.jdk_bin / "jar"), "cfm", str(jar), str(manifest),
                               "-C", str(output), plugin.name, "-C", str(classes), "."])

@@ -180,6 +180,10 @@ public final class EclipseLinuxSmoke implements IApplication {
           display.asyncExec(() -> {
             try {
               saveAndReopenPreferences(display, mode);
+              if (mode.equals("fresh")) {
+                var workbenchShell = PlatformUI.getWorkbench().getActiveWorkbenchWindow().getShell();
+                CommitSelectionSmoke.run(workbenchShell);
+              }
               completed.set(true);
             } catch (Throwable error) {
               failure.set(error);
