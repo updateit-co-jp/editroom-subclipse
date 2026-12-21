@@ -44,6 +44,7 @@ public class MacCommitInputProbe implements IApplication {
     private long end;
     private boolean complete;
     private int keyEvents;
+    private int leftClicks;
 
     @Override public Object start(IApplicationContext context) {
         var args = (String[]) context.getArguments().get(IApplicationContext.APPLICATION_ARGS);
@@ -137,6 +138,9 @@ public class MacCommitInputProbe implements IApplication {
     private void checkInitialEditor() {
         try {
             editor.addListener(SWT.KeyDown, ev -> keyEvents++);
+            editor.addListener(SWT.MouseDown, ev -> {
+                if (ev.button == 1) leftClicks++;
+            });
             var caret = editor.getLocationAtOffset(0);
             System.out.printf("Initial comment bounds=%s, caret=%s, client=%s%n",
                 editor.getBounds(), caret, editor.getClientArea());
@@ -171,7 +175,8 @@ public class MacCommitInputProbe implements IApplication {
 
     private void typeAscii() {
         try {
-            check(editor.isFocusControl(), "first click did not focus the visible comment editor");
+            check(leftClicks == 1 && editor.isFocusControl(),
+                "the first click was not delivered to the visible comment editor");
             for (char c : "abc".toCharArray()) {
                 for (int kind : new int[]{SWT.KeyDown, SWT.KeyUp}) {
                     Event ev = new Event(); ev.type = kind; ev.character = c; ev.keyCode = c;
