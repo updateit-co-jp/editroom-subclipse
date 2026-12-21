@@ -149,7 +149,7 @@ def verify(path):
             for fragment in fragments:
                 check(filters(requirements[fragment]) == fragment_filters[fragment] == filters(units[fragment]),
                       f"{root}: incorrect dependency/fragment platform filter for {fragment}")
-            print(label, filters(unit))
+            print(root, filters(unit))
 
         payloads = {}
         for artifact in metadata("artifacts").findall("artifacts/artifact"):
