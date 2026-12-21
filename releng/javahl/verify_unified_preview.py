@@ -77,6 +77,10 @@ def verify(path):
             check(identifier not in units, f"more than one IU or version for {identifier}")
             units[identifier] = unit
         required_roots = {PRODUCT, OPTIONAL_JAVAHL}
+        group_property = "org.eclipse.equinox.p2.type.group"
+        flat_visible = {name for name, unit in units.items()
+                        if unit.find(f"properties/property[@name='{group_property}'][@value='true']") is not None}
+        check(flat_visible == required_roots, f"unexpected selectable groups in flat view: {flat_visible}")
         categories = [u for u in units.values()
                       if u.find("properties/property[@name='org.eclipse.equinox.p2.type.category']") is not None]
         check(len(categories) == 1, "expected exactly one visible category")
