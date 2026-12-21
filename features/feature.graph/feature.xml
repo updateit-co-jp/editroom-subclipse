@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <feature
-      id="org.tigris.subversion.subclipse.graph.feature"
+      id="jp.updateit.subclipse.graph.feature"
       label="Subversion Revision Graph"
       version="4.3.5.qualifier"
-      provider-name="Subclipse"
-      plugin="org.tigris.subversion.subclipse.graph">
+      provider-name="Update It"
+      plugin="jp.updateit.subclipse.graph">
 
    <description>
       Subversion Revision Graph for Subclipse
@@ -19,13 +19,13 @@
       <import plugin="org.eclipse.team.ui"/>
       <import plugin="org.eclipse.jface.text"/>
       <import plugin="org.eclipse.ui.editors"/>
-      <import plugin="org.tigris.subversion.subclipse.ui"/>
+      <import plugin="jp.updateit.subclipse.ui"/>
       <import plugin="org.eclipse.draw2d"/>
       <import plugin="org.eclipse.gef"/>
    </requires>
 
    <plugin
-         id="org.tigris.subversion.subclipse.graph"
+         id="jp.updateit.subclipse.graph"
          download-size="0"
          install-size="0"
          version="0.0.0"

@@ -22,7 +22,7 @@ import org.osgi.framework.BundleContext;
  */
 public class SubclipseTeamPlugin extends AbstractUIPlugin implements IStartup {
 
-  public static final String PLUGIN_ID = "org.tigris.subversion.subclipse.mylyn";
+  public static final String PLUGIN_ID = "jp.updateit.subclipse.mylyn";
 
   private static SubclipseTeamPlugin plugin;
 

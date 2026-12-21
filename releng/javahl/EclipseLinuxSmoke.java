@@ -44,7 +44,8 @@ public final class EclipseLinuxSmoke implements IApplication {
   private static final String ORIGINAL = "repository original\n";
   private static final String CHANGED = "this text came from the existing working copy\n";
   private static final String NATIVE = "jp.updateit.subclipse.javahl";
-  private static final String UI = "org.tigris.subversion.subclipse.ui";
+  private static final String UI = "jp.updateit.subclipse.ui";
+  private static final String OLD_UI = "org.tigris.subversion.subclipse.ui";
   private static volatile String wrapperCase;
   private static Thread fixtureThread;
   private static int availabilityCalls;
@@ -81,7 +82,7 @@ public final class EclipseLinuxSmoke implements IApplication {
       wrapperCase = mode;
     }
     require(
-        Platform.getBundle(SVNProviderPlugin.ID).getVersion().toString().equals(args[3]),
+        org.osgi.framework.FrameworkUtil.getBundle(SVNProviderPlugin.class).getVersion().toString().equals(args[3]),
         "unexpected Subclipse core version");
     if (mode.equals("fresh")) {
       var elements = Platform.getExtensionRegistry().getConfigurationElementsFor("org.eclipse.ui.startup");
@@ -354,7 +355,7 @@ public final class EclipseLinuxSmoke implements IApplication {
   }
 
   private static void testLocalRepository(String mode, Path root, String version, boolean migrateSvnKit) throws Exception {
-    var preferences = InstanceScope.INSTANCE.getNode("org.tigris.subversion.subclipse.ui");
+    var preferences = InstanceScope.INSTANCE.getNode(OLD_UI);
     Bundle legacy = Platform.getBundle(LEGACY);
     var core = SVNProviderPlugin.getPlugin();
     boolean old = mode.equals("legacy");
@@ -386,10 +387,12 @@ public final class EclipseLinuxSmoke implements IApplication {
       require(
           manager.getSvnClientInterface().equals("javahl"), "JavaHL not selected by Subclipse");
       if (mode.equals("upgrade")) {
-        require("svnkit".equals(preferences.get("pref_svninterface", "")), "legacy preference");
+        require("svnkit".equals(preferences.get("pref_svninterface", "")), "legacy preference was modified");
+        require(InstanceScope.INSTANCE.getNode(UI).get("udi.p2smoke.marker", null) == null,
+            "fork imported an upstream preference without consent");
         require(
             "keep-through-upgrade".equals(preferences.get("udi.p2smoke.marker", "")),
-            "workspace preference did not survive");
+            "legacy preference was modified");
         require((legacy != null) == migrateSvnKit, "legacy feature setting not preserved");
         require(legacy == null || legacy.getState() != Bundle.ACTIVE, "legacy adapter must stay inactive");
       } else {
@@ -440,10 +443,10 @@ public final class EclipseLinuxSmoke implements IApplication {
           Files.writeString(existing.resolve(SAMPLE), CHANGED);
         } else {
           require(
-              Arrays.stream(repositories.getKnownRepositories(null)).anyMatch(
+              Arrays.stream(repositories.getKnownRepositories(null)).noneMatch(
                   site -> repo.equals(site.getUrl())
                       && "retained Linux fixture".equals(site.getLabel())),
-              "registered legacy repository missing");
+              "fork imported a legacy repository registration without consent");
           exercise(client, repo, existing, root.resolve("migration observer"), CHANGED);
           require(legacy == null || legacy.getState() != Bundle.ACTIVE, "SVNKit activated after upgrade");
         }

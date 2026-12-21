@@ -162,7 +162,7 @@ public class ShowAnnotationOperation extends SVNOperation {
                             annotateBlocks, Policy.subMonitorFor(monitor, 20));
                     editor.showRevisionInformation(
                         information,
-                        "org.tigris.subversion.subclipse.quickdiff.providers.SVNReferenceProvider"); //$NON-NLS-1$
+                        "jp.updateit.subclipse.quickdiff.providers.SVNReferenceProvider"); //$NON-NLS-1$
 
                   } else {
                     try {
@@ -173,7 +173,7 @@ public class ShowAnnotationOperation extends SVNOperation {
                         try {
                           PlatformUI.getWorkbench()
                               .showPerspective(
-                                  "org.tigris.subversion.subclipse.ui.svnPerspective",
+                                  "jp.updateit.subclipse.ui.svnPerspective",
                                   window); //$NON-NLS-1$
                         } catch (WorkbenchException e1) {
                           // If this does not work we will just open the view in the

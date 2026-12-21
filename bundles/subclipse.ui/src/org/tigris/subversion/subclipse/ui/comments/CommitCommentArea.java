@@ -619,9 +619,9 @@ public class CommitCommentArea extends DialogArea {
   void openCommentTemplatesPreferencePage() {
     PreferencesUtil.createPreferenceDialogOn(
             null,
-            "org.tigris.subversion.subclipse.ui.CommentTemplatesPreferences", //$NON-NLS-1$
+            "jp.updateit.subclipse.ui.CommentTemplatesPreferences", //$NON-NLS-1$
             new String[] {
-              "org.tigris.subversion.subclipse.ui.CommentTemplatesPreferences"
+              "jp.updateit.subclipse.ui.CommentTemplatesPreferences"
             }, //$NON-NLS-1$
             null)
         .open();

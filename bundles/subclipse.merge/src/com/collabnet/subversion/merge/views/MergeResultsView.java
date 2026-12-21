@@ -85,7 +85,7 @@ public class MergeResultsView extends ViewPart {
   private OpenFileInSystemEditorAction openAction;
 
   public static final String ID =
-      "com.collabnet.subversion.merge.views.MergeResultsView"; //$NON-NLS-1$
+      "jp.updateit.subclipse.merge.views.MergeResultsView"; //$NON-NLS-1$
   public static final String LAYOUT_PREFERENCE = "MergeResultsView_layout";; // $NON-NLS-1$
   public static final String CONFLICTS_ONLY_PREFERENCE =
       "MergeResultsView_conflictsOnly";; //$NON-NLS-1$

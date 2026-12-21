@@ -15,8 +15,12 @@ import platform
 from zipfile import ZipFile
 
 
-CORE_IU = "org.tigris.subversion.subclipse.feature.group"
-CORE_BUNDLE = "org.tigris.subversion.subclipse.core"
+CORE_IU = "jp.updateit.subclipse.feature.group"
+CORE_BUNDLE = "jp.updateit.subclipse.core"
+UI_BUNDLE = "jp.updateit.subclipse.ui"
+OLD_CORE_IU = "org.tigris.subversion.subclipse.feature.group"
+OLD_CORE_BUNDLE = "org.tigris.subversion.subclipse.core"
+OLD_UI_BUNDLE = "org.tigris.subversion.subclipse.ui"
 LEGACY_IU = "org.tigris.subversion.clientadapter.svnkit.feature.feature.group"
 PROBE = "jp.updateit.subclipse.p2smoke"
 HERE = Path(__file__).resolve().parent
@@ -119,7 +123,7 @@ class Runner:
             "Bundle-RequiredExecutionEnvironment: JavaSE-21\n"
             "Require-Bundle: org.eclipse.core.runtime,org.eclipse.equinox.app,\n"
             " org.eclipse.equinox.preferences,org.tigris.subversion.clientadapter,\n"
-            " org.tigris.subversion.subclipse.core,org.tigris.subversion.subclipse.ui,\n"
+            f" {CORE_BUNDLE},{UI_BUNDLE},\n"
             " org.eclipse.swt,org.eclipse.jface,org.eclipse.ui\n"
             "Import-Package: org.osgi.framework,org.osgi.service.prefs\n\n", encoding="ascii")
         plugin = output / "plugin.xml"
@@ -141,6 +145,17 @@ class Runner:
         jar = output / (PROBE + "_1.0.0.jar")
         self.run("probe-jar", [str(self.jdk_bin / "jar"), "cfm", str(jar), str(manifest),
                               "-C", str(output), plugin.name, "-C", str(classes), "."])
+        old = output / "legacy" / jar.name
+        old.parent.mkdir()
+        manifest.write_text(manifest.read_text(encoding="ascii")
+                            .replace(CORE_BUNDLE, OLD_CORE_BUNDLE)
+                            .replace(UI_BUNDLE, OLD_UI_BUNDLE), encoding="ascii")
+        self.run("probe-jar-legacy", [str(self.jdk_bin / "jar"), "cfm", str(old), str(manifest),
+                                     "-C", str(output), plugin.name, "-C", str(classes), "."])
+        manifest.write_text(manifest.read_text(encoding="ascii")
+                            .replace(OLD_CORE_BUNDLE, CORE_BUNDLE)
+                            .replace(OLD_UI_BUNDLE, UI_BUNDLE), encoding="ascii")
+        self.legacy_probe = old
         stub = output / "fixture" / jar.name
         stub.parent.mkdir()
         extension = (
@@ -198,7 +213,7 @@ class Runner:
                 if not row.startswith(PROBE + ",")]
         config.write_text("\n".join(rows + [f"{PROBE},1.0.0,plugins/{target.name},4,false"]) + "\n",
                           encoding="utf-8")
-        core_version, _ = self.bundle(eclipse, CORE_BUNDLE)
+        core_version, _ = self.bundle(eclipse, OLD_CORE_BUNDLE if mode == "legacy" else CORE_BUNDLE)
         command = self.java_args(eclipse, native_search) + [
             "-clean", "-data", str(workspace), "-application", PROBE + ".run",
             mode, str(self.fixture), self.args.version, core_version,
@@ -244,23 +259,32 @@ class Runner:
         suffix = variant + ("-with-svnkit" if legacy_svnkit else "")
         upgrade = self.unpack_sdk(self.root / ("upgrade" + suffix))
         legacy = p2_location(legacy_site or self.args.legacy)
-        legacy_ius = CORE_IU
+        legacy_ius = OLD_CORE_IU
         if legacy_svnkit:
             legacy += "," + p2_location(legacy_svnkit)
             legacy_ius += "," + LEGACY_IU
         self.director("old-install" + suffix, upgrade, "-repository", legacy, "-installIU", legacy_ius)
-        old_version = self.installed_root("old-list" + suffix, upgrade, CORE_IU)
+        old_version = self.installed_root("old-list" + suffix, upgrade, OLD_CORE_IU)
         require(old_version != fresh_version, f"{release} and candidate must have distinct p2 versions")
         if legacy_svnkit:
             old_svnkit = self.installed_root("old-svnkit-root" + suffix, upgrade, LEGACY_IU)
         workspace = self.root / ("upgrade-workspace" + suffix)
-        self.probe("legacy", upgrade, jar, workspace, installed_svnkit=bool(legacy_svnkit), variant=variant)
+        self.probe("legacy", upgrade, self.legacy_probe, workspace,
+                   installed_svnkit=bool(legacy_svnkit), variant=variant)
+        # An installed test application must not keep the old core alive during replacement.
+        target = upgrade / "plugins" / self.legacy_probe.name
+        target.unlink()
+        config = self.bundle_cfg(upgrade)
+        config.write_text("\n".join(row for row in config.read_text(encoding="utf-8").splitlines()
+                                   if not row.startswith(PROBE + ",")) + "\n", encoding="utf-8")
         # The old dependency repository is deliberately not passed to the replacement operation.
         self.director("replace" + suffix, upgrade, "-repository", candidate,
-                      "-uninstallIU", f"{CORE_IU}/{old_version}",
+                      "-uninstallIU", f"{OLD_CORE_IU}/{old_version}",
                       "-installIU", CORE_IU + "," + self.args.feature)
         require(self.installed_root("replaced-list" + suffix, upgrade, CORE_IU) == fresh_version,
                 "p2 did not install the same core root as the fresh install")
+        roots = self.director("replaced-roots" + suffix, upgrade, "-listInstalledRoots")
+        require(OLD_CORE_IU + "/" not in roots, "legacy root remains after explicit replacement")
         if legacy_svnkit:
             require(self.installed_root("replaced-svnkit-root" + suffix, upgrade, LEGACY_IU) == old_svnkit,
                     f"p2 did not preserve the independent {release} SVNKit root")
@@ -336,7 +360,7 @@ class Runner:
             self.fixture = self.root / "fixture-dev2-with-svnkit"
             self.fixture.mkdir()
             self.upgrade(candidate, fresh_version, jar, self.args.legacy_svnkit, legacy_site=legacy_dev2)
-            print("PASS: upgrade from published dev2 with its independent SVNKit root", flush=True)
+            print("PASS: explicit replacement of published dev2 with its independent SVNKit root", flush=True)
 
         # Use a second fresh process and profile. Deliberately remove only the fragment's
         # client library; keep a complete, valid native alternative on java.library.path.
@@ -370,7 +394,7 @@ def main():
     for key in ("site", "work", "legacy", "legacy-dev2", "eclipse", "legacy-svnkit"):
         p.add_argument("--" + key, type=Path, required=True)
     args = p.parse_args()
-    args.feature = "jp.updateit.subclipse.javahl.linux.feature.group"
+    args.feature = "jp.updateit.subclipse.javahl.linux.integration.feature.group"
     args.version = "1.15.0"
     Runner(args).execute()
 

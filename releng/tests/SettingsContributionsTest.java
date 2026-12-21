@@ -21,7 +21,7 @@ public class SettingsContributionsTest {
             .parse(new File("bundles/subclipse.ui/plugin.xml"));
     String commands = "/plugin/extension[@point='org.eclipse.ui.commands']/command/@id";
     Set<String> missing = values(plugin, "//action/@definitionId");
-    missing.removeIf(id -> !id.startsWith("org.tigris.subversion.subclipse."));
+    missing.removeIf(id -> !id.startsWith("jp.updateit.subclipse."));
     missing.removeAll(values(plugin, commands));
 
     String prefs = "/plugin/extension[@point='org.eclipse.ui.preferencePages']/page";

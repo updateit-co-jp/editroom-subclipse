@@ -22,7 +22,7 @@ def marker(unit, path, attr, value):
     return matches[0]
 
 
-marker("org.tigris.subversion.subclipse.core", "provides/provided", "version", "1.0.0")
+marker("jp.updateit.subclipse.core", "provides/provided", "version", "1.0.0")
 if args.javahl:
     req = marker("jp.updateit.subclipse.javahl", "requires/required", "range", "[1.0.0,2.0.0)")
     if req.get("optional") == "true" or req.get("min") == "0" or req.find("filter") is not None:

@@ -59,3 +59,5 @@ python3 releng/verify-site.py
 ## 上流について
 
 このプロジェクトは [Subclipse](https://github.com/subclipse/subclipse) をもとにしています。上流の Eclipse Marketplace 向け更新サイトや SVNKit の配布案内は、このフォークの配布先・動作要件とは無関係です。
+
+新しい製品 ID の版は、従来の導入からの通常更新ではありません。[別の Eclipse での導入と既存作業の扱い](docs/fork-identity.md)を参照してください。

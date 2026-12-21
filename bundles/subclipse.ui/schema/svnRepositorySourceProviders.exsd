@@ -1,9 +1,9 @@
 <?xml version='1.0' encoding='UTF-8'?>
 
-<schema targetNamespace="org.tigris.subversion.subclipse.ui">
+<schema targetNamespace="jp.updateit.subclipse.ui">
 <annotation>
       <appInfo>
-         <meta.schema plugin="org.tigris.subversion.subclipse.ui" id="org.tigris.subversion.subclipse.ui.svnRepositorySourceProviders" name="SVN Repository Source Providers"/>
+         <meta.schema plugin="jp.updateit.subclipse.ui" id="jp.updateit.subclipse.ui.svnRepositorySourceProviders" name="SVN Repository Source Providers"/>
       </appInfo>
       <documentation>
          

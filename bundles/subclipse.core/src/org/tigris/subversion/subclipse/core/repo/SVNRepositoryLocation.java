@@ -79,9 +79,9 @@ public class SVNRepositoryLocation implements ISVNRepositoryLocation, IUserInfo,
 
   // fields needed for caching the password
   public static final String INFO_PASSWORD =
-      "org.tigris.subversion.subclipse.core.password"; //$NON-NLS-1$
+      "jp.updateit.subclipse.core.password"; //$NON-NLS-1$
   public static final String INFO_USERNAME =
-      "org.tigris.subversion.subclipse.core.username"; //$NON-NLS-1$
+      "jp.updateit.subclipse.core.username"; //$NON-NLS-1$
   public static final String AUTH_SCHEME = ""; // $NON-NLS-1$
   public static final URL FAKE_URL;
 
@@ -95,7 +95,7 @@ public class SVNRepositoryLocation implements ISVNRepositoryLocation, IUserInfo,
   static {
     URL temp = null;
     try {
-      temp = new URL("http://org.tigris.subversion.subclipse.core"); // $NON-NLS-1$
+      temp = new URL("http://jp.updateit.subclipse.core"); // $NON-NLS-1$
     } catch (MalformedURLException e) {
     }
     // The protection space is defined by this url and realm (AUTH_SCHEME)

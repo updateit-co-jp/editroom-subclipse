@@ -780,7 +780,7 @@ public class Cache {
     else f = resource.getWorkspace().getRoot().getRawLocation().toFile();
     f = new File(f, ".metadata");
     f = new File(f, ".plugins");
-    f = new File(f, "org.tigris.subversion.subclipse.graph");
+    f = new File(f, "jp.updateit.subclipse.graph");
     return f;
   }
 

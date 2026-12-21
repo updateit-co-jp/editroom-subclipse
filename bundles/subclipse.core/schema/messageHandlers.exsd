@@ -3,7 +3,7 @@
 <schema targetNamespace="com.collabnet.ccf.ui">
 <annotation>
       <appInfo>
-         <meta.schema plugin="org.tigris.subversion.subclipse.core" id="org.tigris.subversion.subclipse.core.messageHandlers" name="Message Handlers"/>
+         <meta.schema plugin="jp.updateit.subclipse.core" id="jp.updateit.subclipse.core.messageHandlers" name="Message Handlers"/>
       </appInfo>
       <documentation>
          

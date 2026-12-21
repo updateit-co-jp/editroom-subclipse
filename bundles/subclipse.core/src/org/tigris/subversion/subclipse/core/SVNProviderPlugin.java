@@ -58,10 +58,10 @@ import org.tigris.subversion.svnclientadapter.ISVNPromptUserPassword;
 public class SVNProviderPlugin extends Plugin {
 
   // svn plugin id
-  public static final String ID = "org.tigris.subversion.subclipse.core"; // $NON-NLS-1$
+  public static final String ID = "jp.updateit.subclipse.core"; // $NON-NLS-1$
 
   public static final String PROVIDER_ID =
-      "org.tigris.subversion.subclipse.core.svnnature"; //$NON-NLS-1$
+      "jp.updateit.subclipse.core.svnnature"; //$NON-NLS-1$
 
   public static final String SVN_PROPERTY_TYPES_EXTENSION = "svnPropertyTypes";
   public static final String SVN_PROPERTY_GROUPS_EXTENSION = "svnPropertyGroups";
@@ -73,7 +73,7 @@ public class SVNProviderPlugin extends Plugin {
   private static volatile SVNProviderPlugin instance;
 
   public static final String MESSAGE_HANDLERS =
-      "org.tigris.subversion.subclipse.core.messageHandlers"; //$NON-NLS-1$
+      "jp.updateit.subclipse.core.messageHandlers"; //$NON-NLS-1$
   private static final IMessageHandler[] NO_HANDLERS = new IMessageHandler[0];
   private static final AtomicReference<IMessageHandler[]> messageHandlers = new AtomicReference<>();
   private static final ThreadLocal<Boolean> loadingHandlers = new ThreadLocal<>();

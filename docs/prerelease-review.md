@@ -1,5 +1,7 @@
 # プレリリースを Eclipse で試す
 
+この文書の通常更新は、同じ製品 ID が対象です。旧 ID の dev3/dev4 から独立 ID の版を試す場合は、[別製品として導入する手順](fork-identity.md)を使ってください。
+
 Eclipse Platform 4.36 以上と Java 21 以上を使います。普段使う IDE・ワークスペース・作業コピーを直接使わず、検証用の Eclipse とテスト用の SVN リポジトリを用意してください。
 
 1. **配布物を選ぶ。** [プレリリース一覧](https://github.com/updateit-co-jp/udi-subclipse/releases)でタグを確認します。標準 p2 は `subclipse-<tag>.zip` です。Linux GTK x86_64 で JavaHL 同梱物も試す場合は `subclipse-javahl-<tag>.zip` を選び、本体と「udi-subclipse JavaHL (Linux x86_64)」の両方を入れます。同梱版でも APR・Serf などは OS 側に必要です。Windows/macOS で標準 p2 を使う場合は互換 JavaHL の別途導入が必要です。Dropins は p2 の更新試験には使いません。
