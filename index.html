@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
-  <title>udi-subclipse | 本家 Subclipse との違いと dev4 の配布</title>
-  <meta name="description" content="JavaHL 専用の Eclipse 向け SVN プラグイン。Subclipse 本家と異なる点、動作環境、dev4 プレリリースの導入手順を紹介します。">
+  <title>udi-subclipse | EclipseでSVNを使い続けるために</title>
+  <meta name="description" content="JavaHL 専用の Eclipse 向け SVN プラグイン。Subclipse 本家との違いと、安定版の導入手順を案内します。">
   <link rel="icon" href="./mark.svg" type="image/svg+xml">
   <link rel="stylesheet" href="./style.css">
 </head>
@@ -25,13 +25,13 @@
     <section class="hero">
       <div class="wrap intro">
         <div>
-          <p class="eyebrow"><span>v5.0.0-dev4</span> プレリリース</p>
           <h1><span>EclipseでSVNを</span><span>使い続けるために</span></h1>
           <p class="lead">udi-subclipse は、Eclipse の Subversion プラグイン「Subclipse」を update it, Inc. が独自にメンテナンスするフォークです。</p>
           <div class="actions">
             <a class="button" href="install/">導入ガイド</a>
             <a class="source" href="#comparison">本家との違いを見る ↓</a>
           </div>
+          <p class="fine">安定版はまだ公開されていません。<a href="prerelease/">プレリリース（評価用）</a>は別ページで案内しています。</p>
         </div>
         <svg class="graph" viewBox="0 0 354 188" aria-hidden="true" focusable="false" fill="none">
           <defs>
@@ -64,7 +64,7 @@
       <table class="diff-table" aria-labelledby="comparison-heading">
         <colgroup><col class="diff-topic"><col><col></colgroup>
         <thead>
-          <tr><th scope="col">項目</th><th scope="col">本家 Subclipse</th><th scope="col">udi-subclipse <small>dev4</small></th></tr>
+          <tr><th scope="col">項目</th><th scope="col">本家 Subclipse</th><th scope="col">udi-subclipse</th></tr>
         </thead>
         <tbody>
           <tr>
@@ -75,12 +75,12 @@
           <tr>
             <th scope="row">動作環境</th>
             <td>対応環境は<a href="https://github.com/subclipse/subclipse/wiki">本家の案内</a>を参照してください。</td>
-            <td>Eclipse 4.36（2025-06）以降、起動 Java 21 以上。</td>
+            <td>現行の要件は Eclipse 4.36（2025-06）以降、起動 Java 21 以上。</td>
           </tr>
           <tr>
             <th scope="row">導入方法</th>
             <td><a href="https://github.com/subclipse/subclipse/discussions/157">本家の更新サイト</a>や Eclipse Marketplace を利用できます。</td>
-            <td><a href="install/#sources">このフォークの更新サイト</a>か Release の ZIP を使います。JavaHL 同梱版は Linux GTK x86_64 向けです。</td>
+            <td><a href="install/">導入ガイド</a>から、対象の安定版が案内する更新サイトまたは ZIP を使います。</td>
           </tr>
           <tr>
             <th scope="row">基本操作</th>
@@ -94,7 +94,7 @@
           <tr>
             <th scope="row">SVN 設定</th>
             <td>「チーム → SVN」で接続や履歴取得などを設定します。</td>
-            <td><a href="https://github.com/updateit-co-jp/udi-subclipse/releases/tag/v5.0.0-dev4">日本語ラベルと既定値に戻す動作を修正</a>し、無効な履歴件数を保存できないようにしました。</td>
+            <td>日本語ラベルと既定値に戻す動作を修正し、無効な履歴件数を保存できないようにしました。</td>
           </tr>
         </tbody>
       </table>
@@ -106,7 +106,7 @@
         <span><strong>udi-subclipse</strong> / update it, Inc.</span>
         <nav class="links" aria-label="フッター">
           <a href="https://github.com/subclipse/subclipse">本家 Subclipse</a>
-          <a href="https://github.com/updateit-co-jp/udi-subclipse/blob/v5.0.0-dev4/LICENSE.md">ライセンス</a>
+          <a href="https://github.com/updateit-co-jp/udi-subclipse/blob/master/LICENSE.md">ライセンス</a>
         </nav>
       </div>
       <nav class="footer-oss" aria-labelledby="footer-oss-title">
