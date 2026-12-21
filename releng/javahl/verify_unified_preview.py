@@ -75,7 +75,10 @@ def verify(path):
         check(category.find("properties/property[@name='org.eclipse.equinox.p2.name']").get("value")
               == "Subclipse", "expected the Subclipse install category")
         entries = {r.attrib["name"]: r for r in category.findall("requires/required")}
-        check(set(entries) == required_roots, "category must list the core, Graph/Mylyn and three optional roots")
+        check(set(entries) == required_roots,
+              f"category options: missing {sorted(required_roots - set(entries))}, "
+              f"unexpected {sorted(set(entries) - required_roots)}; "
+              f"available groups {sorted(identifier for identifier in units if identifier.endswith('.feature.group'))}")
 
         mode = {
             f"{HOST}.linux.feature.group": target("linux", "gtk", "x86_64"),

@@ -77,6 +77,28 @@ jobs:
         (cd verified-preview; sha256sum candidate.zip > candidate.sha256)
         git rev-parse HEAD > verified-preview/source.sha
         echo "sha256=$(cut -d' ' -f1 verified-preview/candidate.sha256)" >> "$GITHUB_OUTPUT"
+    - name: Print category and published feature roots on verification failure
+      if: failure()
+      run: |
+        python3 -B - <<'PYTHON'
+        from glob import glob
+        from io import BytesIO
+        from xml.etree import ElementTree as ET
+        from zipfile import ZipFile
+
+        for filename in glob("releng/javahl-unified-site/target/*.zip"):
+            with ZipFile(filename) as site, ZipFile(BytesIO(site.read("content.jar"))) as content:
+                units = ET.fromstring(content.read("content.xml")).findall("units/unit")
+            for unit in units:
+                identifier = unit.attrib["id"]
+                category = unit.find("properties/property[@name='org.eclipse.equinox.p2.type.category']")
+                if category is None and not identifier.endswith(".feature.group"):
+                    continue
+                print(identifier, unit.attrib["version"], " ".join((unit.findtext("filter") or "").split()))
+                if category is not None:
+                    print([(r.get("name"), " ".join((r.findtext("filter") or "").split()))
+                           for r in unit.findall("requires/required")])
+        PYTHON
     - uses: actions/upload-artifact@v5
       id: upload
       with:
