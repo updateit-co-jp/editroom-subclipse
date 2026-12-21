@@ -108,6 +108,8 @@ jobs:
         bash releng/javahl/stage-linux.sh --run-smoke "$d/lib/svn-javahl.jar" "$d/native" "$d/native/libsvnjavahl-1.so" \
           "$d/LICENSE" "$d/NOTICE" "$d/PROVENANCE.md"
 
+        bash releng/javahl/test-keep-local.sh "$d/lib/svn-javahl.jar" "$d/native/libsvnjavahl-1.so"
+
     - name: Verify license headers preserve the upstream and PR-base notices
       if: github.event_name == 'pull_request'
       env:

@@ -404,6 +404,16 @@
          </action>
       </objectContribution>
       <objectContribution
+            objectClass="org.eclipse.core.resources.IFolder" adaptable="true"
+            id="jp.updateit.subclipse.ui.keepLocalFolderContribution">
+         <filter name="projectPersistentProperty"
+               value="org.eclipse.team.core.repository=jp.updateit.subclipse.core.svnnature"/>
+         <action id="jp.updateit.subclipse.ui.keepLocalIgnore" enablesFor="1"
+               label="%KeepLocalAction.label"
+               class="jp.updateit.subclipse.ui.actions.KeepLocalIgnoreAction"
+               menubarPath="team.main/group5"/>
+      </objectContribution>
+      <objectContribution
             objectClass="org.eclipse.core.resources.IProject"
             adaptable="true"
             id="jp.updateit.subclipse.ui.IProjectContributions">
