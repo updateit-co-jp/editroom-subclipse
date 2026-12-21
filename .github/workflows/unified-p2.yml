@@ -68,7 +68,7 @@ jobs:
         if [[ -n "$PRODUCT" ]]; then
           python3 -B releng/verify-release-version.py "${sites[0]}" "$PRODUCT" unified
         fi
-        python3 -B releng/javahl/verify_unified_preview.py "${sites[0]}"
+        python3 -B releng/javahl/verify_unified_preview.py --staged "${sites[0]}"
         python3 -B releng/verify-svnkit-free.py "${sites[0]}"
         python3 -B releng/verify-adapter-notices.py --javahl "${sites[0]}"
         python3 -B releng/javahl/verify_linux_notices.py "${sites[0]}"

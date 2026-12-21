@@ -3,7 +3,7 @@ from argparse import ArgumentParser
 from hashlib import sha256
 from io import BytesIO
 from lzma import decompress
-from pathlib import PurePosixPath
+from pathlib import Path, PurePosixPath
 from xml.etree import ElementTree as ET
 from zipfile import ZipFile
 
@@ -136,7 +136,28 @@ def verify(path):
     print("PASS one category, three platform-filtered optional roots, four fragments, a single API host")
 
 
+def check_staged(archive):
+    # Reuse the platform verifiers: unpacked About notices, exact staged bytes,
+    # architecture/linker closure, host shape and platform-specific dependencies.
+    from stage_macos import JNI as mac_jni, check as mac_check
+    from stage_windows import JNI as win_jni
+    from verify_native_site import verify_site
+    from verify_windows_site import check_runtime
+
+    root = Path(__file__).resolve().parents[2]
+    verify_site(root, archive, platform="win32", ws="win32", arches=("x86_64",),
+                group_filter=target("win32", "win32", "x86_64"), jni=win_jni, check=check_runtime,
+                extra=(JNA,), allowed_native_ids=FRAGMENTS)
+    verify_site(root, archive, platform="macosx", ws="cocoa", arches=("aarch64", "x86_64"),
+                group_filter="(&(osgi.os=macosx)(osgi.ws=cocoa)(|(osgi.arch=aarch64)(osgi.arch=x86_64)))",
+                jni=mac_jni, check=mac_check, allowed_native_ids=FRAGMENTS)
+
+
 if __name__ == "__main__":
     cli = ArgumentParser(description=__doc__)
     cli.add_argument("archive")
-    verify(cli.parse_args().archive)
+    cli.add_argument("--staged", action="store_true")
+    args = cli.parse_args()
+    verify(args.archive)
+    if args.staged:
+        check_staged(args.archive)

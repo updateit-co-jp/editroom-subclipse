@@ -47,7 +47,7 @@ def verify_about(fragment, unit, name):
         require(fragment.read(path).strip(), f"empty {path}: {name}")
 
 
-def verify_site(root, archive, *, platform, ws, arches, group_filter, jni, check, extra=()):
+def verify_site(root, archive, *, platform, ws, arches, group_filter, jni, check, extra=(), allowed_native_ids=None):
     feature = HOST + "." + platform
     # Compare to the staged files, not just hashes written inside the same archive.
     lib = root / "bundles/svnapi.javahl/lib"
@@ -89,7 +89,8 @@ def verify_site(root, archive, *, platform, ws, arches, group_filter, jni, check
         arch_ids = {feature + "." + arch for arch in arches}
         native_ids = {u.get("id") for u in units if u.get("id", "").startswith(HOST + ".")
                       and ".feature." not in u.get("id", "")}
-        require(native_ids == arch_ids, f"unexpected fragments: {native_ids}")
+        expected_native = arch_ids if allowed_native_ids is None else allowed_native_ids
+        require(native_ids == expected_native, f"unexpected fragments: {native_ids}")
         for arch in arches:
             name = feature + "." + arch
             dependency = one(group.findall(f"requires/required[@name='{name}']"), name + " requirement")
