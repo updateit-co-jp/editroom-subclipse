@@ -2,7 +2,7 @@ Manifest-Version: 1.0
 Bundle-ManifestVersion: 2
 Bundle-Name: CollabNet Subversion Merge Client
 Bundle-SymbolicName: jp.updateit.subclipse.merge; singleton:=true
-Bundle-Version: 4.3.5.qualifier
+Bundle-Version: 5.0.0.qualifier
 Bundle-Activator: com.collabnet.subversion.merge.Activator
 Bundle-Vendor: CollabNet
 Bundle-Localization: plugin

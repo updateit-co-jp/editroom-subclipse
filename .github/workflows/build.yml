@@ -41,6 +41,8 @@ jobs:
       prerelease: ${{ steps.release-tag.outputs.prerelease }}
       native-previews: ${{ steps.release-tag.outputs.native-previews }}
       native-test-waived: ${{ steps.release-tag.outputs.native-test-waived }}
+      qualifier: ${{ steps.release-tag.outputs.qualifier }}
+      product-version: ${{ steps.release-tag.outputs.product-version }}
       verified-source: ${{ steps.verified-archives.outputs.source }}
       verified-standard: ${{ steps.verified-archives.outputs.standard }}
       verified-linux: ${{ steps.verified-archives.outputs.linux }}
@@ -109,6 +111,8 @@ jobs:
       run: python3 -B releng/tests/test_site_images.py
 
     - name: Build with Maven
+      env:
+        BUILD_QUALIFIER: ${{ steps.release-tag.outputs.qualifier }}
       run: |
         profile=()
         verify=()
@@ -116,7 +120,9 @@ jobs:
           profile=(-Pjavahl-linux)
           verify=(--javahl)
         fi
-        ./mvnw -B -ntp "${profile[@]}" clean verify
+        qualifier=()
+        if [[ -n "$BUILD_QUALIFIER" ]]; then qualifier=(-DforceContextQualifier="$BUILD_QUALIFIER"); fi
+        ./mvnw -B -ntp "${profile[@]}" "${qualifier[@]}" clean verify
         python3 releng/verify-site.py "${verify[@]}"
         python3 releng/verify-svnkit-free.py releng/update-site/target/*.zip
         ARTIFACT_PATHNAME=$(realpath ./releng/update-site/target/*.zip)
@@ -149,6 +155,17 @@ jobs:
         python3 -B releng/verify-adapter-notices.py "$ARTIFACT_PATHNAME"
         if [[ "$WITH_JAVAHL" == true ]]; then
           python3 -B releng/verify-adapter-notices.py --javahl "$JAVAHL_PATHNAME"
+        fi
+
+    - name: Verify product versions inside the packaged archives
+      if: steps.release-tag.outputs.product-version != ''
+      env:
+        PRODUCT_VERSION: ${{ steps.release-tag.outputs.product-version }}
+      run: |
+        python3 -B releng/verify-release-version.py "$ARTIFACT_PATHNAME" "$PRODUCT_VERSION" standard
+        python3 -B releng/verify-release-version.py release-assets/dropins.zip "$PRODUCT_VERSION" dropins
+        if [[ "$WITH_JAVAHL" == true ]]; then
+          python3 -B releng/verify-release-version.py "$JAVAHL_PATHNAME" "$PRODUCT_VERSION" linux
         fi
 
     # Run against the actual Linux release ZIP before artifacts can reach the release job.
@@ -230,6 +247,8 @@ jobs:
       env:
         GH_TOKEN: ${{ github.token }}
         PLATFORM: ${{ matrix.platform }}
+        BUILD_QUALIFIER: ${{ needs.build.outputs.qualifier }}
+        PRODUCT_VERSION: ${{ needs.build.outputs.product-version }}
       run: bash releng/javahl/build-preview-site.sh "$PLATFORM" "$PWD/verified-preview"
     - uses: actions/upload-artifact@v5
       with:

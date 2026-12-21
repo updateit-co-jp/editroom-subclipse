@@ -2,7 +2,7 @@
 <feature
       id="jp.updateit.subclipse.mylyn.feature"
       label="udi-subclipse Integration for Mylyn (Optional)"
-      version="4.3.5.qualifier"
+      version="5.0.0.qualifier"
       provider-name="Update It">
  
    <description>

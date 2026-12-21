@@ -28,13 +28,14 @@ case "$platform" in
 esac
 python3 -B releng/javahl/test_preflight_native.py
 python3 -B releng/javahl/test_verify_native_about.py
-./mvnw -B -ntp -P"javahl-$platform" clean verify
+./mvnw -B -ntp -DforceContextQualifier="${BUILD_QUALIFIER:?release qualifier required}" -P"javahl-$platform" clean verify
 python3 -B releng/verify-site.py
 python3 -B "releng/javahl/verify_${platform}_site.py"
 sites=(releng/javahl-"$platform"-site/target/*.zip)
 test "${#sites[@]}" = 1
 python3 -B releng/verify-svnkit-free.py "${sites[0]}"
 python3 -B releng/verify-adapter-notices.py --javahl "${sites[0]}"
+python3 -B releng/verify-release-version.py "${sites[0]}" "${PRODUCT_VERSION:?product version required}" "$platform"
 unzip -tq "${sites[0]}"
 cp -- "${sites[0]}" "$destination/candidate.zip"
 git rev-parse HEAD > "$destination/source.sha"

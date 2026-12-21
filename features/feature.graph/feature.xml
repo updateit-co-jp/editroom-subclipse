@@ -2,7 +2,7 @@
 <feature
       id="jp.updateit.subclipse.graph.feature"
       label="Subversion Revision Graph"
-      version="4.3.5.qualifier"
+      version="5.0.0.qualifier"
       provider-name="Update It"
       plugin="jp.updateit.subclipse.graph">
 

@@ -2,7 +2,7 @@
 <feature
       id="jp.updateit.subclipse"
       label="udi-subclipse"
-      version="4.3.5.qualifier"
+      version="5.0.0.qualifier"
       provider-name="Update It"
       plugin="jp.updateit.subclipse.core">
 

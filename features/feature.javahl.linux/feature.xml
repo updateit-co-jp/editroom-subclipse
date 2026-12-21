@@ -2,7 +2,7 @@
 <feature
       id="jp.updateit.subclipse.javahl.linux"
       label="udi-subclipse JavaHL (Linux x86_64)"
-      version="1.15.0.qualifier"
+      version="5.0.0.qualifier"
       provider-name="update it, Inc."
       os="linux"
       ws="gtk"
@@ -13,7 +13,7 @@ The JavaHL adapter bundle includes svnClientAdapter adapter-javahl 1.9.4 under t
 For Apache Subversion JavaHL and its native libraries, see the license, notice and provenance in the Linux fragment.</license>
    <requires>
       <import feature="org.eclipse.platform" version="4.36.0" match="greaterOrEqual"/>
-      <import feature="jp.updateit.subclipse" version="4.3.5" match="greaterOrEqual"/>
+      <import feature="jp.updateit.subclipse" version="5.0.0" match="greaterOrEqual"/>
    </requires>
    <plugin id="jp.updateit.subclipse.javahl" version="0.0.0" unpack="false"/>
    <plugin id="jp.updateit.subclipse.javahl.linux.x86_64" version="0.0.0" fragment="true" unpack="true" os="linux" ws="gtk" arch="x86_64"/>

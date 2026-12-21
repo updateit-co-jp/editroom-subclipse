@@ -4,7 +4,7 @@
     <parent>
         <groupId>org.tigris.subclipse</groupId>
         <artifactId>org.tigris.subclipse.releng</artifactId>
-        <version>4.3.5-SNAPSHOT</version>
+        <version>5.0.0-SNAPSHOT</version>
     </parent>
     <artifactId>org.tigris.subclipse.update.javahl.macos</artifactId>
     <packaging>eclipse-repository</packaging>
