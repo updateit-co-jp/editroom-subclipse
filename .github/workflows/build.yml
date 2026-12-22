@@ -42,6 +42,7 @@ jobs:
       native-previews: ${{ steps.release-tag.outputs.native-previews }}
       native-test-waived: ${{ steps.release-tag.outputs.native-test-waived }}
       unified-preview: ${{ steps.release-tag.outputs.unified-preview }}
+      dev-release: ${{ steps.release-tag.outputs.dev-release }}
       qualifier: ${{ steps.release-tag.outputs.qualifier }}
       product-version: ${{ steps.release-tag.outputs.product-version }}
       verified-source: ${{ steps.verified-archives.outputs.source }}
@@ -75,6 +76,11 @@ jobs:
         fi
         python3 -B releng/release-plan.py --test
         python3 -B releng/release-plan.py "$RELEASE_TAG" >> "$GITHUB_OUTPUT"
+        # Development pre-releases do not wait for the Eclipse tests, which run on their own.
+        # Decided here, as the script above comes from the tag, which may be older than this rule.
+        if [[ "$RELEASE_TAG" =~ -dev[0-9]+$ ]]; then
+          echo "dev-release=true" >> "$GITHUB_OUTPUT"
+        fi
 
     - name: Set up JDK 21
       uses: actions/setup-java@v5
@@ -184,8 +190,9 @@ jobs:
         fi
 
     # Run against the actual Linux release ZIP before artifacts can reach the release job.
+    # Development pre-releases do not ship this ZIP; their own test run covers the shipped one.
     - name: Exercise Linux Eclipse fresh installation and no fallback
-      if: env.WITH_JAVAHL == 'true' && steps.release-tag.outputs.prerelease != '' && steps.release-tag.outputs.native-test-waived != 'true'
+      if: env.WITH_JAVAHL == 'true' && steps.release-tag.outputs.dev-release != 'true' && steps.release-tag.outputs.prerelease != '' && steps.release-tag.outputs.native-test-waived != 'true'
       run: |
         set -euo pipefail
         sudo apt-get install -y xvfb
@@ -358,11 +365,36 @@ jobs:
     needs: build
     permissions:
       contents: read
+      actions: read
     uses: ./.github/workflows/unified-p2.yml
     with:
       source: ${{ needs.build.outputs.verified-source }}
       qualifier: ${{ needs.build.outputs.qualifier }}
       product: ${{ needs.build.outputs.product-version }}
+      runtime: ${{ needs.build.outputs.dev-release != 'true' }}
+
+  # A separate run on the very same archive. Nothing here depends on it, so neither a slow or
+  # missing runner nor a failed test holds back the draft of a development pre-release.
+  start-dev-release-tests:
+    if: needs.build.outputs.dev-release == 'true' && needs.build.outputs.unified-preview == 'true'
+    needs: [build, unified-preview]
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+    - name: Start the Eclipse tests as a run of their own
+      env:
+        GH_TOKEN: ${{ github.token }}
+        RELEASE_TAG: ${{ inputs.tag || inputs.preview_tag || github.ref_name }}
+        SOURCE: ${{ needs.build.outputs.verified-source }}
+        ARCHIVE_ID: ${{ needs.unified-preview.outputs.archive-id }}
+      run: |
+        set -euo pipefail
+        gh workflow run unified-runtime.yml --repo "$GITHUB_REPOSITORY" --ref "$GITHUB_REF" \
+          -f tag="$RELEASE_TAG" -f source="$SOURCE" \
+          -f archive-id="$ARCHIVE_ID" -f archive-run="$GITHUB_RUN_ID"
+        echo "The Eclipse tests of $RELEASE_TAG run separately: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/workflows/unified-runtime.yml" \
+          >> "$GITHUB_STEP_SUMMARY"
 
   attach-release:
     if: >-
@@ -425,7 +457,7 @@ jobs:
         name: native-preview-macos
         path: site-macos
 
-    - name: Download the unified archive tested on all four environments
+    - name: Download the unified archive
       if: needs.build.outputs.unified-preview == 'true'
       uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
       with:
