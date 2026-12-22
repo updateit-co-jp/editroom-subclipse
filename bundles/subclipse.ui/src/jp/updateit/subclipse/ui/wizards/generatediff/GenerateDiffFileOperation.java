@@ -16,6 +16,8 @@ package jp.updateit.subclipse.ui.wizards.generatediff;
 import java.io.File;
 import java.io.IOException;
 import java.io.OutputStream;
+import java.nio.charset.Charset;
+import java.nio.charset.StandardCharsets;
 import java.lang.reflect.InvocationTargetException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -23,8 +25,11 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.Hashtable;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import org.eclipse.core.resources.IFile;
 import org.eclipse.core.resources.IProject;
 import org.eclipse.core.resources.IResource;
 import org.eclipse.core.runtime.IProgressMonitor;
@@ -151,7 +156,12 @@ public class GenerateDiffFileOperation implements IRunnableWithProgress {
                     }
                   });
         } else if (toClipboard) {
-          String text = new String(Files.readAllBytes(patch));
+          String text;
+          try {
+            text = PatchClipboardText.decode(Files.readAllBytes(patch), clipboardCharsets(monitor));
+          } catch (IOException | IllegalArgumentException e) {
+            throw new IOException(Policy.bind("GenerateSVNDiff.clipboardEncoding"), e);
+          }
           Display.getDefault()
               .syncExec(
                   () -> {
@@ -180,6 +190,25 @@ public class GenerateDiffFileOperation implements IRunnableWithProgress {
     } finally {
       monitor.done();
     }
+  }
+
+  private Set<Charset> clipboardCharsets(IProgressMonitor monitor) throws Exception {
+    // Unlike a patch file, the clipboard contains Unicode and cannot carry arbitrary bytes.
+    Set<Charset> charsets = new LinkedHashSet<>();
+    for (IResource resource : resources) {
+      PatchDestination.checkCanceled(monitor);
+      if (resource instanceof IFile file) {
+        charsets.add(Charset.forName(file.getCharset()));
+      } else if (recursive) {
+        resource.accept(member -> {
+          if (monitor.isCanceled()) return false;
+          if (member instanceof IFile file) charsets.add(Charset.forName(file.getCharset()));
+          return true;
+        });
+        PatchDestination.checkCanceled(monitor);
+      }
+    }
+    return charsets;
   }
 
   private void generatePatch(File tmpFile, IProgressMonitor monitor) throws Exception {
@@ -253,6 +282,7 @@ public class GenerateDiffFileOperation implements IRunnableWithProgress {
           .add(resource.getLocation().toFile());
     }
 
+    Charset metadata = toClipboard ? StandardCharsets.UTF_8 : Charset.defaultCharset();
     try (OutputStream out = Files.newOutputStream(outputFile.toPath())) {
       boolean wroteHeader = false;
       for (Map.Entry<IProject, List<File>> entry : projects.entrySet()) {
@@ -274,10 +304,10 @@ public class GenerateDiffFileOperation implements IRunnableWithProgress {
           }
           if (Files.size(part) == 0) continue;
           if (!wroteHeader) {
-            out.write((ECLIPSE_PATCH_HEADER + EOL).getBytes());
+            out.write((ECLIPSE_PATCH_HEADER + EOL).getBytes(metadata));
             wroteHeader = true;
           }
-          out.write((ECLIPSE_PROJECT_MARKER + project.getName() + EOL).getBytes());
+          out.write((ECLIPSE_PROJECT_MARKER + project.getName() + EOL).getBytes(metadata));
           Files.copy(part, out);
         } finally {
           Files.deleteIfExists(part);
