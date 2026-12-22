@@ -4,7 +4,7 @@
 # terms of the Eclipse Public License v1.0 which accompanies this distribution,
 # and is available at http://www.eclipse.org/legal/epl-v10.html
 
-"""Classify a release or tagless rehearsal; only dev5 waives the native test matrix."""
+"""Classify a release or tagless rehearsal using fixed-width development qualifiers."""
 import re
 import sys
 from pathlib import Path
@@ -12,6 +12,7 @@ from xml.etree import ElementTree as ET
 
 VERSION = r"v(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)"
 PREVIEW = r"[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*"
+DEVELOPMENT = re.compile(r"dev[0-9]{3}")
 
 
 def product_base():
@@ -32,14 +33,17 @@ def plan(tag, base=None):
         raise ValueError(f"tag {tag} must match the source product version {base}")
     if label and label.lower() == "release":
         raise ValueError("release is reserved for stable OSGi builds")
+    development = bool(label and label.lower().startswith("dev"))
+    if development and (not DEVELOPMENT.fullmatch(label) or label == "dev000"):
+        raise ValueError(f"development release {tag} must end in -dev001 through -dev999")
     # OSGi qualifiers do not permit dots; SemVer tags do not permit underscores.
     qualifier = label.replace(".", "_") if label else "release"
-    legacy_preview = tag == "v5.0.0-dev5"
     return {
         "prerelease": bool(label),
-        "native-previews": legacy_preview,
-        "native-test-waived": legacy_preview,
-        "unified-preview": bool(label) and not legacy_preview,
+        "native-previews": False,
+        "native-test-waived": False,
+        "unified-preview": bool(label),
+        "dev-release": development,
         "qualifier": qualifier,
         "product-version": f"{product}.{qualifier}",
     }
@@ -47,32 +51,39 @@ def plan(tag, base=None):
 
 if __name__ == "__main__":
     if sys.argv[1:] == ["--test"]:
-        keys = ("prerelease", "native-previews", "native-test-waived", "unified-preview")
+        keys = ("prerelease", "native-previews", "native-test-waived", "unified-preview", "dev-release")
         for tag, expected in [
-            ("v5.0.0", (False, False, False, False)),
-            ("v5.0.0-dev5", (True, True, True, False)),
-            ("v5.0.0-dev6", (True, False, False, True)),
-            ("v5.0.0-dev50", (True, False, False, True)),
-            ("v5.1.0-dev5", (True, False, False, True)),
-            ("v5.0.0-RC.1", (True, False, False, True)),
+            ("v5.0.0", (False, False, False, False, False)),
+            ("v5.0.0-dev001", (True, False, False, True, True)),
+            ("v5.0.0-dev005", (True, False, False, True, True)),
+            ("v5.0.0-dev011", (True, False, False, True, True)),
+            ("v5.0.0-dev901", (True, False, False, True, True)),
+            ("v5.0.0-dev999", (True, False, False, True, True)),
+            ("v5.0.0-RC.1", (True, False, False, True, False)),
         ]:
             assert tuple(plan(tag)[key] for key in keys) == expected
-        try:
-            plan("main")
-        except ValueError:
-            pass
-        else:
-            raise AssertionError("branch name accepted as a release tag")
-        assert plan("v5.0.0-dev5", "5.0.0")["product-version"] == "5.0.0.dev5"
+        for tag in [
+            "main", "v5.0.0-release", "v5.0.0-dev000", "v5.0.0-dev1000",
+            "v5.0.0-DEV011", "v5.0.0-dev011.1", "v5.0.0-dev", "v5.0.1-dev011",
+            *(f"v5.0.0-dev{old}" for old in range(1, 11)),
+        ]:
+            try:
+                plan(tag, "5.0.0")
+            except ValueError:
+                pass
+            else:
+                raise AssertionError(f"invalid or retired release tag accepted: {tag}")
+        assert plan("v5.0.0-dev011", "5.0.0")["product-version"] == "5.0.0.dev011"
+        assert plan("v5.0.0-dev901", "5.0.0")["product-version"] == "5.0.0.dev901"
         assert plan("v5.0.0", "5.0.0")["product-version"] == "5.0.0.release"
         assert plan("v5.0.0-RC.1", "5.0.0")["product-version"] == "5.0.0.RC_1"
-        try:
-            plan("v5.0.1-dev5", "5.0.0")
-        except ValueError:
-            pass
-        else:
-            raise AssertionError("tag with wrong product base accepted")
-        print("PASS release policy: exact dev5 exception, unified next preview tests, stable restrictions, version mapping")
+        # p2 compares these OSGi qualifiers as strings, so fixed width must match numeric order.
+        qualifiers = [plan(f"v5.0.0-dev{n:03d}")["qualifier"] for n in range(1, 1000)]
+        assert qualifiers == sorted(set(qualifiers))
+        assert qualifiers[8:11] == ["dev009", "dev010", "dev011"]
+        assert qualifiers[98:100] == ["dev099", "dev100"]
+        assert "dev011" < "dev10" < "dev8" < qualifiers[900] < qualifiers[901]  # dev901, dev902
+        print("PASS release policy: dev001–dev999, ordered qualifiers, retired tags and stable/RC rules")
     else:
         for key, value in plan(sys.argv[1], product_base()).items():
             print(f"{key}={str(value).lower() if isinstance(value, bool) else value}")
