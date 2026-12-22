@@ -98,7 +98,7 @@ h1 {
 }
 .intro h1 span { display: inline-block; }
 .lead { font-size: clamp(1rem, 1.5vw, 1.125rem); }
-.graph { width: 100%; color: var(--link); }
+.banner { display: block; width: 100%; height: auto; border-radius: .6rem; }
 .actions { margin-top: 1.85rem; font-size: .95rem; font-weight: 650; }
 .button {
   padding: .6rem 1.25rem;
@@ -133,8 +133,8 @@ footer { border-bottom: 0; color: var(--muted); font-size: .875rem; padding-bloc
 }
 @media (max-width: 42rem) {
   .bar { padding-block: .55rem; }
-  .intro { display: block; position: relative; }
-  .graph { position: absolute; width: 27%; max-width: 6.75rem; top: 1.15rem; right: 0; }
+  .intro { display: block; }
+  .banner { margin-top: 1.75rem; }
   h1 { font-size: clamp(2rem, 7.9vw, 3.25rem); margin-top: 1.25rem; }
   nav, .actions, .links { column-gap: 1.1rem; row-gap: .25rem; }
   .links { margin-top: .5rem; }
@@ -177,7 +177,7 @@ code { font-family:ui-monospace,monospace; }
 .downloads > div { padding:.65rem 0; border-bottom:1px solid var(--line); }
 #development, #features { display:block; }
 @media (max-width:48rem) { .comparison { grid-template-columns:1fr; } }
-@media (max-width:42rem) { .intro .graph { display:none; } .row h2 br { display:none; } }
+@media (max-width:42rem) { .row h2 br { display:none; } }
 
 
 /* Comparison stays a semantic table on narrow screens. */
