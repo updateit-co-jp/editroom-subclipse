@@ -7,6 +7,7 @@
 """Run with python3 -B releng/tests/test_site_images.py."""
 from io import BytesIO
 from pathlib import Path
+import re
 import sys
 from tempfile import TemporaryDirectory
 import unittest
@@ -160,6 +161,49 @@ class ImageInventory(unittest.TestCase):
                 self.files["about.html"] = "".join(links).encode()
                 del self.files[folder + "LICENSE.feather"]
                 self.assertEqual(self.rows()[-1][-1], "notice-gap")
+
+    def test_composite_icon_requires_its_svg_and_linked_notices(self):
+        icons = images.composite_icons
+        svg = self.source / icons.SOURCE / "subclipse.merge/a.svg"
+        svg.parent.mkdir(parents=True)
+        good = (b'<svg xmlns="http://www.w3.org/2000/svg" width="4" height="4" viewBox="0 0 4 4">'
+                b'<g data-lucide="square" fill="#ff0000"><rect width="3" height="4"/></g></svg>')
+        svg.write_bytes(good)
+        self.files.clear()
+        self.save("META-INF/MANIFEST.MF", b"Bundle-SymbolicName: test.merge\n")
+        self.save("icons/a.png", icons.encode(*icons.pixels(good)))
+        self.assertEqual(self.rows()[-1][-1], "notice-gap")
+        self.save(icons.NOTICE, icons.attribution(self.source, "subclipse.merge"))
+        self.assertIn(b"icons/a.png: square", self.files[icons.NOTICE])
+        self.save("about_files/lucide/LICENSE.lucide", b"ISC")
+        self.save("about_files/lucide/LICENSE.feather", b"MIT")
+        links = [f'<a href="{f}">x</a>' for f in self.files if f.startswith("about_files/")]
+        for i in range(len(links)):
+            self.files["about.html"] = "".join(links[:i] + links[i + 1:]).encode()
+            self.assertEqual(self.rows()[-1][-1], "notice-gap")
+        self.files["about.html"] = "".join(links).encode()
+        self.assertEqual(self.rows()[-1][-1], "matched")
+        svg.write_bytes(good.replace(b"#ff0000", b"#00ff00"))
+        self.assertEqual(self.rows()[-1][-1], "source-gap")
+
+    def test_checked_in_composite_icons_are_current(self):
+        icons = images.composite_icons
+        sources = sorted((images.ROOT / icons.SOURCE).rglob("*.svg"))
+        self.assertTrue(sources)
+        for svg in sources:
+            with self.subTest(svg=svg.name):
+                self.assertTrue(icons.matches(icons.target_of(svg).read_bytes(), svg.read_bytes()))
+        for folder in (images.ROOT / icons.SOURCE).iterdir():
+            if folder.is_dir():
+                notice = images.ROOT / "bundles" / folder.name / icons.NOTICE
+                self.assertEqual(notice.read_bytes(), icons.attribution(images.ROOT, folder.name))
+
+    def test_icon_paths_used_by_plugins_exist(self):
+        for bundle in ("subclipse.ui", "subclipse.merge", "subclipse.graph"):
+            root = images.ROOT / "bundles" / bundle
+            for path in re.findall(r'icon="/?(icons/[^"]+)"', (root / "plugin.xml").read_text(encoding="utf-8")):
+                with self.subTest(bundle=bundle, path=path):
+                    self.assertTrue((root / path).is_file())
 
     def test_product_icon_must_match_its_svg(self):
         svg = self.source / images.product_icon.SOURCE

@@ -7,6 +7,12 @@
  * <p>Contributors: CollabNet - initial API and implementation
  * ****************************************************************************
  */
+
+/**
+ * Modifications Copyright (c) 2026 update it, Inc. All rights reserved.
+ * Licensed under the Eclipse Public License v1.0.
+ */
+
 package com.collabnet.subversion.merge.wizards;
 
 import com.collabnet.subversion.merge.Activator;
@@ -64,11 +70,6 @@ public class MergeWizardDesktopDownloadPage extends WizardPage {
     paragraph1Label.setText(Messages.MergeWizardDesktopDownloadPage_4);
 
     new Label(outerContainer, SWT.NONE);
-
-    Label teamForgeLogo = new Label(outerContainer, SWT.NONE);
-    teamForgeLogo.setImage(Activator.getImage(Activator.IMAGE_TEAMFORGE_LOGO));
-    data = new GridData(GridData.VERTICAL_ALIGN_BEGINNING);
-    teamForgeLogo.setLayoutData(data);
 
     Group teamForgeGroup = new Group(outerContainer, SWT.NONE);
     GridLayout teamForgeLayout = new GridLayout();

@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="75" height="66" viewBox="0 0 75 66" stroke-linecap="round" stroke-linejoin="round">
+  <defs><linearGradient id="bg" gradientUnits="userSpaceOnUse" x1="20" y1="60" x2="75" y2="0"><stop stop-color="#ffffff" stop-opacity="0"/><stop stop-color="#b9cfee" stop-opacity="1"/></linearGradient></defs>
+  <rect width="75" height="66" fill="url(#bg)"/>
+  <g transform="translate(6 4) scale(1.917)" data-lucide="database" fill="#f7cf6a"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5V19A9 3 0 0 0 21 19V5"/><path d="M3 12A9 3 0 0 0 21 12"/></g>
+  <g transform="translate(6 4) scale(1.917)" data-lucide="database" stroke="#9a6a10" stroke-width="1.6"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5V19A9 3 0 0 0 21 19V5"/><path d="M3 12A9 3 0 0 0 21 12"/></g>
+  <rect x="32" y="40" width="36" height="19" rx="2" fill="#ffffff" stroke="#5b7196" stroke-width="1.5"/>
+  <path d="M38 44.5h6v2h-6zM38 46.5h2v2h-2zM38 48.5h6v2h-6zM42 50.5h2v2h-2zM38 52.5h6v2h-6zM46 44.5h2v2h-2zM50 44.5h2v2h-2zM46 46.5h2v2h-2zM50 46.5h2v2h-2zM46 48.5h2v2h-2zM50 48.5h2v2h-2zM46 50.5h2v2h-2zM50 50.5h2v2h-2zM48 52.5h2v2h-2zM54 44.5h2v2h-2zM60 44.5h2v2h-2zM54 46.5h4v2h-4zM60 46.5h2v2h-2zM54 48.5h2v2h-2zM58 48.5h4v2h-4zM54 50.5h2v2h-2zM60 50.5h2v2h-2zM54 52.5h2v2h-2zM60 52.5h2v2h-2z" fill="#2d5b99" stroke="none" stroke-width="1"/>
+</svg>

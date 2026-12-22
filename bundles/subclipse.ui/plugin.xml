@@ -40,35 +40,35 @@
       </category>
       <view
             name="%repositoryView.name"
-            icon="icons/full/cview16/repo_rep.gif"
+            icon="icons/full/cview16/repo_rep.png"
             category="jp.updateit.subclipse"
             class="jp.updateit.subclipse.ui.repository.RepositoriesView"
             id="jp.updateit.subclipse.ui.repository.RepositoriesView">
       </view>
       <view
             name="%SvnPropertiesView.name"
-            icon="icons/full/cview16/props_view.gif"
+            icon="icons/full/cview16/props_view.png"
             category="jp.updateit.subclipse"
             class="jp.updateit.subclipse.ui.svnproperties.SvnPropertiesView"
             id="jp.updateit.subclipse.ui.svnproperties.SvnPropertiesView">
       </view>
       <view
             name="%SvnRevPropertiesView.name"
-            icon="icons/full/cview16/props_view.gif"
+            icon="icons/full/cview16/props_view.png"
             category="jp.updateit.subclipse"
             class="jp.updateit.subclipse.ui.svnproperties.SvnRevPropertiesView"
             id="jp.updateit.subclipse.ui.svnproperties.SvnRevPropertiesView">
       </view>
       <view
             name="%AnnotateView.name"
-            icon="icons/full/cview16/annotate_view.gif"
+            icon="icons/full/cview16/annotate_view.png"
             category="jp.updateit.subclipse"
             class="jp.updateit.subclipse.ui.annotations.AnnotateView"
             id="jp.updateit.subclipse.ui.annotations.AnnotateView">
       </view>
       <view
             name="%TreeConflictsView.name"
-            icon="icons/full/cview16/tree_conflicts_view.gif"
+            icon="icons/full/cview16/tree_conflicts_view.png"
             category="jp.updateit.subclipse"
             class="jp.updateit.subclipse.ui.conflicts.TreeConflictsView"
             id="jp.updateit.subclipse.ui.conflicts.TreeConflictsView">
@@ -149,7 +149,7 @@
 		   class="jp.updateit.subclipse.ui.wizards.CheckoutWizard"
            category="jp.updateit.subclipse.ui.svn"
 		   project="true"
-		   icon="icons/full/wizards/newconnect_wiz.gif">
+		   icon="icons/full/wizards/newconnect_wiz.png">
 	    	   <description>%CheckoutWizard.desc</description>
 		</wizard>
 	</extension>
@@ -165,7 +165,7 @@
 	      	   name = "%CheckoutWizard.name"
 		   class="jp.updateit.subclipse.ui.wizards.CheckoutWizard"
            category="jp.updateit.subclipse.ui.svn"
-		   icon="icons/full/wizards/newconnect_wiz.gif">
+		   icon="icons/full/wizards/newconnect_wiz.png">
 	    	   <description>%CheckoutWizard.desc</description>
 		</wizard>
 	</extension>	
@@ -178,7 +178,7 @@
             id="jp.updateit.subclipse.ui.RepositoryLocationContributions">
          <action
                label="%CreateRemoteFolderAction.label"
-               icon="icons/full/wizards/newfolder_wiz.gif"
+               icon="icons/full/wizards/newfolder_wiz.png"
                helpContextId="jp.updateit.subclipse.ui.create_remote_folder_action_context"
                tooltip="%CreateRemoteFolderAction.tooltip"
                class="jp.updateit.subclipse.ui.actions.CreateRemoteFolderAction"
@@ -212,7 +212,7 @@
             id="jp.updateit.subclipse.ui.RemoteResourceContributions">
          <action
                label="%CreateRemoteFolderAction.label"
-               icon="icons/full/wizards/newfolder_wiz.gif"
+               icon="icons/full/wizards/newfolder_wiz.png"
                helpContextId="jp.updateit.subclipse.ui.create_remote_folder_action_context"
                tooltip="%CreateRemoteFolderAction.tooltip"
                class="jp.updateit.subclipse.ui.actions.CreateRemoteFolderAction"
@@ -261,7 +261,7 @@
          </action>
          <action
                label="%PasteRemoteAction.label"
-               icon="icons/full/ctool16/paste_edit.gif"
+               icon="icons/full/ctool16/paste_edit.png"
                helpContextId="jp.updateit.subclipse.ui.paste_remote_resource_action_context"
                tooltip="%PasteRemoteAction.tooltip"
                class="jp.updateit.subclipse.ui.actions.PasteRemoteResourceAction"
@@ -618,7 +618,7 @@
                class="jp.updateit.subclipse.ui.actions.ShowTreeConflictsAction"
                definitionId="jp.updateit.subclipse.ui.actions.ShowTreeConflictsAction"
                menubarPath="team.main/group4"
-               icon="icons/full/cview16/tree_conflicts_view.gif"
+               icon="icons/full/cview16/tree_conflicts_view.png"
                id="jp.updateit.subclipse.ui.actions.ShowTreeConflictsAction">
          </action> 
          <action
@@ -716,7 +716,7 @@
          </filter>
          <action
                label="%ConfigureTagsAction.label"
-               icon="icons/full/obj16/versions_rep.gif"
+               icon="icons/full/obj16/versions_rep.png"
                class="jp.updateit.subclipse.ui.actions.ConfigureTagsAction"
                menubarPath="team.main/group7"
                id="jp.updateit.subclipse.ui.configureTags">
@@ -791,7 +791,7 @@
             id="jp.updateit.subclipse.u.repoview_actions">
          <action
                label="%SVNActionSet.newLabel"
-               icon="icons/full/wizards/newlocation_wiz.gif"
+               icon="icons/full/wizards/newlocation_wiz.png"
                class="jp.updateit.subclipse.ui.actions.NewRepositoryAction"
                tooltip="%SVNActionSet.newTooltip"
                toolbarPath="actions"
@@ -803,7 +803,7 @@
          point="org.eclipse.team.ui.configurationWizards">
       <wizard
             name="%SharingWizard.name"
-            icon="icons/full/wizards/newconnect_wiz.gif"
+            icon="icons/full/wizards/newconnect_wiz.png"
             class="jp.updateit.subclipse.ui.wizards.sharing.SharingWizard"
             id="jp.updateit.subclipse.ui.SharingWizard">
       </wizard>
@@ -1219,7 +1219,7 @@ For example:
 			<action
                 definitionId="jp.updateit.subclipse.ui.GenerateDiff"
 				label="%generatediff.label"
-				icon="icons/full/empty/empty.gif"
+				icon="icons/full/empty/empty.png"
 				class="jp.updateit.subclipse.ui.actions.GenerateDiffFileAction"
 				tooltip="%generatediff.tooltip"
                 menubarPath="jp.updateit.subclipse.svnmenu/SVNGroupMenu1"
@@ -1228,7 +1228,7 @@ For example:
             <action
                 definitionId="jp.updateit.subclipse.ui.updateDialog"
                 label="%UpdateDialogAction.label"
-                icon="icons/full/empty/empty.gif"
+                icon="icons/full/empty/empty.png"
                 class="jp.updateit.subclipse.ui.actions.UpdateDialogAction"
                 tooltip="%UpdateAction.tooltip"
                 menubarPath="jp.updateit.subclipse.svnmenu/SVNGroupMenu1"
@@ -1237,7 +1237,7 @@ For example:
 			<action
                 definitionId="jp.updateit.subclipse.ui.update"
 				label="%UpdateAction.label"
-				icon="icons/full/empty/empty.gif"
+				icon="icons/full/empty/empty.png"
 				class="jp.updateit.subclipse.ui.actions.UpdateAction"
 				tooltip="%UpdateAction.tooltip"
                 menubarPath="jp.updateit.subclipse.svnmenu/SVNGroupMenu1"
@@ -1246,7 +1246,7 @@ For example:
 			<action
                 definitionId="jp.updateit.subclipse.ui.commit"
 				label="%CommitAction.label"
-				icon="icons/full/empty/empty.gif"
+				icon="icons/full/empty/empty.png"
 				allowLabelUpdate="false"
 				retarget="false"
 				class="jp.updateit.subclipse.ui.actions.CommitAction"
@@ -1257,7 +1257,7 @@ For example:
 			<action
                 definitionId="jp.updateit.subclipse.ui.synchronize"
 				label="%SynchronizeCommand.label"
-				icon="icons/full/empty/empty.gif"
+				icon="icons/full/empty/empty.png"
                 helpContextId="jp.updateit.subclipse.ui.team_synchronize_action_context"
 				class="jp.updateit.subclipse.ui.actions.SynchronizeAction"
 				tooltip="%SynchronizeAction.tooltip"
@@ -1267,7 +1267,7 @@ For example:
 			<action
                 definitionId="jp.updateit.subclipse.ui.checkout"
 				label="%CheckoutWizard.label"
-				icon="icons/full/wizards/newconnect_wiz.gif"
+				icon="icons/full/wizards/newconnect_wiz.png"
 				tooltip="%CheckoutWizard.tooltip"
 				class="jp.updateit.subclipse.ui.actions.CheckoutWizardAction"
 				toolbarPath="SVNToolbar"
@@ -1278,7 +1278,7 @@ For example:
 			<action
                 definitionId="jp.updateit.subclipse.ui.switch"
 				label="%SwitchCommand.label"
-				icon="icons/full/empty/empty.gif"
+				icon="icons/full/empty/empty.png"
                 helpContextId="jp.updateit.subclipse.ui.team_switch_action_context"
 				class="jp.updateit.subclipse.ui.actions.SwitchAction"
 				tooltip="%SwitchAction.tooltip"
@@ -1298,7 +1298,7 @@ For example:
 			<action
                 definitionId="jp.updateit.subclipse.ui.branchtag"
 				label="%BranchTagAction.label"
-				icon="icons/full/empty/empty.gif"
+				icon="icons/full/empty/empty.png"
                 helpContextId="jp.updateit.subclipse.ui.team_branchtag_action_context"
 				class="jp.updateit.subclipse.ui.actions.BranchTagAction"
 				tooltip="%BranchTagAction.tooltip"
@@ -1309,7 +1309,7 @@ For example:
 			<action
                 definitionId="jp.updateit.subclipse.ui.showannotation"
 				label="%ShowAnnotationCommand.label"
-				icon="icons/full/cview16/annotate_view.gif"
+				icon="icons/full/cview16/annotate_view.png"
                 helpContextId="jp.updateit.subclipse.ui.get_annotate_action_context"
 				class="jp.updateit.subclipse.ui.actions.ShowAnnotationAction"
 				tooltip="%ShowAnnotationAction.tooltip"
@@ -1319,7 +1319,7 @@ For example:
 			<action
                 definitionId="jp.updateit.subclipse.ui.showsvnproperties"
 				label="%ShowSvnPropertiesAction.label"
-				icon="icons/full/cview16/props_view.gif"
+				icon="icons/full/cview16/props_view.png"
                 helpContextId="jp.updateit.subclipse.ui.properties_view_context"
 				class="jp.updateit.subclipse.ui.actions.ShowSvnPropertiesAction"
 				tooltip="%ShowSvnPropertiesAction.tooltip"
@@ -1329,7 +1329,7 @@ For example:
 			<action
                 definitionId="jp.updateit.subclipse.ui.actions.ShowTreeConflictsAction"
 				label="%ShowTreeConflictsAction.label"
-				icon="icons/full/cview16/tree_conflicts_view.gif"
+				icon="icons/full/cview16/tree_conflicts_view.png"
 				class="jp.updateit.subclipse.ui.actions.ShowTreeConflictsAction"
                 menubarPath="jp.updateit.subclipse.svnmenu/SVNGroupMenu3"
                 id="jp.updateit.subclipse.ui.actions.ShowTreeConflictsAction">
@@ -1337,7 +1337,7 @@ For example:
 			<action
                 definitionId="jp.updateit.subclipse.ui.showresourceinhistoryaction"
 				label="%ShowHistoryAction.label"
-				icon="icons/full/cview16/history_view.gif"
+				icon="icons/full/cview16/history_view.png"
                 helpContextId="jp.updateit.subclipse.ui.show_in_history_action_context"
 				class="jp.updateit.subclipse.ui.actions.ShowResourceInHistoryAction"
 				tooltip="%ShowHistoryAction.tooltip"
@@ -1348,7 +1348,7 @@ For example:
 			<action
                 definitionId="jp.updateit.subclipse.ui.setsvnproperty"
 				label="%SetSvnProperty.label"
-				icon="icons/full/empty/empty.gif"
+				icon="icons/full/empty/empty.png"
                 helpContextId="jp.updateit.subclipse.ui.team_set_svnpropery_action_context"
 				class="jp.updateit.subclipse.ui.actions.SetSvnPropertyAction"
 				tooltip="%SetSvnProperty.tooltip"
@@ -1358,7 +1358,7 @@ For example:
 			<action
                 definitionId="jp.updateit.subclipse.ui.ignore"
 				label="%IgnoreAction.label"
-				icon="icons/full/empty/empty.gif"
+				icon="icons/full/empty/empty.png"
                 helpContextId="jp.updateit.subclipse.ui.team_ignore_action_context"
 				class="jp.updateit.subclipse.ui.actions.IgnoreAction"
 				tooltip="%IgnoreAction.tooltip"
@@ -1368,7 +1368,7 @@ For example:
 			<action
                 definitionId="jp.updateit.subclipse.ui.add"
 				label="%AddAction.label"
-				icon="icons/full/empty/empty.gif"
+				icon="icons/full/empty/empty.png"
                 helpContextId="jp.updateit.subclipse.ui.team_add_action_context"
 				class="jp.updateit.subclipse.ui.actions.AddAction"
 				tooltip="%AddAction.tooltip"
@@ -1379,7 +1379,7 @@ For example:
 			<action
                 definitionId="jp.updateit.subclipse.ui.unlock"
 				label="%UnlockAction.label"
-				icon="icons/full/empty/empty.gif"
+				icon="icons/full/empty/empty.png"
                 helpContextId="jp.updateit.subclipse.ui.team_unlock_action_context"
 				class="jp.updateit.subclipse.ui.actions.UnlockAction"
 				tooltip="%UnlockAction.tooltip"
@@ -1389,7 +1389,7 @@ For example:
 			<action
                 definitionId="jp.updateit.subclipse.ui.lock"
 				label="%LockAction.label"
-				icon="icons/full/empty/empty.gif"
+				icon="icons/full/empty/empty.png"
                 helpContextId="jp.updateit.subclipse.ui.team_lock_action_context"
 				class="jp.updateit.subclipse.ui.actions.LockAction"
 				tooltip="%LockAction.tooltip"
@@ -1399,7 +1399,7 @@ For example:
 			<action
                 definitionId="jp.updateit.subclipse.ui.resolve"
 				label="%ResolveAction.label"
-				icon="icons/full/empty/empty.gif"
+				icon="icons/full/empty/empty.png"
 				class="jp.updateit.subclipse.ui.actions.ResolveActionWithChoices"
                 menubarPath="jp.updateit.subclipse.svnmenu/SVNGroupMenu5"
                 id="jp.updateit.subclipse.ui.resolve">
@@ -1407,7 +1407,7 @@ For example:
 			<action
                 definitionId="jp.updateit.subclipse.ui.editConflicts"
 				label="%EditConflictsAction.label"
-				icon="icons/full/empty/empty.gif"
+				icon="icons/full/empty/empty.png"
 				class="jp.updateit.subclipse.ui.actions.EditConflictsAction"
                 menubarPath="jp.updateit.subclipse.svnmenu/SVNGroupMenu5"
                 id="jp.updateit.subclipse.ui.editConflicts">
@@ -1415,7 +1415,7 @@ For example:
 			<action
                 definitionId="jp.updateit.subclipse.ui.revert"
 				label="%RevertAction.label"
-				icon="icons/full/empty/empty.gif"
+				icon="icons/full/empty/empty.png"
                 helpContextId="jp.updateit.subclipse.ui.team_revert_action_context"
 				class="jp.updateit.subclipse.ui.actions.RevertAction"
 				tooltip="%RevertAction.tooltip"
@@ -1426,7 +1426,7 @@ For example:
 			<action
                 definitionId="jp.updateit.subclipse.ui.export"
 				label="%ExportAction.label"
-				icon="icons/full/empty/empty.gif"
+				icon="icons/full/empty/empty.png"
 				class="jp.updateit.subclipse.ui.actions.ExportAction"
 				tooltip="%ExportAction.tooltip"
                 menubarPath="jp.updateit.subclipse.svnmenu/SVNGroupMenu6"
@@ -1435,7 +1435,7 @@ For example:
 			<action
                 definitionId="jp.updateit.subclipse.ui.copy"
 				label="%CopyAction.label"
-				icon="icons/full/empty/empty.gif"
+				icon="icons/full/empty/empty.png"
 				class="jp.updateit.subclipse.ui.actions.CopyAction"
 				tooltip="%CopyAction.tooltip"
                 menubarPath="jp.updateit.subclipse.svnmenu/SVNGroupMenu6"
@@ -1443,7 +1443,7 @@ For example:
 			</action>
 	    <action
 	      label="%UpgradeAction.label"
-	      icon="icons/full/empty/empty.gif"
+	      icon="icons/full/empty/empty.png"
           helpContextId="jp.updateit.subclipse.ui.team_upgrade_action_context"
 	      class="jp.updateit.subclipse.ui.actions.UpgradeAction"
 	      tooltip="%UpgradeAction.tooltip"
@@ -1453,7 +1453,7 @@ For example:
 	    </action>			
 	    <action
 	      label="%RefreshCleanupAction.label"
-	      icon="icons/full/empty/empty.gif"
+	      icon="icons/full/empty/empty.png"
           helpContextId="jp.updateit.subclipse.ui.team_cleanup_action_context"
 	      class="jp.updateit.subclipse.ui.actions.CleanupAction"
 	      tooltip="%CleanupAction.tooltip"
@@ -1465,7 +1465,7 @@ For example:
 			<action
                 definitionId="jp.updateit.subclipse.ui.compareWithBranchTag"
 				label="%CompareWithBranchTagCommand.label"
-				icon="icons/full/empty/empty.gif"
+				icon="icons/full/empty/empty.png"
         class="jp.updateit.subclipse.ui.actions.ShowDifferencesAsUnifiedDiffActionWC"
 				tooltip="%CompareWithBranchTagCommand.label"
                 menubarPath="jp.updateit.subclipse.svnmenu/SVNGroupMenu7"
@@ -1474,7 +1474,7 @@ For example:
 			<action
                 definitionId="jp.updateit.subclipse.ui.compareWithRevision"
 				label="%CompareWithRevisionAction.tooltip"
-				icon="icons/full/empty/empty.gif"
+				icon="icons/full/empty/empty.png"
         class="jp.updateit.subclipse.ui.actions.CompareWithRevisionAction"
 				tooltip="%CompareWithRevisionAction.tooltip"
                 menubarPath="jp.updateit.subclipse.svnmenu/SVNGroupMenu7"
@@ -1483,7 +1483,7 @@ For example:
 			<action
                 definitionId="jp.updateit.subclipse.ui.compareWithHead"
 				label="%CompareWithHeadAction.tooltip"
-				icon="icons/full/empty/empty.gif"
+				icon="icons/full/empty/empty.png"
         class="jp.updateit.subclipse.ui.actions.CompareWithHeadRevisionAction"
 				tooltip="%CompareWithHeadAction.tooltip"
                 menubarPath="jp.updateit.subclipse.svnmenu/SVNGroupMenu7"
@@ -1492,7 +1492,7 @@ For example:
 			<action
                 definitionId="jp.updateit.subclipse.ui.compareWithBase"
 				label="%CompareWithBaseAction.tooltip"
-				icon="icons/full/empty/empty.gif"
+				icon="icons/full/empty/empty.png"
         class="jp.updateit.subclipse.ui.actions.CompareWithBaseRevisionAction"
 				tooltip="%CompareWithBaseAction.tooltip"
                 menubarPath="jp.updateit.subclipse.svnmenu/SVNGroupMenu7"
@@ -1505,7 +1505,7 @@ For example:
          point="org.eclipse.ui.console.consoleFactories">
       <consoleFactory
             class="jp.updateit.subclipse.ui.console.SVNOutputConsoleFactory"
-            icon="/icons/full/cview16/console_view.gif"
+            icon="/icons/full/cview16/console_view.png"
             label="%Console.name"/>
    </extension>	  
    <extension
@@ -1684,7 +1684,7 @@ For example:
          point="org.eclipse.ui.preferenceTransfer">
        <transfer
             id="jp.updateit.subclipse.transfer.repos"
-            icon="icons/full/cview16/repo_rep.gif"
+            icon="icons/full/cview16/repo_rep.png"
             name="%RepoPreference.Name">
             <mapping scope="instance">
                 <entry node="jp.updateit.subclipse.core/repositories"/>

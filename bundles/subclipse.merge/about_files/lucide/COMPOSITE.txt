@@ -1,0 +1,49 @@
+Icons composed for udi-subclipse
+================================
+These PNG files replace images inherited from upstream Subclipse. Each was
+redrawn from Lucide 0.468.0 shapes and/or shapes drawn by update it, Inc.
+https://github.com/lucide-icons/lucide/tree/f12b0de177fbc2a6795e99be065887e72b237123/icons
+Lucide copyright and ISC terms: LICENSE.lucide.
+Feather attribution and MIT terms: LICENSE.feather.
+Shapes drawn by update it, Inc. and the arrangement: EPL 1.0 (../epl-v10.html).
+
+Changes to Lucide: scaled, positioned, recoloured, filled, combined; stroke
+widths changed; some icons use only part of a Lucide icon. The editable SVG for
+each PNG is in the udi-subclipse source repository under releng/icon-source/composite/.
+
+PNG in this plug-in: Lucide icons used
+icons/block.png: x
+icons/changesets.png: square, layers
+icons/collapseall.png: copy-minus
+icons/compressedLayout.png: folders
+icons/conflict.png: diamond, circle-alert
+icons/expandall.png: copy-plus
+icons/export_merge.png: merge
+icons/flatLayout.png: list
+icons/icon-error.png: circle-minus
+icons/merge_output_abnormal.png: triangle-alert
+icons/merge_output_in_progress.png: cog, refresh-cw
+icons/mergestream_wizban.png: merge
+icons/onefolder.png: none (drawn by update it, Inc.)
+icons/ovr/confadd_ov.png: diamond, plus
+icons/ovr/confchg_ov.png: diamond
+icons/ovr/confdel_ov.png: diamond, minus
+icons/ovr/error_ov.png: none (drawn by update it, Inc.)
+icons/ovr/props/add_ov.png: square, plus
+icons/ovr/props/chg_ov.png: square, asterisk
+icons/ovr/props/confadd_ov.png: diamond, plus
+icons/ovr/props/confchg_ov.png: diamond
+icons/ovr/props/confdel_ov.png: diamond, minus
+icons/ovr/props/del_ov.png: square, minus
+icons/ovr/r_inadd_ov.png: arrow-big-left, plus
+icons/ovr/r_inchg_ov.png: arrow-big-left
+icons/ovr/r_indel_ov.png: arrow-big-left, minus
+icons/ovr/resolved_ov.png: check
+icons/ovr/tree_conflict_ov.png: arrow-big-left, arrow-big-right
+icons/presentation.png: list-tree
+icons/refresh.png: refresh-cw
+icons/remove_all.png: x
+icons/repository.png: database
+icons/svn_wizban.png: git-compare-arrows
+icons/twofolders.png: none (drawn by update it, Inc.)
+icons/unblock.png: check

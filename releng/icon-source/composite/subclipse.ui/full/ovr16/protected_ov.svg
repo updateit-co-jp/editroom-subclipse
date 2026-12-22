@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="7" height="8" viewBox="0 0 7 8" stroke-linecap="round" stroke-linejoin="round">
+  <g transform="translate(-0.1 0.4) scale(0.3)" data-lucide="circle-minus" fill="#e01820"><circle cx="12" cy="12" r="10"/></g>
+  <g transform="translate(-0.1 0.4) scale(0.3)" data-lucide="circle-minus" stroke="#e01820" stroke-width="2"><circle cx="12" cy="12" r="10"/></g>
+  <g transform="translate(-0.1 0.4) scale(0.3)" data-lucide="circle-minus" stroke="#ffffff" stroke-width="4.6"><path d="M8 12h8"/></g>
+</svg>

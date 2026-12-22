@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="75" height="66" viewBox="0 0 75 66" stroke-linecap="round" stroke-linejoin="round">
+  <defs><linearGradient id="bg" gradientUnits="userSpaceOnUse" x1="20" y1="60" x2="75" y2="0"><stop stop-color="#ffffff" stop-opacity="0"/><stop stop-color="#b9cfee" stop-opacity="1"/></linearGradient></defs>
+  <rect width="75" height="66" fill="url(#bg)"/>
+  <g transform="translate(8 2) scale(2.417)" data-lucide="folder-open" fill="#fbd896"><path d="m6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2"/></g>
+  <g transform="translate(8 2) scale(2.417)" data-lucide="folder-open" stroke="#a9712a" stroke-width="1.4"><path d="m6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2"/></g>
+  <path d="M26 34h6v2h-6zM26 36h2v2h-2zM26 38h6v2h-6zM30 40h2v2h-2zM26 42h6v2h-6zM34 34h2v2h-2zM38 34h2v2h-2zM34 36h2v2h-2zM38 36h2v2h-2zM34 38h2v2h-2zM38 38h2v2h-2zM34 40h2v2h-2zM38 40h2v2h-2zM36 42h2v2h-2zM42 34h2v2h-2zM48 34h2v2h-2zM42 36h4v2h-4zM48 36h2v2h-2zM42 38h2v2h-2zM46 38h4v2h-4zM42 40h2v2h-2zM48 40h2v2h-2zM42 42h2v2h-2zM48 42h2v2h-2z" fill="#7a4d12" stroke="none" stroke-width="1"/>
+</svg>

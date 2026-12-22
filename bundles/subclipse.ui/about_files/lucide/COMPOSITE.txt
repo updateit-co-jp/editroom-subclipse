@@ -1,0 +1,88 @@
+Icons composed for udi-subclipse
+================================
+These PNG files replace images inherited from upstream Subclipse. Each was
+redrawn from Lucide 0.468.0 shapes and/or shapes drawn by update it, Inc.
+https://github.com/lucide-icons/lucide/tree/f12b0de177fbc2a6795e99be065887e72b237123/icons
+Lucide copyright and ISC terms: LICENSE.lucide.
+Feather attribution and MIT terms: LICENSE.feather.
+Shapes drawn by update it, Inc. and the arrangement: EPL 1.0 (../epl-v10.html).
+
+Changes to Lucide: scaled, positioned, recoloured, filled, combined; stroke
+widths changed; some icons use only part of a Lucide icon. The editable SVG for
+each PNG is in the udi-subclipse source repository under releng/icon-source/composite/.
+
+PNG in this plug-in: Lucide icons used
+icons/full/clcl16/clear_co.png: eraser
+icons/full/clcl16/collapseall.png: copy-minus
+icons/full/clcl16/expandall.png: copy-plus
+icons/full/clcl16/filter_history.png: filter, arrow-big-right
+icons/full/clcl16/get_all.png: skip-forward
+icons/full/clcl16/get_next.png: play
+icons/full/clcl16/properties.png: square-parking
+icons/full/clcl16/refresh.png: refresh-cw
+icons/full/ctool16/checkout.png: database
+icons/full/ctool16/copy_edit.png: files, file-text
+icons/full/ctool16/delete.png: x
+icons/full/ctool16/paste_edit.png: clipboard, file-text
+icons/full/ctool16/svn_prop_add.png: database, circle-parking, sparkle
+icons/full/cview16/annotate_view.png: sticky-note, paperclip
+icons/full/cview16/console_view.png: monitor, database
+icons/full/cview16/history_view.png: database, file-text
+icons/full/cview16/props_view.png: database, circle-parking
+icons/full/cview16/repo_rep.png: app-window, database
+icons/full/cview16/tree_conflicts_view.png: list-tree, pencil
+icons/full/dlcl16/clear_co.png: eraser
+icons/full/dlcl16/filter_history.png: filter, arrow-big-right
+icons/full/dlcl16/refresh.png: refresh-cw
+icons/full/elcl16/collapseall.png: shrink
+icons/full/elcl16/comments.png: message-square-text
+icons/full/elcl16/commit_all.png: file-text, arrow-big-right
+icons/full/elcl16/compressedLayout.png: folders
+icons/full/elcl16/expandall.png: copy-plus
+icons/full/elcl16/flatLayout.png: list
+icons/full/elcl16/horizontal.png: columns-2
+icons/full/elcl16/refresh.png: refresh-cw
+icons/full/elcl16/syncpane_co.png: columns-2
+icons/full/elcl16/tableLayout.png: table
+icons/full/elcl16/treeLayout.png: list-tree
+icons/full/elcl16/update_all.png: file-text, arrow-big-left
+icons/full/elcl16/vertical.png: rows-2
+icons/full/empty/empty.png: none (drawn by update it, Inc.)
+icons/full/obj16/branches_rep.png: merge
+icons/full/obj16/prjversions_rep.png: folder
+icons/full/obj16/repository_rep.png: database
+icons/full/obj16/synch_synch.png: app-window, database
+icons/full/obj16/tag.png: merge
+icons/full/obj16/url_source_repo.png: app-window, pencil
+icons/full/obj16/versions_rep.png: folders
+icons/full/obj16/warn.png: triangle-alert
+icons/full/ovr16/added_ov.png: plus
+icons/full/ovr16/conflicted_ov.png: frame
+icons/full/ovr16/deleted_ov.png: x
+icons/full/ovr16/external_ov.png: square-arrow-up-left
+icons/full/ovr16/locked_ov.png: lock
+icons/full/ovr16/moved_ov.png: arrow-big-right
+icons/full/ovr16/prop_conflicted_ov.png: frame
+icons/full/ovr16/propchg_ov.png: square, asterisk
+icons/full/ovr16/protected_ov.png: circle-minus
+icons/full/ovr16/question_ov.png: circle-help
+icons/full/ovr16/switched_ov.png: rectangle-vertical
+icons/full/ovr16/text_conflicted_ov.png: diamond
+icons/full/ovr16/tree_conflict_ov.png: arrow-big-left, arrow-big-right
+icons/full/pending16/fileadd_pending.png: file-text, plus
+icons/full/pending16/filedelete_pending.png: file-text, x
+icons/full/pending16/filemodified_pending.png: file-text
+icons/full/pending16/folder_pending.png: folder-open
+icons/full/pending16/folderadd_pending.png: folder-open, plus
+icons/full/pending16/folderdelete_pending.png: folder-open, x
+icons/full/pending16/foldermodified_pending.png: folder-open
+icons/full/wizards/newconnect_wiz.png: sparkle
+icons/full/wizards/newfolder_wiz.png: folder, sparkle
+icons/full/wizards/newlocation_wiz.png: database, sparkle
+icons/full/wizban/createpatch_wizban.png: file-text, file-diff, redo-2
+icons/full/wizban/newconnect_wizban.png: none (drawn by update it, Inc.)
+icons/full/wizban/newfolder_wizban.png: folder-open
+icons/full/wizban/newlocation_wizban.png: database
+icons/full/wizban/resolve_treeconflict_wizban.png: git-compare-arrows
+icons/full/wizban/share_wizban.png: folder, move-horizontal
+icons/full/wizban/svn_wizban.png: git-compare-arrows
