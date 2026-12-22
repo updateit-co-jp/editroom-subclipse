@@ -7,6 +7,12 @@
  * <p>Contributors: Subclipse project committers - initial API and implementation
  * ****************************************************************************
  */
+
+/**
+ * Modifications Copyright (c) 2026 update it, Inc. All rights reserved.
+ * Licensed under the Eclipse Public License v1.0.
+ */
+
 package jp.updateit.subclipse.ui.operations;
 
 import java.lang.reflect.Method;
@@ -64,6 +70,7 @@ import jp.updateit.subclipse.ui.SVNUIPlugin;
 import jp.updateit.subclipse.ui.annotations.AnnotateBlock;
 import jp.updateit.subclipse.ui.annotations.AnnotateBlocks;
 import jp.updateit.subclipse.ui.annotations.AnnotateView;
+import jp.updateit.subclipse.ui.annotations.RemoteAnnotationStorage;
 import org.tigris.subversion.svnclientadapter.ISVNAnnotations;
 import org.tigris.subversion.svnclientadapter.ISVNClientAdapter;
 import org.tigris.subversion.svnclientadapter.ISVNLogMessage;
@@ -184,7 +191,7 @@ public class ShowAnnotationOperation extends SVNOperation {
                       view.showAnnotations(
                           remoteFile,
                           annotateBlocks.getAnnotateBlocks(),
-                          annotations.getInputStream());
+                          RemoteAnnotationStorage.utf8Contents(annotations));
                     } catch (PartInitException e1) {
                       collectStatus(e1.getStatus());
                     }
