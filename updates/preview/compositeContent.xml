@@ -2,9 +2,9 @@
 <?compositeMetadataRepository version='1.0.0'?>
 <repository name="udi-subclipse (preview channel)" type="org.eclipse.equinox.internal.p2.metadata.repository.CompositeMetadataRepository" version="1.0.0">
   <properties size="1">
-    <property name="p2.timestamp" value="1797917413000"/>
+    <property name="p2.timestamp" value="1797922132000"/>
   </properties>
   <children size="1">
-    <child location="../v5.0.0-dev901/"/>
+    <child location="../v5.0.0-dev902/"/>
   </children>
 </repository>
