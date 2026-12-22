@@ -2,7 +2,9 @@
 <?compositeArtifactRepository version='1.0.0'?>
 <repository name="udi-subclipse (preview channel)" type="org.eclipse.equinox.internal.p2.artifact.repository.CompositeArtifactRepository" version="1.0.0">
   <properties size="1">
-    <property name="p2.timestamp" value="1797915638202"/>
+    <property name="p2.timestamp" value="1797915853096"/>
   </properties>
-  <children size="0"/>
+  <children size="1">
+    <child location="../v5.0.0-dev10/"/>
+  </children>
 </repository>
