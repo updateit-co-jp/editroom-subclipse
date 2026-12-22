@@ -32,7 +32,7 @@ icons/full/cview16/props_view.png: database, circle-parking
 icons/full/cview16/repo_rep.png: app-window, database
 icons/full/cview16/tree_conflicts_view.png: list-tree, pencil
 icons/full/dlcl16/clear_co.png: eraser
-icons/full/dlcl16/filter_history.png: filter, arrow-big-right
+icons/full/dlcl16/filter_history.png: filter, arrow-right
 icons/full/dlcl16/refresh.png: refresh-cw
 icons/full/elcl16/collapseall.png: shrink
 icons/full/elcl16/comments.png: message-square-text
@@ -48,13 +48,13 @@ icons/full/elcl16/treeLayout.png: list-tree
 icons/full/elcl16/update_all.png: file-text, arrow-big-left
 icons/full/elcl16/vertical.png: rows-2
 icons/full/empty/empty.png: none (drawn by update it, Inc.)
-icons/full/obj16/branches_rep.png: merge
-icons/full/obj16/prjversions_rep.png: folder
+icons/full/obj16/branches_rep.png: folder, git-branch
+icons/full/obj16/prjversions_rep.png: tag
 icons/full/obj16/repository_rep.png: database
 icons/full/obj16/synch_synch.png: app-window, database
-icons/full/obj16/tag.png: merge
+icons/full/obj16/tag.png: git-branch
 icons/full/obj16/url_source_repo.png: app-window, pencil
-icons/full/obj16/versions_rep.png: folders
+icons/full/obj16/versions_rep.png: folder, tag
 icons/full/obj16/warn.png: triangle-alert
 icons/full/ovr16/added_ov.png: plus
 icons/full/ovr16/conflicted_ov.png: frame
