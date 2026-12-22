@@ -17,6 +17,8 @@ import subprocess
 import sys
 from zipfile import BadZipFile, ZipFile
 
+import product_icon
+
 ROOT = Path(__file__).resolve().parents[1]
 UPSTREAM = "776381af0ad1174e5db82f052194c71a7fb0cce4"
 REPLACEMENT = "f0605016b297a62c599103f6179617f88b1a46e5"
@@ -99,6 +101,12 @@ def notice_links(about):
 
 def classify(jar, path, data, source, original, replacement):
     name = PurePosixPath(path)
+    if path in product_icon.ICONS:
+        svg = source / product_icon.SOURCE
+        ok = svg.is_file() and product_icon.render(svg.read_bytes(), product_icon.ICONS[path]) == data
+        return (product_icon.SOURCE, "rendered from SVG", "EPL 1.0, update it, Inc.", product_icon.SOURCE,
+                "matched" if ok else "source-gap")
+
     about = jar.read("about.html") if "about.html" in jar.namelist() else b""
     if name.parent.name == "lucide" and blob(data) == replacement.get(path):
         svg = "releng/icon-source/lucide/" + name.with_suffix(".svg").name

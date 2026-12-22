@@ -78,7 +78,7 @@
          point="org.eclipse.ui.perspectives">
       <perspective
             name="%SVNRepositoryExploring"
-            icon="icons/full/cview16/svn_persp.gif"
+            icon="icons/full/cview16/svn_persp.png"
             class="jp.updateit.subclipse.ui.SVNPerspective"
             id="jp.updateit.subclipse.ui.svnPerspective">
       </perspective>
@@ -931,7 +931,7 @@
       <participant
             persistent="true"
             name="%SVNWorkspaceParticipant"
-            icon="icons/full/cview16/svn_persp.gif"
+            icon="icons/full/cview16/svn_persp.png"
             class="jp.updateit.subclipse.ui.subscriber.SVNSynchronizeParticipant"
             id="jp.updateit.subclipse.participant">
       </participant>
@@ -940,7 +940,7 @@
          point="org.eclipse.team.ui.synchronizeWizards">
       <wizard
             name="%syncWizard.name"
-            icon="icons/full/cview16/svn_persp.gif"
+            icon="icons/full/cview16/svn_persp.png"
             description="%syncWizard.description"
             class="jp.updateit.subclipse.ui.SynchronizeWizard"
             id="jp.updateit.subclipse.synchronizeWizard">
