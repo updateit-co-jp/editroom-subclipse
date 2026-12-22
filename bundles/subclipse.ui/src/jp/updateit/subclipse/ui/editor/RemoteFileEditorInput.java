@@ -82,11 +82,19 @@ public class RemoteFileEditorInput
     return true;
   }
 
+  /** The workbench reuses an open editor for an equal input, so a subclass is never equal. */
+  @Override
   public boolean equals(Object o) {
-    if (!(o instanceof RemoteFileEditorInput)) return false;
+    if (o == null || o.getClass() != getClass()) return false;
     RemoteFileEditorInput input = (RemoteFileEditorInput) o;
     return file.equals(input.file);
   }
+
+  @Override
+  public int hashCode() {
+    return file.hashCode();
+  }
+
   /**
    * Returns an object which is an instance of the given class associated with this object. Returns
    * <code>null</code> if no such object can be found.

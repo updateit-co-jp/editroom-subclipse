@@ -7,6 +7,12 @@
  * <p>Contributors: Subclipse project committers - initial API and implementation
  * ****************************************************************************
  */
+
+/**
+ * Modifications Copyright (c) 2026 update it, Inc. All rights reserved.
+ * Licensed under the Eclipse Public License v1.0.
+ */
+
 package jp.updateit.subclipse.ui.annotations;
 
 import java.io.InputStream;
@@ -34,5 +40,19 @@ public class RemoteAnnotationEditorInput extends RemoteFileEditorInput
     if (contents != null) {
       storage = new RemoteAnnotationStorage(file, contents);
     }
+  }
+
+  /**
+   * The annotated text belongs to the end revision chosen by the user, not to the revision of the
+   * file, so an editor of the same file may show other lines and must not be reused.
+   */
+  @Override
+  public boolean equals(Object o) {
+    return this == o;
+  }
+
+  @Override
+  public int hashCode() {
+    return System.identityHashCode(this);
   }
 }
