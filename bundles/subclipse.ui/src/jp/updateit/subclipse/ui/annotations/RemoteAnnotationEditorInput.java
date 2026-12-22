@@ -52,4 +52,18 @@ public class RemoteAnnotationEditorInput extends RemoteFileEditorInput
       storage = localizeStorage(new RemoteAnnotationStorage(file, contents));
     }
   }
+
+  /**
+   * The annotated text belongs to the end revision chosen by the user, not to the revision of the
+   * file, so an editor of the same file may show other lines and must not be reused.
+   */
+  @Override
+  public boolean equals(Object o) {
+    return this == o;
+  }
+
+  @Override
+  public int hashCode() {
+    return System.identityHashCode(this);
+  }
 }
