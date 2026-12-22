@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="11" height="9" viewBox="0 0 11 9" stroke-linecap="round" stroke-linejoin="round">
+  <g transform="translate(-1.3 -0.5) scale(0.417)" data-lucide="arrow-big-left" fill="#e8762c"><path d="M18 15h-6v4l-7-7 7-7v4h6v6z"/></g>
+  <g transform="translate(-1.3 -0.5) scale(0.417)" data-lucide="arrow-big-left" stroke="#8a3f0c" stroke-width="2"><path d="M18 15h-6v4l-7-7 7-7v4h6v6z"/></g>
+  <g transform="translate(2.3 -0.5) scale(0.417)" data-lucide="arrow-big-right" fill="#ffffff" stroke="#ffffff" stroke-width="4"><path d="M6 9h6V5l7 7-7 7v-4H6V9z"/></g>
+  <g transform="translate(2.3 -0.5) scale(0.417)" data-lucide="arrow-big-right" fill="#3f9f2c"><path d="M6 9h6V5l7 7-7 7v-4H6V9z"/></g>
+  <g transform="translate(2.3 -0.5) scale(0.417)" data-lucide="arrow-big-right" stroke="#1c5212" stroke-width="2"><path d="M6 9h6V5l7 7-7 7v-4H6V9z"/></g>
+</svg>

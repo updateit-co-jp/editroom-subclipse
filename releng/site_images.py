@@ -17,6 +17,7 @@ import subprocess
 import sys
 from zipfile import BadZipFile, ZipFile
 
+import composite_icons
 import product_icon
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -108,6 +109,25 @@ def classify(jar, path, data, source, original, replacement):
                 "matched" if ok else "source-gap")
 
     about = jar.read("about.html") if "about.html" in jar.namelist() else b""
+    composite = composite_icons.source_of(path)
+    if composite and (source / composite).is_file():
+        svg = (source / composite).read_bytes()
+        used = composite_icons.lucide_names(svg)
+        origin = f"{composite}; Lucide {LUCIDE}: {', '.join(used)}" if used else composite
+        files = [composite_icons.NOTICE] + ["about_files/lucide/" + f for f in ("LICENSE.lucide", "LICENSE.feather")]
+        expected = [composite_icons.attribution(source, path.split("/")[1])]
+        expected += [(source / "bundles" / path.split("/")[1] / f).read_bytes() for f in files[1:]
+                     if (source / "bundles" / path.split("/")[1] / f).is_file()]
+        links, names = notice_links(about), jar.namelist()
+        status = "matched"
+        if not composite_icons.matches(data, svg):
+            status = "source-gap"
+        elif len(expected) != len(files) or not all(
+                f in names and f in links and jar.read(f) == e for f, e in zip(files, expected)):
+            status = "notice-gap"
+        return (origin, "composed and recolored" if used else "drawn for this fork",
+                "ISC + Feather MIT; EPL 1.0, update it, Inc." if used else "EPL 1.0, update it, Inc.",
+                ";".join([composite, *files]), status)
     if name.parent.name == "lucide" and blob(data) == replacement.get(path):
         svg = "releng/icon-source/lucide/" + name.with_suffix(".svg").name
         origin = f"https://github.com/lucide-icons/lucide/blob/{LUCIDE}/icons/{name.stem}.svg"

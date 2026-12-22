@@ -62,25 +62,22 @@ public class Activator extends AbstractUIPlugin {
   private boolean imagesInitialized;
 
   // Images
-  public static final String IMAGE_COLLABNET = "cn_icon.png"; // $NON-NLS-1$
-  public static final String IMAGE_COLLABNET_WIZBAN = "newsite_wizban.png"; // $NON-NLS-1$
-  public static final String IMAGE_TEAMFORGE_LOGO = "logo-collabnet.png"; // $NON-NLS-1$
   public static final String IMAGE_MERGE_OUTPUT = "merge_output.gif"; // $NON-NLS-1$
   public static final String IMAGE_MERGE_OUTPUT_IN_PROGRESS =
-      "merge_output_in_progress.gif"; //$NON-NLS-1$
+      "merge_output_in_progress.png"; //$NON-NLS-1$
   public static final String IMAGE_MERGE_OUTPUT_ABNORMAL =
-      "merge_output_abnormal.gif"; //$NON-NLS-1$
+      "merge_output_abnormal.png"; //$NON-NLS-1$
   public static final String IMAGE_MERGE_OUTPUT_ABORTED = "merge_aborted.gif"; // $NON-NLS-1$
-  public static final String IMAGE_REFRESH = "refresh.gif"; // $NON-NLS-1$
-  public static final String IMAGE_EXPAND_ALL = "expandall.gif"; // $NON-NLS-1$
-  public static final String IMAGE_COLLAPSE_ALL = "collapseall.gif"; // $NON-NLS-1$
-  public static final String IMAGE_LAYOUT_FLAT = "flatLayout.gif"; // $NON-NLS-1$
-  public static final String IMAGE_LAYOUT_COMPRESSED = "compressedLayout.gif"; // $NON-NLS-1$
-  public static final String IMAGE_CONFLICT = "conflict.gif"; // $NON-NLS-1$
-  public static final String IMAGE_PRESENTATION = "presentation.gif"; // $NON-NLS-1$
+  public static final String IMAGE_REFRESH = "refresh.png"; // $NON-NLS-1$
+  public static final String IMAGE_EXPAND_ALL = "expandall.png"; // $NON-NLS-1$
+  public static final String IMAGE_COLLAPSE_ALL = "collapseall.png"; // $NON-NLS-1$
+  public static final String IMAGE_LAYOUT_FLAT = "flatLayout.png"; // $NON-NLS-1$
+  public static final String IMAGE_LAYOUT_COMPRESSED = "compressedLayout.png"; // $NON-NLS-1$
+  public static final String IMAGE_CONFLICT = "conflict.png"; // $NON-NLS-1$
+  public static final String IMAGE_PRESENTATION = "presentation.png"; // $NON-NLS-1$
   public static final String IMAGE_REMOVE = "remove.gif"; // $NON-NLS-1$
-  public static final String IMAGE_REMOVE_ALL = "remove_all.gif"; // $NON-NLS-1$
-  public static final String IMAGE_TASK_REPOSITORY = "repository.gif"; // $NON-NLS-1$
+  public static final String IMAGE_REMOVE_ALL = "remove_all.png"; // $NON-NLS-1$
+  public static final String IMAGE_TASK_REPOSITORY = "repository.png"; // $NON-NLS-1$
 
   public static final String IMAGE_MERGE_WIZARD = "mergestream_wizban.png"; // $NON-NLS-1$
   public static final String IMAGE_EXPORT_MERGE_OUTPUT_WIZARD = "export_merge.png"; // $NON-NLS-1$
@@ -92,27 +89,27 @@ public class Activator extends AbstractUIPlugin {
   public static final String IMAGE_PROBLEM = "icon-error.png"; // $NON-NLS-1$
 
   // Overlays
-  public static final String IMAGE_OVERLAY_ADD = "ovr/r_inadd_ov.gif"; // $NON-NLS-1$
-  public static final String IMAGE_OVERLAY_CHANGE = "ovr/r_inchg_ov.gif"; // $NON-NLS-1$
-  public static final String IMAGE_OVERLAY_DELETE = "ovr/r_indel_ov.gif"; // $NON-NLS-1$
-  public static final String IMAGE_OVERLAY_RESOLVED = "ovr/resolved_ov.gif"; // $NON-NLS-1$
-  public static final String IMAGE_OVERLAY_CONFLICTED_CHANGE = "ovr/confchg_ov.gif"; // $NON-NLS-1$
-  public static final String IMAGE_OVERLAY_CONFLICTED_DELETE = "ovr/confdel_ov.gif"; // $NON-NLS-1$
-  public static final String IMAGE_OVERLAY_CONFLICTED_ADD = "ovr/confadd_ov.gif"; // $NON-NLS-1$
-  public static final String IMAGE_OVERLAY_ERROR = "ovr/error_ov.gif"; // $NON-NLS-1$
+  public static final String IMAGE_OVERLAY_ADD = "ovr/r_inadd_ov.png"; // $NON-NLS-1$
+  public static final String IMAGE_OVERLAY_CHANGE = "ovr/r_inchg_ov.png"; // $NON-NLS-1$
+  public static final String IMAGE_OVERLAY_DELETE = "ovr/r_indel_ov.png"; // $NON-NLS-1$
+  public static final String IMAGE_OVERLAY_RESOLVED = "ovr/resolved_ov.png"; // $NON-NLS-1$
+  public static final String IMAGE_OVERLAY_CONFLICTED_CHANGE = "ovr/confchg_ov.png"; // $NON-NLS-1$
+  public static final String IMAGE_OVERLAY_CONFLICTED_DELETE = "ovr/confdel_ov.png"; // $NON-NLS-1$
+  public static final String IMAGE_OVERLAY_CONFLICTED_ADD = "ovr/confadd_ov.png"; // $NON-NLS-1$
+  public static final String IMAGE_OVERLAY_ERROR = "ovr/error_ov.png"; // $NON-NLS-1$
   public static final String IMAGE_OVERLAY_TREE_CONFLICT =
-      "ovr/tree_conflict_ov.gif"; //$NON-NLS-1$
+      "ovr/tree_conflict_ov.png"; //$NON-NLS-1$
 
   // Properties Overlays
-  public static final String IMAGE_OVERLAY_PROPERTY_ADD = "ovr/props/add_ov.gif"; // $NON-NLS-1$
-  public static final String IMAGE_OVERLAY_PROPERTY_CHANGE = "ovr/props/chg_ov.gif"; // $NON-NLS-1$
-  public static final String IMAGE_OVERLAY_PROPERTY_DELETE = "ovr/props/del_ov.gif"; // $NON-NLS-1$
+  public static final String IMAGE_OVERLAY_PROPERTY_ADD = "ovr/props/add_ov.png"; // $NON-NLS-1$
+  public static final String IMAGE_OVERLAY_PROPERTY_CHANGE = "ovr/props/chg_ov.png"; // $NON-NLS-1$
+  public static final String IMAGE_OVERLAY_PROPERTY_DELETE = "ovr/props/del_ov.png"; // $NON-NLS-1$
   public static final String IMAGE_OVERLAY_PROPERTY_CONFLICTED_ADD =
-      "ovr/props/confadd_ov.gif"; //$NON-NLS-1$
+      "ovr/props/confadd_ov.png"; //$NON-NLS-1$
   public static final String IMAGE_OVERLAY_PROPERTY_CONFLICTED_CHANGE =
-      "ovr/props/confchg_ov.gif"; //$NON-NLS-1$
+      "ovr/props/confchg_ov.png"; //$NON-NLS-1$
   public static final String IMAGE_OVERLAY_PROPERTY_CONFLICTED_DELETE =
-      "ovr/props/confdel_ov.gif"; //$NON-NLS-1$
+      "ovr/props/confdel_ov.png"; //$NON-NLS-1$
 
   /** The constructor */
   public Activator() {
@@ -349,9 +346,6 @@ public class Activator extends AbstractUIPlugin {
     createImageDescriptor(IMAGE_PROBLEM);
     createImageDescriptor(IMAGE_SVN);
     createImageDescriptor(IMAGE_TASK_REPOSITORY);
-    createImageDescriptor(IMAGE_COLLABNET);
-    createImageDescriptor(IMAGE_COLLABNET_WIZBAN);
-    createImageDescriptor(IMAGE_TEAMFORGE_LOGO);
     createImageDescriptor(IMAGE_CHANGE_SETS);
   }
 
@@ -397,9 +391,6 @@ public class Activator extends AbstractUIPlugin {
     reg.put(IMAGE_CHECK, getImageDescriptor(IMAGE_CHECK));
     reg.put(IMAGE_PROBLEM, getImageDescriptor(IMAGE_PROBLEM));
     reg.put(IMAGE_TASK_REPOSITORY, getImageDescriptor(IMAGE_TASK_REPOSITORY));
-    reg.put(IMAGE_COLLABNET, getImageDescriptor(IMAGE_COLLABNET));
-    reg.put(IMAGE_COLLABNET_WIZBAN, getImageDescriptor(IMAGE_COLLABNET_WIZBAN));
-    reg.put(IMAGE_TEAMFORGE_LOGO, getImageDescriptor(IMAGE_TEAMFORGE_LOGO));
     reg.put(IMAGE_CHANGE_SETS, getImageDescriptor(IMAGE_CHANGE_SETS));
   }
 }

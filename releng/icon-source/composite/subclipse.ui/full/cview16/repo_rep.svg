@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16" stroke-linecap="round" stroke-linejoin="round">
+  <g transform="translate(-0.8 -1.5) scale(0.625)" data-lucide="app-window" fill="#b5d0ee"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M10 4v4"/><path d="M2 8h20"/><path d="M6 4v4"/></g>
+  <g transform="translate(-0.8 -1.5) scale(0.625)" data-lucide="app-window" stroke="#2d5b99" stroke-width="2"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M10 4v4"/><path d="M2 8h20"/><path d="M6 4v4"/></g>
+  <g transform="translate(5.8 5.2) scale(0.458)" data-lucide="database" fill="#ffffff" stroke="#ffffff" stroke-width="5"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5V19A9 3 0 0 0 21 19V5"/><path d="M3 12A9 3 0 0 0 21 12"/></g>
+  <g transform="translate(5.8 5.2) scale(0.458)" data-lucide="database" fill="#f7cf6a"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5V19A9 3 0 0 0 21 19V5"/><path d="M3 12A9 3 0 0 0 21 12"/></g>
+  <g transform="translate(5.8 5.2) scale(0.458)" data-lucide="database" stroke="#9a6a10" stroke-width="2.3"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5V19A9 3 0 0 0 21 19V5"/><path d="M3 12A9 3 0 0 0 21 12"/></g>
+</svg>

@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="7" height="8" viewBox="0 0 7 8" stroke-linecap="round" stroke-linejoin="round">
+  <g transform="translate(-0.6 -0.1) scale(0.342)" data-lucide="frame" fill="#1f3f7d"><line x1="22" x2="2" y1="6" y2="6"/><line x1="22" x2="2" y1="18" y2="18"/><line x1="6" x2="6" y1="2" y2="22"/><line x1="18" x2="18" y1="2" y2="22"/></g>
+  <g transform="translate(-0.6 -0.1) scale(0.342)" data-lucide="frame" stroke="#1f3f7d" stroke-width="4"><line x1="22" x2="2" y1="6" y2="6"/><line x1="22" x2="2" y1="18" y2="18"/><line x1="6" x2="6" y1="2" y2="22"/><line x1="18" x2="18" y1="2" y2="22"/></g>
+  <path d="M2 2.5H5V5.5H2Z" fill="#c5d6f0" stroke="none" stroke-width="1"/>
+</svg>

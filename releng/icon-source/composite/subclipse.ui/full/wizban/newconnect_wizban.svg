@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="75" height="66" viewBox="0 0 75 66" stroke-linecap="round" stroke-linejoin="round">
+  <defs><linearGradient id="bg" gradientUnits="userSpaceOnUse" x1="20" y1="60" x2="75" y2="0"><stop stop-color="#ffffff" stop-opacity="0"/><stop stop-color="#b9cfee" stop-opacity="1"/></linearGradient></defs>
+  <rect width="75" height="66" fill="url(#bg)"/>
+  <path d="M37.5 27V46M12 50H63" fill="none" stroke="#5b7196" stroke-width="2.5"/>
+  <rect x="19.5" y="10" width="36" height="19" rx="2" fill="#ffffff" stroke="#5b7196" stroke-width="1.5"/>
+  <path d="M25.5 14.5h6v2h-6zM25.5 16.5h2v2h-2zM25.5 18.5h6v2h-6zM29.5 20.5h2v2h-2zM25.5 22.5h6v2h-6zM33.5 14.5h2v2h-2zM37.5 14.5h2v2h-2zM33.5 16.5h2v2h-2zM37.5 16.5h2v2h-2zM33.5 18.5h2v2h-2zM37.5 18.5h2v2h-2zM33.5 20.5h2v2h-2zM37.5 20.5h2v2h-2zM35.5 22.5h2v2h-2zM41.5 14.5h2v2h-2zM47.5 14.5h2v2h-2zM41.5 16.5h4v2h-4zM47.5 16.5h2v2h-2zM41.5 18.5h2v2h-2zM45.5 18.5h4v2h-4zM41.5 20.5h2v2h-2zM47.5 20.5h2v2h-2zM41.5 22.5h2v2h-2zM47.5 22.5h2v2h-2z" fill="#2d5b99" stroke="none" stroke-width="1"/>
+  <rect x="31.5" y="44" width="12" height="12" rx="2" fill="#b5d0ee" stroke="#2d5b99" stroke-width="1.5"/>
+</svg>

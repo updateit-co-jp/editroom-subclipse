@@ -1,0 +1,17 @@
+Icons composed for udi-subclipse
+================================
+These PNG files replace images inherited from upstream Subclipse. Each was
+redrawn from Lucide 0.468.0 shapes and/or shapes drawn by update it, Inc.
+https://github.com/lucide-icons/lucide/tree/f12b0de177fbc2a6795e99be065887e72b237123/icons
+Lucide copyright and ISC terms: LICENSE.lucide.
+Feather attribution and MIT terms: LICENSE.feather.
+Shapes drawn by update it, Inc. and the arrangement: EPL 1.0 (../epl-v10.html).
+
+Changes to Lucide: scaled, positioned, recoloured, filled, combined; stroke
+widths changed; some icons use only part of a Lucide icon. The editable SVG for
+each PNG is in the udi-subclipse source repository under releng/icon-source/composite/.
+
+PNG in this plug-in: Lucide icons used
+icons/export_image.png: camera, sparkle
+icons/filter_connections.png: filter, arrow-big-right
+icons/revision_graph_chronological.png: list-tree

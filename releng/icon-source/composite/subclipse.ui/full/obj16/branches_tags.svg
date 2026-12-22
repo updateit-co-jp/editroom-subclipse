@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16" stroke-linecap="round" stroke-linejoin="round">
+  <g transform="translate(-1.6 -1.6) scale(0.567)" data-lucide="git-branch" fill="none" stroke="#ffffff" stroke-width="5.6"><line x1="6" x2="6" y1="3" y2="15"/><path d="M18 9a9 9 0 0 1-9 9"/></g>
+  <g transform="translate(-1.6 -1.6) scale(0.567)" data-lucide="git-branch" stroke="#1d4f91" stroke-width="3"><line x1="6" x2="6" y1="3" y2="15"/><path d="M18 9a9 9 0 0 1-9 9"/></g>
+  <g transform="translate(-1.6 -1.6) scale(0.567)" data-lucide="git-branch" fill="#ffffff" stroke="#ffffff" stroke-width="5"><circle cx="18" cy="6" r="3"/><circle cx="6" cy="18" r="3"/></g>
+  <g transform="translate(-1.6 -1.6) scale(0.567)" data-lucide="git-branch" fill="#9cc4f0"><circle cx="18" cy="6" r="3"/><circle cx="6" cy="18" r="3"/></g>
+  <g transform="translate(-1.6 -1.6) scale(0.567)" data-lucide="git-branch" stroke="#1d4f91" stroke-width="2.4"><circle cx="18" cy="6" r="3"/><circle cx="6" cy="18" r="3"/></g>
+  <g transform="translate(7.4 7.4) scale(0.383)" data-lucide="tag" fill="#ffffff"><path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z"/></g>
+  <g transform="translate(7.4 7.4) scale(0.383)" data-lucide="tag" stroke="#ffffff" stroke-width="5.6"><path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z"/></g>
+  <g transform="translate(7.4 7.4) scale(0.383)" data-lucide="tag" fill="#f7cf6a"><path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z"/></g>
+  <g transform="translate(7.4 7.4) scale(0.383)" data-lucide="tag" stroke="#7a5410" stroke-width="2.6"><path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z"/></g>
+  <circle cx="10.275" cy="10.275" r="0.8" fill="#7a5410"/>
+</svg>

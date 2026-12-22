@@ -32,6 +32,7 @@ TSV の `archive` と `entry` が ZIP 内の収録先です。`!` は入れ子�
   旧 TortoiseSVN セットと、その画像を重ねた `merge_aborted.gif` は、旧版とバイト一致すれば別名でも `retired` です。
 - [置換時の固定版](https://github.com/updateit-co-jp/udi-subclipse/tree/f0605016b297a62c599103f6179617f88b1a46e5)の Lucide 画像は
   [変換元 SVG と手順](../releng/icon-source/README.md)、変換済み PNG、帰属表、ISC・Feather MIT の通知と照合します。3文書とも同じ JAR 内の About から相対リンクで参照できることが必要です。
+- 上流の画像を置き換えたアイコンは、[改造した SVG](../releng/icon-source/composite/README.md)から描き直した画素と一致し、帰属表と Lucide・Feather の通知が About からリンクされていることを確認します。
 - udi-subclipse の製品アイコンは、このフォークで作成した [SVG と生成手順](../releng/icon-source/udi-subclipse/README.md)から PNG を再生成し、バイト一致を確認します。
 - Subversive は [#36 の対応表](https://github.com/updateit-co-jp/udi-subclipse/blob/356a7f7df8c221d0da990c2c71b33b9c22f55a3c/bundles/subclipse.ui/about_files/subversive/ATTRIBUTION.html)の SHA-256 欄で、原版のパスを確認できます。同じ JAR 内の About から対応表への相対リンクを確認し、対応表、上流 About、EPL 本文を固定した値で照合します。
 - Silk 1.3 は [#45](https://github.com/updateit-co-jp/udi-subclipse/pull/45) の2点について、該当 JAR の About の本文に作者・ファイル名があること、原典 PNG と CC BY 2.5 の URL が実際のリンク先であることを確認します。HTML コメントや属性値だけにある著者名、スクリプト・スタイル・テンプレート内の記載は根拠にしません。
