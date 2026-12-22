@@ -7,6 +7,12 @@
  * <p>Contributors: CollabNet - initial API and implementation
  * ****************************************************************************
  */
+
+/**
+ * Modifications Copyright (c) 2026 update it, Inc. All rights reserved.
+ * Licensed under the Eclipse Public License v1.0.
+ */
+
 package com.collabnet.subversion.merge;
 
 import com.collabnet.subversion.merge.actions.MergeEditConflictsAction;
@@ -32,6 +38,8 @@ import org.eclipse.core.runtime.Path;
 import org.eclipse.core.runtime.Platform;
 import org.eclipse.core.runtime.content.IContentType;
 import org.eclipse.jface.dialogs.MessageDialog;
+import org.eclipse.swt.SWT;
+import org.eclipse.swt.SWTException;
 import org.eclipse.swt.widgets.Display;
 import org.eclipse.ui.IEditorDescriptor;
 import org.eclipse.ui.IEditorInput;
@@ -64,7 +72,6 @@ public class SVNConflictResolver implements ISVNConflictResolver {
   private File workingTempFile;
   private File mergeTempFile;
   private File mergedFile;
-  private boolean wait = false;
   private ConflictResolution applyToAllTextResolution;
   private ConflictResolution applyToAllBinaryResolution;
   private ConflictResolution applyToAllPropertyResolution;
@@ -134,7 +141,6 @@ public class SVNConflictResolver implements ISVNConflictResolver {
   }
 
   private ConflictResolution getConflictResolution(final SVNConflictDescriptor descrip) {
-    wait = false;
     dialogWizard = null;
     ConflictResolution conflictResolution = null;
     if (descrip.isTreeConflict() && applyToAllTreeConflictResolution != null) {
@@ -368,27 +374,37 @@ public class SVNConflictResolver implements ISVNConflictResolver {
           }
         }
       }
-    } catch (final RuntimeException re) {
+    } catch (RuntimeException failure) {
+      // Do not make the merge worker wait for an error dialog. The UI may be closing,
+      // and JavaHL still needs the postpone result for the unsuccessful resolution.
       conflictResolution = new ConflictResolution(descrip, ISVNConflictResolver.Choice.postpone);
-      wait = true;
-      Display.getDefault()
-          .asyncExec(
-              new Runnable() {
-                public void run() {
-                  Activator.handleError(Messages.SVNConflictResolver_handleConflictError, re);
-                  MessageDialog.openError(
-                      Display.getDefault().getActiveShell(),
-                      Messages.SVNConflictResolver_handleConflict,
-                      Messages.SVNConflictResolver_conflictNotHandled
-                          + re.getLocalizedMessage()
-                          + Messages.SVNConflictResolver_resolveLater);
-                  re.printStackTrace();
-                  wait = false;
-                }
-              });
+      applyToAllTextResolution = null;
+      reportConflictFailure(failure);
     }
-    while (wait) {}
     return conflictResolution;
+  }
+
+  private void reportConflictFailure(RuntimeException failure) {
+    Activator.handleError(Messages.SVNConflictResolver_handleConflictError, failure);
+    Display display = Display.getDefault();
+    if (display.isDisposed()) return;
+    String detail = failure.getLocalizedMessage();
+    try {
+      display.asyncExec(() -> {
+        if (display.isDisposed()) return;
+        var shell = display.getActiveShell();
+        if (shell == null || shell.isDisposed()) return;
+        MessageDialog.openError(
+            shell,
+            Messages.SVNConflictResolver_handleConflict,
+            Messages.SVNConflictResolver_conflictNotHandled
+                + (detail == null ? "" : detail)
+                + Messages.SVNConflictResolver_resolveLater);
+      });
+    } catch (SWTException e) {
+      // The display can be disposed between isDisposed and asyncExec.
+      if (e.code != SWT.ERROR_DEVICE_DISPOSED) throw e;
+    }
   }
 
   private File createTempFile(File baseOnFile) throws IOException {
