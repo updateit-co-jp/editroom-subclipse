@@ -42,7 +42,7 @@ with ZipFile(adapter) as archive:
     name, = [n for n in archive.namelist() if n.startswith("lib/adapter-base") and n.endswith(".jar")]
     Path(argv[1]).write_bytes(archive.read(name))
 PY
-"$JAVA_HOME/bin/javac" --release 21 -proc:none -cp "$work/api.jar:plugins/*" -d "$work/classes" "$src/JdtCommitWarningSmoke.java"
+"$JAVA_HOME/bin/javac" --release 21 -proc:none -cp "$work/api.jar:plugins/*" -d "$work/classes" "$src/JdtCommitWarningSmoke.java" "$src/JdtPackageRenameSmoke.java"
 cat >"$work/manifest.mf" <<'MANIFEST'
 Manifest-Version: 1.0
 Bundle-ManifestVersion: 2
@@ -52,11 +52,13 @@ Bundle-RequiredExecutionEnvironment: JavaSE-21
 Require-Bundle: org.eclipse.core.runtime,org.eclipse.core.resources,
  org.eclipse.equinox.app,org.eclipse.swt,org.eclipse.jface,org.eclipse.ui,
  org.eclipse.team.core,org.eclipse.jdt.core,jp.updateit.subclipse.core,
- jp.updateit.subclipse.ui,org.tigris.subversion.clientadapter
+ jp.updateit.subclipse.ui,org.tigris.subversion.clientadapter,
+ org.eclipse.ltk.core.refactoring,org.eclipse.jdt.core.manipulation,
+ org.eclipse.jdt.ui
 
 MANIFEST
 cat >"$work/plugin.xml" <<'PLUGIN'
-<plugin><extension id="run" point="org.eclipse.core.runtime.applications"><application><run class="dots.jdt.commit.JdtCommitWarningSmoke"/></application></extension></plugin>
+<plugin><extension id="run" point="org.eclipse.core.runtime.applications"><application><run class="dots.jdt.commit.JdtCommitWarningSmoke"/></application></extension><extension id="rename" point="org.eclipse.core.runtime.applications"><application><run class="dots.jdt.commit.JdtPackageRenameSmoke"/></application></extension></plugin>
 PLUGIN
 "$JAVA_HOME/bin/jar" --create --file plugins/dots.jdt.commit_1.0.0.jar --manifest "$work/manifest.mf" -C "$work/classes" . -C "$work" plugin.xml
 printf '%s\n' 'dots.jdt.commit,1.0.0,plugins/dots.jdt.commit_1.0.0.jar,4,false' >> configuration/org.eclipse.equinox.simpleconfigurator/bundles.info
@@ -91,3 +93,20 @@ svnlook changed -r2 "$work/repo" | tee "$work/published-paths.log"
 grep -Fx 'U   bin/Ordinary.class' "$work/published-paths.log"
 grep -Fx 'D   nested/build-bytecode/Removed.class' "$work/published-paths.log"
 test "$(wc -l <"$work/published-paths.log")" = 2
+
+# Renaming a package with its subpackages must keep the history of the parent folder too.
+cd "$work"
+mkdir -p rename-seed/bin rename-seed/src/demo/before/sub/deep
+printf 'package demo.before;\npublic class Parent {}\n' >rename-seed/src/demo/before/Parent.java
+printf 'package demo.before.sub;\npublic class Child extends demo.before.Parent {}\n' >rename-seed/src/demo/before/sub/Child.java
+printf 'package demo.before.sub.deep;\npublic class Deep extends demo.before.sub.Child {}\n' >rename-seed/src/demo/before/sub/deep/Deep.java
+printf 'text\n' >rename-seed/src/demo/before/notes.txt
+svnadmin create rename-repo
+svn import -q rename-seed "file://$work/rename-repo" -m synthetic-fixture
+svn checkout -q "file://$work/rename-repo" rename-workspace/RenameFixture
+cd eclipse
+timeout 200 "${app[@]}" -clean -data "$work/rename-workspace" -application dots.jdt.commit.rename |
+  tee "$work/rename.log"
+grep -F 'PASS JDT package rename keeps parent and child history' "$work/rename.log"
+grep -F 'PASS JDT package rename undo' "$work/rename.log"
+grep -F 'PASS JDT partial package rename leaves the parent alone' "$work/rename.log"

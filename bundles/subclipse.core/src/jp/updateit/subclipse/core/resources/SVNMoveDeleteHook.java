@@ -178,6 +178,13 @@ public class SVNMoveDeleteHook implements IMoveDeleteHook {
       try {
         OperationManager.getInstance().beginOperation(svnClient);
 
+        if (PackageRename.move(svnClient, source, destination)) {
+          tree.movedFile(source, destination);
+          destination.refreshLocal(IResource.DEPTH_ZERO, monitor);
+          PackageRename.refreshStatus(destination);
+          return true;
+        }
+
         // add destination directory to version control if necessary
         // see bug #15
         if (!SVNWorkspaceRoot.getSVNFolderFor(destination.getParent()).isManaged()) {
@@ -254,6 +261,13 @@ public class SVNMoveDeleteHook implements IMoveDeleteHook {
 
       try {
         OperationManager.getInstance().beginOperation(svnClient);
+        if (PackageRename.move(svnClient, source, destination)) {
+          tree.movedFolderSubtree(source, destination);
+          destination.refreshLocal(IResource.DEPTH_INFINITE, monitor);
+          PackageRename.refreshStatus(destination);
+          return true;
+        }
+
         // add destination directory to version control if necessary
         // see bug #15
         if (!SVNWorkspaceRoot.getSVNFolderFor(destination.getParent()).isManaged()) {

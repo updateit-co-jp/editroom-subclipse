@@ -46,6 +46,7 @@ import jp.updateit.subclipse.core.mapping.SVNActiveChangeSetCollector;
 import jp.updateit.subclipse.core.repo.SVNRepositories;
 import jp.updateit.subclipse.core.resources.ISVNFileModificationValidatorPrompt;
 import jp.updateit.subclipse.core.resources.LocalResourceStatus;
+import jp.updateit.subclipse.core.resources.PackageRenameListener;
 import jp.updateit.subclipse.core.resources.RepositoryResourcesManager;
 import jp.updateit.subclipse.core.resources.SVNWorkspaceRoot;
 import jp.updateit.subclipse.core.resourcesListeners.FileModificationManager;
@@ -194,6 +195,12 @@ public class SVNProviderPlugin extends Plugin {
 
     // Must load the change set manager on startup since it listens to deltas
     getChangeSetManager();
+
+    try {
+      PackageRenameListener.register();
+    } catch (LinkageError e) {
+      // JDT and LTK are optional; without them there is no package rename to follow.
+    }
   }
 
   /** @see Plugin#stop(BundleContext ctxt) */
@@ -227,6 +234,11 @@ public class SVNProviderPlugin extends Plugin {
 
     if (svnClientManager != null) svnClientManager.shutdown(null);
 
+    try {
+      PackageRenameListener.unregister();
+    } catch (LinkageError e) {
+      // Never registered without JDT and LTK.
+    }
     getChangeSetManager().dispose();
     messageHandlers.set(null);
   }
