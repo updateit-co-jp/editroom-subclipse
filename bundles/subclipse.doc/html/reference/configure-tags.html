@@ -3,10 +3,10 @@
 <head>
 <meta http-equiv="Content-Type" content="text/html; charset=iso-8859-1">
 <link rel="stylesheet" href="../book.css" charset="ISO-8859-1" type="text/css">
-<title>Configure Branches/Tags</title>
+<title>Edit Branch/Tag List</title>
 </head>
 <body>
-<h1>Configure Branches/Tags</h1>
+<h1>Edit Branch/Tag List</h1>
 <p>
 	In many ways, the support for branching and tagging in SVN represents a vast improvement over
 	CVS.  It certainly addresses many of the complaints with this feature in CVS.  There is one significant
@@ -30,8 +30,10 @@ revision_number,tag_name,relative_path,branch/tag
 <img src="../images/branch_tag_property.png" alt="Property" />
 
 <p>
-	The above screenshot shows what the property looks like.  However there is a <b>Configure Branches/Tags</b> option
-	on the Team menu that allows you to edit the property using a custom editor.
+	The above screenshot shows what the property looks like.  However there is an <b>Edit Branch/Tag List...</b> option
+	on the Team menu that allows you to edit the property using a custom editor.  This option was named
+	<b>Configure Branches/Tags...</b> in earlier versions.  It edits only the list kept in the property; it does not create,
+	change, or delete branches or tags in the repository.
 </p>
 
 <img src="../images/configure_tags.png" alt="Configure" />
@@ -83,7 +85,7 @@ revision_number,tag_name,relative_path,branch/tag
 
 <h2>Updating the Property</h2>
 <p>
-	In addition to the <span class="name">Configures Branches and Tags</span> option, there is also support
+	In addition to the <span class="name">Edit Branch/Tag List</span> option, there is also support
 	for automatically updating the <tt>subclipse:tags</tt> property when you create a Branch/Tag
 	from within Eclipse.  When you take this option, if we the <tt>subclipse:tags</tt> property
 	exists on the item you selected, then a pop-up dialog will appear that allows you to
@@ -103,7 +105,7 @@ revision_number,tag_name,relative_path,branch/tag
     Related Reference
 </p>
 <p>
-    <a href="branch-tag.html">Branch/Tag</a><br />
+    <a href="branch-tag.html">Create Branch/Tag</a><br />
     <a href="merge.html">Merge</a><br />
     <a href="../reference/switch.html">Switch</a>
 </p>
