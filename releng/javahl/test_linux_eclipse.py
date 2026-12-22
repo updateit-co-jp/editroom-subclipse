@@ -145,7 +145,7 @@ class Runner:
                                   str(HERE / "KeepLocalWorkbenchTest.java"),
                                   "-cp", os.pathsep.join([str(api), str(eclipse / "plugins" / "*")]),
                                   "-d", str(classes), str(HERE / "EclipseLinuxSmoke.java"),
-                                  str(HERE / "CommitSelectionSmoke.java")])
+                                  str(HERE / "CommitSelectionSmoke.java"), str(HERE / "SyncDecorationSmoke.java")])
         jar = output / (PROBE + "_1.0.0.jar")
         self.run("probe-jar", [str(self.jdk_bin / "jar"), "cfm", str(jar), str(manifest),
                               "-C", str(output), plugin.name, "-C", str(classes), "."])
