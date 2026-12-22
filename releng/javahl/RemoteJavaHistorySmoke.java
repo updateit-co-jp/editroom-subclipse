@@ -23,6 +23,7 @@ import org.tigris.subversion.svnclientadapter.SVNUrl;
 import jp.updateit.subclipse.core.repo.SVNRepositoryLocation;
 import jp.updateit.subclipse.core.resources.RemoteFile;
 import jp.updateit.subclipse.ui.annotations.RemoteAnnotationEditorInput;
+import jp.updateit.subclipse.ui.annotations.RemoteAnnotationStorage;
 import jp.updateit.subclipse.ui.editor.RemoteFileEditorInput;
 
 /** Exercise the file buffer used by JDT with real versioned storage, without opening a workbench. */
@@ -32,9 +33,9 @@ final class RemoteJavaHistorySmoke {
   private static final String NAME = "履歴.java";
   private static final String LEFT = "left folder";
   private static final String RIGHT = "right folder";
-  private static final String FIRST = "// left r1\nclass Fixture {}\n";
-  private static final String SECOND = "// left r2\nclass Fixture {}\n";
-  private static final String OTHER = "// other path\nclass Fixture {}\n";
+  private static final String FIRST = "// 左 r1 日本語 \uD83D\uDE80\n\nclass Fixture {}\n";
+  private static final String SECOND = "// 左 r2 日本語 \uD83D\uDE80\n\nclass Fixture {}\n";
+  private static final String OTHER = "// 右 r1\nclass Fixture {}";
 
   private record Sample(String folder, int revision, String contents) {}
 
@@ -113,25 +114,39 @@ final class RemoteJavaHistorySmoke {
   /** The annotation view opens the same Java editor with its own storage. */
   private static void testAnnotation(RemoteFile file, Sample sample, Path tempRoot)
       throws Exception {
-    byte[] bytes = sample.contents().getBytes(StandardCharsets.UTF_8);
-    var raw = new RemoteAnnotationEditorInput(file, new ByteArrayInputStream(bytes), TEXT_EDITOR)
-        .getStorage();
-    var storage = new RemoteAnnotationEditorInput(file, new ByteArrayInputStream(bytes), JAVA_EDITOR)
-        .getStorage();
+    var end = new SVNRevision.Number(sample.revision());
+    var blame = file.getAnnotations(new SVNRevision.Number(1), end, false, false);
+    // Blame reports decoded lines without terminators, not the file's original line endings.
+    String expected = sample.contents().endsWith("\n") ? sample.contents() : sample.contents() + "\n";
+    require(blame.getRevision(0) == sample.revision()
+            && blame.getLine(0).equals(sample.contents().lines().findFirst().orElseThrow()),
+        "real JavaHL blame returned the wrong line or revision");
+    var raw = new RemoteAnnotationEditorInput(file, RemoteAnnotationStorage.utf8Contents(blame))
+        .getStorage(); // includes the public two-argument constructor
+    var storage = new RemoteAnnotationEditorInput(file, RemoteAnnotationStorage.utf8Contents(blame),
+        JAVA_EDITOR).getStorage();
     var full = storage.getFullPath();
     require(full != null && !full.equals(raw.getFullPath()), "annotation path is not local");
     Path path = full.toFile().toPath();
     requireLocation(path, sample, tempRoot);
-    // The path and the editor both read the single annotation stream.
-    require(Files.readString(path).equals(sample.contents()), "wrong annotated bytes");
-    try (var contents = storage.getContents()) {
-      require(new String(contents.readAllBytes(), StandardCharsets.UTF_8).equals(sample.contents()),
-          "annotation contents cannot be read after creating the local file");
+    require(Files.readString(path).equals(expected), "wrong annotated UTF-8 bytes");
+    try (var first = storage.getContents(); var second = storage.getContents()) {
+      require(first.read() == '/' && new String(second.readAllBytes(), StandardCharsets.UTF_8).equals(expected)
+              && ("/" + new String(first.readAllBytes(), StandardCharsets.UTF_8)).equals(expected),
+          "annotation readers interfere or lose multibyte text");
     }
     require(storage.isReadOnly() && NAME.equals(storage.getName())
             && raw instanceof IEncodedStorage original && storage instanceof IEncodedStorage encoded
-            && Objects.equals(original.getCharset(), encoded.getCharset()),
-        "annotation storage properties changed");
+            && StandardCharsets.UTF_8.name().equals(original.getCharset())
+            && original.getCharset().equals(encoded.getCharset()),
+        "annotation charset does not describe the bytes supplied to the editor");
+
+    // External API callers supplying already-encoded bytes are not silently converted to UTF-8.
+    byte[] legacy = "caf\u00e9".getBytes(StandardCharsets.ISO_8859_1);
+    var custom = new RemoteAnnotationEditorInput(file, new ByteArrayInputStream(legacy)).getStorage();
+    try (var contents = custom.getContents()) {
+      require(java.util.Arrays.equals(legacy, contents.readAllBytes()), "legacy input was transcoded");
+    }
   }
 
   private static void requireLocation(Path path, Sample sample, Path tempRoot) throws Exception {

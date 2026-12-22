@@ -30,6 +30,11 @@ public class RemoteAnnotationEditorInput extends RemoteFileEditorInput
 
   InputStream contents;
 
+  /** Preserve the original public input API and its non-Java storage path. */
+  public RemoteAnnotationEditorInput(ISVNRemoteFile file, InputStream contents) {
+    this(file, contents, null);
+  }
+
   public RemoteAnnotationEditorInput(ISVNRemoteFile file, InputStream contents, String editorId) {
     super(file, new NullProgressMonitor(), editorId);
     this.contents = contents;
