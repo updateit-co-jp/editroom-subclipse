@@ -108,6 +108,9 @@ jobs:
         bash releng/javahl/stage-linux.sh --run-smoke "$d/lib/svn-javahl.jar" "$d/native" "$d/native/libsvnjavahl-1.so" \
           "$d/LICENSE" "$d/NOTICE" "$d/PROVENANCE.md"
 
+    - name: Test keeping local files with packaged JavaHL
+      if: env.WITH_JAVAHL == 'true' && steps.release-tag.outputs.prerelease != ''
+      run: |
         bash releng/javahl/test-keep-local.sh bundles/svnapi.javahl/lib/svn-javahl.jar \
           bundles/svnapi.javahl.linux.x86_64/native/libsvnjavahl-1.so
 
@@ -182,7 +185,7 @@ jobs:
 
     # Run against the actual Linux release ZIP before artifacts can reach the release job.
     - name: Exercise Linux Eclipse fresh installation and no fallback
-      if: env.WITH_JAVAHL == 'true' && steps.release-tag.outputs.native-test-waived != 'true'
+      if: env.WITH_JAVAHL == 'true' && steps.release-tag.outputs.prerelease != '' && steps.release-tag.outputs.native-test-waived != 'true'
       run: |
         set -euo pipefail
         sudo apt-get install -y xvfb

@@ -1,0 +1,23 @@
+name: Subclipse Post-merge Runtime
+
+on:
+  push:
+    branches: [master]
+
+# GitHub's default queue (single) replaces the pending run, not the running one.
+# Keep the whole reusable build + runtime matrix in the same slot.
+concurrency:
+  group: subclipse-post-merge-runtime
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    if: '!github.event.deleted'
+    uses: ./.github/workflows/unified-p2.yml
+    with:
+      source: ${{ github.sha }}
+      qualifier: unifiedtest
+      product: ''
