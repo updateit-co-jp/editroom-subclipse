@@ -19,6 +19,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.file.Files;
+import org.eclipse.core.resources.IEncodedStorage;
 import org.eclipse.core.resources.IStorage;
 import org.eclipse.core.runtime.CoreException;
 import org.eclipse.core.runtime.IPath;
@@ -42,13 +43,31 @@ import org.tigris.subversion.svnclientadapter.SVNUrl;
 /** An editor input for a file in a repository. */
 public class RemoteFileEditorInput
     implements IWorkbenchAdapter, IStorageEditorInput, IPathEditorInput {
-  private ISVNRemoteFile file;
+  private final ISVNRemoteFile file;
+  private final RemoteJavaEditorContext.Decision editor;
   protected IStorage storage;
   private File tempFile;
 
-  /** Creates FileEditionEditorInput on the given file. */
+  /** Creates an editor input on the given file. */
   public RemoteFileEditorInput(ISVNRemoteFile file, IProgressMonitor monitor) {
+    this(file, monitor, RemoteJavaEditorContext.plain(null));
+  }
+
+  /** The Java editor passes the storage path (not the editor input path) to its file buffer. */
+  public static RemoteFileEditorInput forEditor(
+      ISVNRemoteFile file, IProgressMonitor monitor, String editorId) {
+    return withContext(file, monitor, RemoteJavaEditorContext.resolve(file, editorId, null));
+  }
+
+  public static RemoteFileEditorInput withContext(
+      ISVNRemoteFile file, IProgressMonitor monitor, RemoteJavaEditorContext.Decision editor) {
+    return new RemoteFileEditorInput(file, monitor, editor);
+  }
+
+  protected RemoteFileEditorInput(
+      ISVNRemoteFile file, IProgressMonitor monitor, RemoteJavaEditorContext.Decision editor) {
     this.file = file;
+    this.editor = editor;
     try {
       initializeStorage(file, monitor);
     } catch (TeamException e) {
@@ -65,8 +84,63 @@ public class RemoteFileEditorInput
    */
   protected void initializeStorage(ISVNRemoteFile file, IProgressMonitor monitor)
       throws TeamException {
-    // Cache the contents of the file for use in the editor
-    storage = ((IResourceVariant) file).getStorage(monitor);
+    // Keep the remote cache identifier on the original storage. Only JDT needs a local path.
+    storage = localizeStorage(((IResourceVariant) file).getStorage(monitor));
+  }
+
+  protected final IStorage localizeStorage(IStorage source) {
+    if (!editor.localStorage() || source == null) return source;
+    if (source instanceof IEncodedStorage encoded) return new LocalEncodedStorage(encoded);
+    return new LocalPathStorage(source);
+  }
+
+  private class LocalPathStorage implements IStorage {
+    private final IStorage source;
+
+    LocalPathStorage(IStorage source) {
+      this.source = source;
+    }
+
+    @Override
+    public IPath getFullPath() {
+      // Materialize on demand; getContents() below reads the source, not this path.
+      // A failed materialization returns null, never the URL/revision cache identifier.
+      return RemoteFileEditorInput.this.getPath();
+    }
+
+    @Override
+    public InputStream getContents() throws CoreException {
+      return source.getContents();
+    }
+
+    @Override
+    public String getName() {
+      return source.getName();
+    }
+
+    @Override
+    public boolean isReadOnly() {
+      return source.isReadOnly();
+    }
+
+    @Override
+    public <T> T getAdapter(Class<T> adapter) {
+      return adapter.isInstance(this) ? adapter.cast(this) : source.getAdapter(adapter);
+    }
+  }
+
+  private final class LocalEncodedStorage extends LocalPathStorage implements IEncodedStorage {
+    private final IEncodedStorage source;
+
+    LocalEncodedStorage(IEncodedStorage source) {
+      super(source);
+      this.source = source;
+    }
+
+    @Override
+    public String getCharset() throws CoreException {
+      return source.getCharset();
+    }
   }
 
   /**
@@ -213,6 +287,32 @@ public class RemoteFileEditorInput
     return null;
   }
 
+  /** Never use SVN URL components as local folder names. */
+  private File createCandidate(String suffix) throws IOException {
+    if (!editor.localStorage()) return Files.createTempFile("svn", suffix).toFile(); //$NON-NLS-1$
+    java.nio.file.Path tempRoot =
+        java.nio.file.Path.of(System.getProperty("java.io.tmpdir")).toRealPath(); //$NON-NLS-1$
+    java.nio.file.Path folder = tempRoot;
+    if (editor.projectName() != null) {
+      folder = Files.createTempDirectory(tempRoot, "svn"); //$NON-NLS-1$
+      folder.toFile().deleteOnExit();
+      folder = Files.createDirectory(folder.resolve(editor.projectName()));
+      folder.toFile().deleteOnExit();
+    }
+    java.nio.file.Path path = Files.createTempFile(folder, "svn", suffix); //$NON-NLS-1$
+    if (RemoteJavaEditorContext.JAVA_EDITOR.equals(editor.editorId())
+        && !RemoteJavaEditorContext.onlyOwner(
+            RemoteJavaEditorContext.segments(path),
+            RemoteJavaEditorContext.currentJavaProjects(),
+            editor.projectName())) {
+      // The workspace may have changed after the editor selection, or a generated name
+      // could coincide with a Java project. Never give JDT an unrelated classpath.
+      Files.deleteIfExists(path);
+      throw new IOException(Policy.bind("RemoteFileEditorInput.tempContextConflict")); //$NON-NLS-1$
+    }
+    return path.toFile();
+  }
+
   public File writeToTempFile() throws IOException, CoreException {
     synchronized (this) {
       if (tempFile != null && tempFile.isFile()) return tempFile;
@@ -223,7 +323,7 @@ public class RemoteFileEditorInput
     if (source == null) throw new IOException(Policy.bind("RemoteFileEditorInput.noContents"));
     File candidate;
     try {
-      candidate = Files.createTempFile("svn", "." + getContentType()).toFile();
+      candidate = createCandidate("." + getContentType());
     } catch (IOException e) {
       throw new IOException(Policy.bind("RemoteFileEditorInput.3") + e, e);
     }

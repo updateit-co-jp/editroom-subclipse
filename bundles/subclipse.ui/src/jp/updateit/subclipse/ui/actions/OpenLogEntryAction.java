@@ -7,6 +7,12 @@
  * <p>Contributors: Subclipse project committers - initial API and implementation
  * ****************************************************************************
  */
+
+/**
+ * Modifications Copyright (c) 2026 update it, Inc. All rights reserved.
+ * Licensed under the Eclipse Public License v1.0.
+ */
+
 package jp.updateit.subclipse.ui.actions;
 
 import java.lang.reflect.InvocationTargetException;
@@ -24,6 +30,7 @@ import jp.updateit.subclipse.core.ISVNRemoteResource;
 import jp.updateit.subclipse.core.resources.RemoteResource;
 import jp.updateit.subclipse.ui.SVNUIPlugin;
 import jp.updateit.subclipse.ui.editor.RemoteFileEditorInput;
+import jp.updateit.subclipse.ui.editor.RemoteJavaEditorContext;
 import org.tigris.subversion.svnclientadapter.SVNRevision;
 
 public class OpenLogEntryAction extends SVNAction {
@@ -59,7 +66,9 @@ public class OpenLogEntryAction extends SVNAction {
               }
               try {
                 try {
-                  page.openEditor(new RemoteFileEditorInput(file, monitor), id);
+                  var editor = RemoteJavaEditorContext.resolve(file, id, null);
+                  var input = RemoteFileEditorInput.withContext(file, monitor, editor);
+                  editor.showNotice(page.openEditor(input, editor.editorId()));
                 } catch (PartInitException e) {
                   if (id.equals("org.eclipse.ui.DefaultTextEditor")) { // $NON-NLS-1$
                     throw e;
