@@ -53,6 +53,7 @@ import org.eclipse.ui.part.ViewPart;
 import org.eclipse.ui.texteditor.IDocumentProvider;
 import org.eclipse.ui.texteditor.ITextEditor;
 import jp.updateit.subclipse.core.ISVNRemoteFile;
+import jp.updateit.subclipse.ui.editor.RemoteJavaEditorContext;
 import jp.updateit.subclipse.ui.IHelpContextIds;
 import jp.updateit.subclipse.ui.ISVNUIConstants;
 import jp.updateit.subclipse.ui.Policy;
@@ -371,13 +372,15 @@ public class AnnotateView extends ViewPart implements ISelectionChangedListener 
       }
     }
 
+    var context = RemoteJavaEditorContext.resolve(svnFile, id, null);
+    var input = new RemoteAnnotationEditorInput(svnFile, contents, context);
     // Either reuse an existing editor or open a new editor of the correct type.
     if (editor != null
         && editor instanceof IReusableEditor
         && page.isPartVisible(editor)
-        && editor.getSite().getId().equals(id)) {
+        && editor.getSite().getId().equals(context.editorId())) {
       // We can reuse the editor
-      ((IReusableEditor) editor).setInput(new RemoteAnnotationEditorInput(svnFile, contents, id));
+      ((IReusableEditor) editor).setInput(input);
       part = editor;
     } else {
       // We can not reuse the editor so close the existing one and open a new one.
@@ -385,8 +388,10 @@ public class AnnotateView extends ViewPart implements ISelectionChangedListener 
         page.closeEditor(editor, false);
         editor = null;
       }
-      part = page.openEditor(new RemoteAnnotationEditorInput(svnFile, contents, id), id);
+      part = page.openEditor(input, context.editorId());
     }
+
+    context.showNotice(part);
 
     // Hook Editor post selection listener.
     ITextEditor editor = (ITextEditor) part;

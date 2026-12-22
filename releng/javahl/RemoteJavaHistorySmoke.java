@@ -15,7 +15,6 @@ import java.util.Objects;
 import org.eclipse.core.filebuffers.FileBuffers;
 import org.eclipse.core.filebuffers.LocationKind;
 import org.eclipse.core.resources.IEncodedStorage;
-import org.eclipse.core.resources.ResourcesPlugin;
 import org.eclipse.core.runtime.NullProgressMonitor;
 import org.tigris.subversion.svnclientadapter.ISVNClientAdapter;
 import org.tigris.subversion.svnclientadapter.SVNRevision;
@@ -58,10 +57,6 @@ final class RemoteJavaHistorySmoke {
 
     Path tempRoot = Path.of(System.getProperty("java.io.tmpdir")).toRealPath();
     var paths = new HashSet<Path>();
-    // Only LEFT is also a workspace project; JDT finds the class path through that path segment.
-    var project = ResourcesPlugin.getWorkspace().getRoot().getProject(LEFT);
-    project.create(monitor);
-    project.open(monitor);
     for (Sample sample : List.of(new Sample(LEFT, 1, FIRST), new Sample(LEFT, 2, SECOND),
         new Sample(RIGHT, 1, OTHER))) {
       SVNUrl fileUrl = url.appendPath(sample.folder()).appendPath(NAME);
@@ -77,7 +72,7 @@ final class RemoteJavaHistorySmoke {
       Path path = full.toFile().toPath();
       require(paths.add(path) && Files.isRegularFile(path) && path.toString().endsWith(".java"),
           "history entries must use distinct existing Java files");
-      requireLocation(path, sample, tempRoot);
+      requireLocation(path, tempRoot);
       require(Files.readString(path).equals(sample.contents()), "wrong historical bytes");
       require(NAME.equals(storage.getName()) && storage.isReadOnly(),
           "historical file name or read-only storage changed");
@@ -103,10 +98,9 @@ final class RemoteJavaHistorySmoke {
       require(replacement != null && !full.equals(replacement)
               && sample.contents().equals(Files.readString(replacement.toFile().toPath())),
           "deleted historical temporary file was not regenerated");
-      requireLocation(replacement.toFile().toPath(), sample, tempRoot);
+      requireLocation(replacement.toFile().toPath(), tempRoot);
       testAnnotation(file, sample, tempRoot);
     }
-    project.delete(true, true, monitor);
     require(SECOND.equals(Files.readString(workingFile)), "reading history changed the working copy");
     System.out.println("PASS historical Java storage, revision identity, file buffer and retry");
   }
@@ -128,7 +122,7 @@ final class RemoteJavaHistorySmoke {
     var full = storage.getFullPath();
     require(full != null && !full.equals(raw.getFullPath()), "annotation path is not local");
     Path path = full.toFile().toPath();
-    requireLocation(path, sample, tempRoot);
+    requireLocation(path, tempRoot);
     require(Files.readString(path).equals(expected), "wrong annotated UTF-8 bytes");
     try (var first = storage.getContents(); var second = storage.getContents()) {
       require(first.read() == '/' && new String(second.readAllBytes(), StandardCharsets.UTF_8).equals(expected)
@@ -149,15 +143,9 @@ final class RemoteJavaHistorySmoke {
     }
   }
 
-  private static void requireLocation(Path path, Sample sample, Path tempRoot) throws Exception {
-    Path parent = path.toRealPath().getParent();
-    if (sample.folder().equals(LEFT)) {
-      require(parent.getFileName().toString().equals(LEFT),
-          "the workspace project name must remain in the path used by JDT");
-      parent = parent.getParent().getParent();
-    }
-    require(parent.equals(tempRoot),
-        "a historical Java file must be backed by the configured system temporary directory");
+  private static void requireLocation(Path path, Path tempRoot) throws Exception {
+    require(path.toRealPath().getParent().equals(tempRoot),
+        "without a verified Java project, history stays directly under the configured temp path");
   }
 
   private static void require(boolean ok, String message) {

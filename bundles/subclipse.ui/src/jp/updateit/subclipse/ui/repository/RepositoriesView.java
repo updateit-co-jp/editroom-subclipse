@@ -87,6 +87,7 @@ import jp.updateit.subclipse.ui.actions.OpenRemoteFileAction;
 import jp.updateit.subclipse.ui.actions.RemoteResourceTransfer;
 import jp.updateit.subclipse.ui.actions.SVNAction;
 import jp.updateit.subclipse.ui.editor.RemoteFileEditorInput;
+import jp.updateit.subclipse.ui.editor.RemoteJavaEditorContext;
 import jp.updateit.subclipse.ui.repository.model.AllRootsElement;
 import jp.updateit.subclipse.ui.repository.model.RemoteContentProvider;
 import jp.updateit.subclipse.ui.wizards.ClosableWizardDialog;
@@ -708,14 +709,15 @@ public class RepositoriesView extends ViewPart implements ISelectionListener {
     @Override
     public void run() {
       String editorId = editorDescriptor.getId();
-      RemoteFileEditorInput input = RemoteFileEditorInput.forEditor(file, null, editorId);
+      var editor = RemoteJavaEditorContext.resolve(file, editorId, null);
+      RemoteFileEditorInput input = RemoteFileEditorInput.withContext(file, null, editor);
       try {
         if (editorDescriptor.isOpenExternal()) {
           input.writeToTempFile();
         }
         IWorkbench workbench = SVNUIPlugin.getPlugin().getWorkbench();
         IWorkbenchPage page = workbench.getActiveWorkbenchWindow().getActivePage();
-        page.openEditor(input, editorId);
+        editor.showNotice(page.openEditor(input, editor.editorId()));
       } catch (Exception e) {
         MessageDialog.openError(
             getShell(), Policy.bind("OpenRemoteFileAction.0"), e.getMessage()); // $NON-NLS-1$

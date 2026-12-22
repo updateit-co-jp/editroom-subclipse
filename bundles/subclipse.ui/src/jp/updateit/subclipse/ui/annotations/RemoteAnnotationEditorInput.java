@@ -23,6 +23,7 @@ import org.eclipse.ui.IStorageEditorInput;
 import org.eclipse.ui.model.IWorkbenchAdapter;
 import jp.updateit.subclipse.core.ISVNRemoteFile;
 import jp.updateit.subclipse.ui.editor.RemoteFileEditorInput;
+import jp.updateit.subclipse.ui.editor.RemoteJavaEditorContext;
 
 /** An editor input for a cvs annotation response */
 public class RemoteAnnotationEditorInput extends RemoteFileEditorInput
@@ -32,18 +33,23 @@ public class RemoteAnnotationEditorInput extends RemoteFileEditorInput
 
   /** Preserve the original public input API and its non-Java storage path. */
   public RemoteAnnotationEditorInput(ISVNRemoteFile file, InputStream contents) {
-    this(file, contents, null);
+    this(file, contents, RemoteJavaEditorContext.plain(null));
   }
 
   public RemoteAnnotationEditorInput(ISVNRemoteFile file, InputStream contents, String editorId) {
-    super(file, new NullProgressMonitor(), editorId);
+    this(file, contents, RemoteJavaEditorContext.resolve(file, editorId, null));
+  }
+
+  RemoteAnnotationEditorInput(
+      ISVNRemoteFile file, InputStream contents, RemoteJavaEditorContext.Decision context) {
+    super(file, new NullProgressMonitor(), context);
     this.contents = contents;
   }
 
   protected void initializeStorage(ISVNRemoteFile file, IProgressMonitor monitor)
       throws TeamException {
     if (contents != null) {
-      storage = forEditor(new RemoteAnnotationStorage(file, contents));
+      storage = localizeStorage(new RemoteAnnotationStorage(file, contents));
     }
   }
 }
