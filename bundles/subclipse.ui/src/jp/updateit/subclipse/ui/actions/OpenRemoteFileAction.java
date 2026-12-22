@@ -16,6 +16,7 @@
 package jp.updateit.subclipse.ui.actions;
 
 import java.lang.reflect.InvocationTargetException;
+import org.eclipse.core.resources.IResource;
 import org.eclipse.core.runtime.IProgressMonitor;
 import org.eclipse.jface.action.IAction;
 import org.eclipse.jface.dialogs.MessageDialog;
@@ -30,11 +31,17 @@ import jp.updateit.subclipse.core.resources.RemoteResource;
 import jp.updateit.subclipse.ui.Policy;
 import jp.updateit.subclipse.ui.SVNUIPlugin;
 import jp.updateit.subclipse.ui.editor.RemoteFileEditorInput;
+import jp.updateit.subclipse.ui.editor.RemoteJavaEditorContext;
 import org.tigris.subversion.svnclientadapter.SVNRevision;
 
 /** This action is used on ISVNRemoteFile or ILogEntry */
 public class OpenRemoteFileAction extends SVNAction {
   private boolean usePegRevision;
+  private IResource historyOrigin;
+
+  public void setHistoryOrigin(IResource historyOrigin) {
+    this.historyOrigin = historyOrigin;
+  }
 
   /*
    * @see SVNAction#execute(IAction)
@@ -66,11 +73,12 @@ public class OpenRemoteFileAction extends SVNAction {
                   if (usePegRevision && files[i] instanceof RemoteResource)
                     ((RemoteResource) files[i]).setPegRevision(files[i].getRevision());
                   else ((RemoteResource) files[i]).setPegRevision(SVNRevision.HEAD);
-                  RemoteFileEditorInput input = RemoteFileEditorInput.forEditor(files[i], monitor, id);
+                  var editor = RemoteJavaEditorContext.resolve(file, id, historyOrigin);
+                  RemoteFileEditorInput input = RemoteFileEditorInput.withContext(file, monitor, editor);
                   if (descriptor != null && descriptor.isOpenExternal()) {
                     input.writeToTempFile();
                   }
-                  page.openEditor(input, id);
+                  editor.showNotice(page.openEditor(input, editor.editorId()));
                 } catch (PartInitException e) {
                   if (id.equals("org.eclipse.ui.DefaultTextEditor")) { // $NON-NLS-1$
                     throw e;

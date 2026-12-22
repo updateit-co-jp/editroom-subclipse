@@ -30,6 +30,7 @@ import jp.updateit.subclipse.core.ISVNRemoteResource;
 import jp.updateit.subclipse.core.resources.RemoteResource;
 import jp.updateit.subclipse.ui.SVNUIPlugin;
 import jp.updateit.subclipse.ui.editor.RemoteFileEditorInput;
+import jp.updateit.subclipse.ui.editor.RemoteJavaEditorContext;
 import org.tigris.subversion.svnclientadapter.SVNRevision;
 
 public class OpenLogEntryAction extends SVNAction {
@@ -65,7 +66,9 @@ public class OpenLogEntryAction extends SVNAction {
               }
               try {
                 try {
-                  page.openEditor(RemoteFileEditorInput.forEditor(file, monitor, id), id);
+                  var editor = RemoteJavaEditorContext.resolve(file, id, null);
+                  var input = RemoteFileEditorInput.withContext(file, monitor, editor);
+                  editor.showNotice(page.openEditor(input, editor.editorId()));
                 } catch (PartInitException e) {
                   if (id.equals("org.eclipse.ui.DefaultTextEditor")) { // $NON-NLS-1$
                     throw e;

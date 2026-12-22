@@ -1299,6 +1299,7 @@ public class SVNHistoryPage extends HistoryPage
           new Action() {
             public void run() {
               OpenRemoteFileAction delegate = new OpenRemoteFileAction();
+              delegate.setHistoryOrigin(resource);
               delegate.init(this);
               delegate.selectionChanged(this, tableHistoryViewer.getSelection());
               if (isEnabled()) {
@@ -1512,6 +1513,7 @@ public class SVNHistoryPage extends HistoryPage
                 return;
               }
               OpenRemoteFileAction delegate = new OpenRemoteFileAction();
+              delegate.setHistoryOrigin(resource);
               delegate.setUsePegRevision(true);
               delegate.init(this);
               delegate.selectionChanged(this, changePathsViewer.getSelection());
