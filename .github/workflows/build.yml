@@ -71,16 +71,18 @@ jobs:
           echo "::error::Choose an existing tag or a no-write rehearsal, not both"
           exit 1
         fi
+        # A dispatch can check out an old tag with the old planner. Enforce the
+        # current naming rule here as well so it cannot recreate a retired release.
+        label="${RELEASE_TAG#*-}"
+        if [[ "${label,,}" == dev* && ( ! "$label" =~ ^dev[0-9]{3}$ || "$label" == dev000 ) ]]; then
+          echo "::error::Development tags must end in -dev001 through -dev999"
+          exit 1
+        fi
         if [[ -z "$SIMULATED_TAG" ]]; then
           git merge-base --is-ancestor HEAD "refs/remotes/origin/$DEFAULT_BRANCH"
         fi
         python3 -B releng/release-plan.py --test
         python3 -B releng/release-plan.py "$RELEASE_TAG" >> "$GITHUB_OUTPUT"
-        # Development pre-releases do not wait for the Eclipse tests, which run on their own.
-        # Decided here, as the script above comes from the tag, which may be older than this rule.
-        if [[ "$RELEASE_TAG" =~ -dev[0-9]+$ ]]; then
-          echo "dev-release=true" >> "$GITHUB_OUTPUT"
-        fi
 
     - name: Set up JDK 21
       uses: actions/setup-java@v5
