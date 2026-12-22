@@ -7,6 +7,12 @@
  * <p>Contributors: Subclipse project committers - initial API and implementation
  * ****************************************************************************
  */
+
+/**
+ * Modifications Copyright (c) 2026 update it, Inc. All rights reserved.
+ * Licensed under the Eclipse Public License v1.0.
+ */
+
 package jp.updateit.subclipse.ui.repository;
 
 import java.lang.reflect.InvocationTargetException;
@@ -701,14 +707,15 @@ public class RepositoriesView extends ViewPart implements ISelectionListener {
 
     @Override
     public void run() {
-      RemoteFileEditorInput input = new RemoteFileEditorInput(file, null);
+      String editorId = editorDescriptor.getId();
+      RemoteFileEditorInput input = RemoteFileEditorInput.forEditor(file, null, editorId);
       try {
         if (editorDescriptor.isOpenExternal()) {
           input.writeToTempFile();
         }
         IWorkbench workbench = SVNUIPlugin.getPlugin().getWorkbench();
         IWorkbenchPage page = workbench.getActiveWorkbenchWindow().getActivePage();
-        page.openEditor(input, editorDescriptor.getId());
+        page.openEditor(input, editorId);
       } catch (Exception e) {
         MessageDialog.openError(
             getShell(), Policy.bind("OpenRemoteFileAction.0"), e.getMessage()); // $NON-NLS-1$

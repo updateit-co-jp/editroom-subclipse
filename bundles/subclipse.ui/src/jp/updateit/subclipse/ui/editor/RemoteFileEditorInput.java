@@ -19,6 +19,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.file.Files;
+import org.eclipse.core.resources.IEncodedStorage;
 import org.eclipse.core.resources.IStorage;
 import org.eclipse.core.runtime.CoreException;
 import org.eclipse.core.runtime.IPath;
@@ -42,13 +43,27 @@ import org.tigris.subversion.svnclientadapter.SVNUrl;
 /** An editor input for a file in a repository. */
 public class RemoteFileEditorInput
     implements IWorkbenchAdapter, IStorageEditorInput, IPathEditorInput {
-  private ISVNRemoteFile file;
+  private static final String JAVA_EDITOR_ID = "org.eclipse.jdt.ui.CompilationUnitEditor"; //$NON-NLS-1$
+  private final ISVNRemoteFile file;
+  private final boolean localStoragePath;
   protected IStorage storage;
   private File tempFile;
 
-  /** Creates FileEditionEditorInput on the given file. */
+  /** Creates an editor input on the given file. */
   public RemoteFileEditorInput(ISVNRemoteFile file, IProgressMonitor monitor) {
+    this(file, monitor, false);
+  }
+
+  /** The Java editor passes the storage path (not the editor input path) to its file buffer. */
+  public static RemoteFileEditorInput forEditor(
+      ISVNRemoteFile file, IProgressMonitor monitor, String editorId) {
+    return new RemoteFileEditorInput(file, monitor, JAVA_EDITOR_ID.equals(editorId));
+  }
+
+  private RemoteFileEditorInput(
+      ISVNRemoteFile file, IProgressMonitor monitor, boolean localStoragePath) {
     this.file = file;
+    this.localStoragePath = localStoragePath;
     try {
       initializeStorage(file, monitor);
     } catch (TeamException e) {
@@ -65,8 +80,64 @@ public class RemoteFileEditorInput
    */
   protected void initializeStorage(ISVNRemoteFile file, IProgressMonitor monitor)
       throws TeamException {
-    // Cache the contents of the file for use in the editor
-    storage = ((IResourceVariant) file).getStorage(monitor);
+    // Keep the remote cache identifier on the original storage. Only JDT needs a local path.
+    IStorage source = ((IResourceVariant) file).getStorage(monitor);
+    if (!localStoragePath || source == null) {
+      storage = source;
+    } else if (source instanceof IEncodedStorage encoded) {
+      storage = new LocalEncodedStorage(encoded);
+    } else {
+      storage = new LocalPathStorage(source);
+    }
+  }
+
+  private class LocalPathStorage implements IStorage {
+    private final IStorage source;
+
+    LocalPathStorage(IStorage source) {
+      this.source = source;
+    }
+
+    @Override
+    public IPath getFullPath() {
+      // Materialize on demand; getContents() below reads the source, not this path.
+      // A failed materialization returns null, never the URL/revision cache identifier.
+      return RemoteFileEditorInput.this.getPath();
+    }
+
+    @Override
+    public InputStream getContents() throws CoreException {
+      return source.getContents();
+    }
+
+    @Override
+    public String getName() {
+      return source.getName();
+    }
+
+    @Override
+    public boolean isReadOnly() {
+      return source.isReadOnly();
+    }
+
+    @Override
+    public <T> T getAdapter(Class<T> adapter) {
+      return adapter.isInstance(this) ? adapter.cast(this) : source.getAdapter(adapter);
+    }
+  }
+
+  private final class LocalEncodedStorage extends LocalPathStorage implements IEncodedStorage {
+    private final IEncodedStorage source;
+
+    LocalEncodedStorage(IEncodedStorage source) {
+      super(source);
+      this.source = source;
+    }
+
+    @Override
+    public String getCharset() throws CoreException {
+      return source.getCharset();
+    }
   }
 
   /**

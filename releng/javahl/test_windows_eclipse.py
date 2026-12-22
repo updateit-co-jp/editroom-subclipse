@@ -139,7 +139,8 @@ class Runner:
             "Bundle-RequiredExecutionEnvironment: JavaSE-21\n"
             "Require-Bundle: org.eclipse.core.runtime,org.eclipse.equinox.app,\n"
             " org.eclipse.equinox.preferences,org.tigris.subversion.clientadapter,\n"
-            " jp.updateit.subclipse.core\n"
+            " jp.updateit.subclipse.core,jp.updateit.subclipse.ui,\n"
+            " org.eclipse.core.resources,org.eclipse.core.filebuffers,org.eclipse.text\n"
             "Import-Package: org.osgi.framework,org.osgi.service.prefs\n\n", encoding="ascii")
         plugin = output / "plugin.xml"
         plugin.write_text(
@@ -155,8 +156,10 @@ class Runner:
         classes = output / "classes"
         classes.mkdir()
         self.run("probe-compile", [str(self.jdk_bin / "javac"), "--release", "21", "-proc:none",
+                                  "-encoding", "UTF-8",
                                   "-cp", os.pathsep.join([str(api), str(eclipse / "plugins" / "*")]),
-                                  "-d", str(classes), str(HERE / "EclipseWindowsSmoke.java")])
+                                  "-d", str(classes), str(HERE / "EclipseWindowsSmoke.java"),
+                                  str(HERE / "RemoteJavaHistorySmoke.java")])
         jar = output / (PROBE + "_1.0.0.jar")
         self.run("probe-jar", [str(self.jdk_bin / "jar"), "cfm", str(jar), str(manifest),
                               "-C", str(output), plugin.name, "-C", str(classes), "."])

@@ -7,6 +7,12 @@
  * <p>Contributors: Subclipse project committers - initial API and implementation
  * ****************************************************************************
  */
+
+/**
+ * Modifications Copyright (c) 2026 update it, Inc. All rights reserved.
+ * Licensed under the Eclipse Public License v1.0.
+ */
+
 package jp.updateit.subclipse.ui.actions;
 
 import java.lang.reflect.InvocationTargetException;
@@ -60,7 +66,7 @@ public class OpenRemoteFileAction extends SVNAction {
                   if (usePegRevision && files[i] instanceof RemoteResource)
                     ((RemoteResource) files[i]).setPegRevision(files[i].getRevision());
                   else ((RemoteResource) files[i]).setPegRevision(SVNRevision.HEAD);
-                  RemoteFileEditorInput input = new RemoteFileEditorInput(files[i], monitor);
+                  RemoteFileEditorInput input = RemoteFileEditorInput.forEditor(files[i], monitor, id);
                   if (descriptor != null && descriptor.isOpenExternal()) {
                     input.writeToTempFile();
                   }

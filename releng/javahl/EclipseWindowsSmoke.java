@@ -149,6 +149,7 @@ public final class EclipseWindowsSmoke implements IApplication {
       seed(client, root, "fresh repo");
       exercise(client, url(root.resolve("fresh repo")),
           root.resolve("fresh wc"), root.resolve("fresh observer"), ORIGINAL);
+      RemoteJavaHistorySmoke.run(root, client);
     } finally {
       manager.returnSVNClient(client);
     }
