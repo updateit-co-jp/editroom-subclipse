@@ -9,7 +9,6 @@ on:
     - 'features/**'
     - 'pom.xml'
     - 'releng/**'
-  workflow_dispatch:
   workflow_call:
     inputs:
       source:
@@ -55,6 +54,11 @@ jobs:
         sudo apt-get update
         sudo apt-get install -y patchelf subversion file
         bash releng/javahl/stage-unified-preview.sh
+    - name: Test keeping local files with packaged JavaHL after merge
+      if: github.event_name == 'push' && github.ref_type == 'branch' && github.ref_name == github.event.repository.default_branch
+      run: |
+        bash releng/javahl/test-keep-local.sh bundles/svnapi.javahl/lib/svn-javahl.jar \
+          bundles/svnapi.javahl.linux.x86_64/native/libsvnjavahl-1.so
     - name: Build and verify one p2 archive
       id: archive
       env:
@@ -109,6 +113,8 @@ jobs:
         if-no-files-found: error
 
   runtime:
+    # PRs keep the archive build. The complete matrix runs after merge or in a release preflight.
+    if: github.event_name != 'pull_request'
     needs: build
     permissions:
       contents: read
