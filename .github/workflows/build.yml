@@ -57,6 +57,14 @@ jobs:
         persist-credentials: false
         fetch-depth: ${{ (github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && inputs.tag != '') || (github.event_name == 'push' && github.ref_type == 'tag')) && '0' || '1' }}
 
+    - name: Check EDITROOM Java package names
+      if: github.event_name == 'pull_request'
+      env:
+        PACKAGE_BASE: ${{ github.event.pull_request.base.sha }}
+      run: |
+        python3 -B releng/tests/test_java_packages.py
+        python3 -B releng/check-java-packages.py --base "$PACKAGE_BASE"
+
     - name: Validate release plan
       id: release-tag
       if: (github.event_name == 'workflow_dispatch' && (inputs.tag != '' || inputs.preview_tag != '')) || (github.event_name == 'push' && github.ref_type == 'tag')
