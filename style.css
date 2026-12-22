@@ -246,7 +246,7 @@ code { font-family:ui-monospace,monospace; }
   .ring { width: 78%; margin: 2rem -6% -16% auto; }
 }
 
-/* The supplied two-colour EDITROOM mark needs a dark backing in both themes. */
+/* The supplied SVG follows the page color scheme. */
 .editroom-signature {
   display: flex;
   flex-wrap: wrap;
@@ -258,10 +258,6 @@ code { font-family:ui-monospace,monospace; }
 }
 .editroom-signature__mark {
   display: inline-flex;
-  padding: .35rem .5rem;
-  background: #100e0d;
-  border: 1px solid #6d6058;
-  border-radius: .375rem;
 }
 .editroom-signature__mark img {
   display: block;
