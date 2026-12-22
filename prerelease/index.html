@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
   <title>プレリリース（評価用） | udi-subclipse</title>
-  <meta name="description" content="Eclipse 用 udi-subclipse のプレリリース配布状況を案内します。">
+  <meta name="description" content="Eclipse 用 udi-subclipse の評価用プレリリース。安定版とは別に、公開済み評価版の導入方法と配布物を案内します。">
   <link rel="icon" href="../mark.svg" type="image/svg+xml">
   <link rel="stylesheet" href="../style.css">
 </head>
@@ -27,8 +27,40 @@
       <div class="wrap guide-head">
         <p class="crumb"><a href="../">udi-subclipse</a> / プレリリース</p>
         <h1>プレリリース（評価用）</h1>
-        <p class="lead">プレリリースの配布は一時停止中です。</p>
-        <p>Eclipse に登録済みの<a href="../updates/preview/">共通更新サイト</a>の URL は変更不要です。現在、この URL からインストールできる評価版はありません。</p>
+        <p class="lead">安定版ではありません。普段の環境とは別の Eclipse とワークスペースでお試しください。</p>
+        <p class="release-note"><strong>プレリリースを入れ替える場合：</strong>更新サイトの URL は同じですが、上書き更新の互換性は対象外です。先に現在のプレリリースをアンインストールし、Eclipse を再起動してから新規導入してください。本家が入っている環境では<a href="../install/#switch-from-upstream">本家からの乗り換え手順</a>を確認してください。</p>
+      </div>
+    </section>
+    <section class="wrap section" id="assets">
+      <h2>評価版の更新サイト</h2>
+      <p class="summary">最新評価版は <strong>v5.0.0-dev10</strong> です。Eclipse 4.36（2025-06）以降と起動 Java 21 以上が対象です。安定版とは別の更新サイトです。</p>
+      <p class="url-label"><a href="../updates/preview/">Eclipse に貼り付ける評価版の p2 URL</a></p>
+      <code class="repo-url" id="url-preview">https://updateit-co-jp.github.io/udi-subclipse/updates/preview/</code>
+      <ol class="steps">
+        <li>「ヘルプ → 新規ソフトウェアのインストール → 追加」で、上の URL を「ロケーション」に貼り付けます。OS ごとに別の URL を登録する必要はありません。</li>
+        <li>「Subclipse」カテゴリの選択肢は2つです。<strong>udi-subclipse</strong> には本体・Revision Graph・Mylyn 連携が入ります。同梱の JavaHL を使う場合は、<strong>udi-subclipse JavaHL (Optional)</strong> も選びます。JavaHL だけを選んでも本体は入ります。</li>
+        <li>依存関係と導入内容を確認し、インストール後に Eclipse を再起動します。</li>
+      </ol>
+      <p class="fine">「すべて選択」でも、Eclipse の OS・CPU に合う JavaHL だけが入ります。JavaHL を選ばない場合や同梱対象外の環境では、SVN 操作に対応する外部 JavaHL が必要です。</p>
+      <p class="fine">未導入の依存機能は Eclipse の公式更新サイトから取得するため、初回はネット接続が必要です。「すべての更新サイトに接続」（Contact all update sites during install to find required software）はオフで構いません。別の更新サイトを手動で登録する必要もありません。</p>
+      <p class="fine">評価版の配布では製品への署名を必須としていません。署名が必要な環境には導入しないでください。</p>
+    </section>
+    <section class="wrap row" id="requirements">
+      <div><p class="kicker">JavaHL</p><h2>同梱機能の対象環境</h2></div>
+      <div>
+        <dl class="downloads">
+          <div><dt>Linux GTK x86_64</dt><dd>APR・APR-util・Serf などの共有ライブラリは OS 側に必要です。</dd></div>
+          <div><dt>Windows x86_64</dt><dd>Microsoft Visual C++ 再頒布可能パッケージ（x64）が別途必要です。</dd></div>
+          <div><dt>macOS 15 Sequoia 以降（Apple Silicon / Intel）</dt><dd>Eclipse と起動 Java は同じ CPU 向けを選びます。</dd></div>
+        </dl>
+        <p>同梱機能の対象外でも、本体の要件を満たせば本体を選べます。JavaHL を必要とする SVN 操作には、対応するアダプターとネイティブライブラリが必要です。</p>
+      </div>
+    </section>
+    <section class="wrap row" id="archive">
+      <div><p class="kicker">v5.0.0-dev10</p><h2>ZIP から入れる</h2></div>
+      <div>
+        <p><a href="https://github.com/updateit-co-jp/udi-subclipse/releases/download/v5.0.0-dev10/subclipse-v5.0.0-dev10.zip">統合 p2 ZIP</a> と <a href="https://github.com/updateit-co-jp/udi-subclipse/releases/download/v5.0.0-dev10/subclipse-v5.0.0-dev10.zip.sha256">SHA-256</a> を取得して照合します。ZIP は展開せず「新規ソフトウェアのインストール → 追加 → アーカイブ」で指定してください。選ぶ機能は更新サイトから導入するときと同じです。依存する機能が未導入の場合、ZIP からの導入でもネット接続が必要です。</p>
+        <p class="fine"><a href="https://github.com/updateit-co-jp/udi-subclipse/releases/tag/v5.0.0-dev10">評価版のリリースノート・配布物 ↗</a></p>
       </div>
     </section>
   </main>
