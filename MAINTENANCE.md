@@ -14,4 +14,4 @@
 
 ## 製品アイコンとバナーを更新する
 
-`mark.svg` と `banner.png` の原稿は `master` の [`releng/icon-source/udi-subclipse/`](https://github.com/updateit-co-jp/udi-subclipse/tree/master/releng/icon-source/udi-subclipse) にあります。原稿を直してからこのブランチに反映します。`mark.svg` は同じファイルをコピーし、`banner.png` は `banner.svg` を 1280×640 で書き出します。
+`mark.svg` と `banner.png` の原稿は `master` の [`releng/icon-source/udi-subclipse/`](https://github.com/updateit-co-jp/udi-subclipse/tree/master/releng/icon-source/udi-subclipse) にあります。原稿を直してからこのブランチに反映します。`mark.svg` は同じファイルをコピーし、SNS 共有用の `banner.png` は `banner.svg` を 1280×640 で書き出します。トップの大きなマークは `index.html` に直接書いた `mark.svg` と同じ図形です。
