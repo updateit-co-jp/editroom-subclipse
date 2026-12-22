@@ -19,8 +19,12 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.file.Files;
+import java.util.HashSet;
+import java.util.Set;
 import org.eclipse.core.resources.IEncodedStorage;
+import org.eclipse.core.resources.IProject;
 import org.eclipse.core.resources.IStorage;
+import org.eclipse.core.resources.ResourcesPlugin;
 import org.eclipse.core.runtime.CoreException;
 import org.eclipse.core.runtime.IPath;
 import org.eclipse.core.runtime.IProgressMonitor;
@@ -284,6 +288,34 @@ public class RemoteFileEditorInput
     return null;
   }
 
+  /**
+   * JDT also finds the Java project (and its class path) by looking for a workspace project name in
+   * the segments of the storage path. Keep the matching URL segments as folders; since they name
+   * existing projects they are valid local names, unlike the rest of the URL.
+   */
+  private File createCandidate(String suffix) throws IOException {
+    java.nio.file.Path folder = null;
+    if (localStoragePath) {
+      Set<String> projects = new HashSet<>();
+      for (IProject project : ResourcesPlugin.getWorkspace().getRoot().getProjects()) {
+        if (project.isOpen()) projects.add(project.getName());
+      }
+      for (String segment : file.getUrl().getPathSegments()) {
+        if (!projects.contains(segment)) continue;
+        if (folder == null) {
+          folder = Files.createTempDirectory("svn");
+          folder.toFile().deleteOnExit();
+        }
+        folder = Files.createDirectory(folder.resolve(segment));
+        folder.toFile().deleteOnExit();
+      }
+    }
+    return (folder == null
+            ? Files.createTempFile("svn", suffix)
+            : Files.createTempFile(folder, "svn", suffix))
+        .toFile();
+  }
+
   public File writeToTempFile() throws IOException, CoreException {
     synchronized (this) {
       if (tempFile != null && tempFile.isFile()) return tempFile;
@@ -294,7 +326,7 @@ public class RemoteFileEditorInput
     if (source == null) throw new IOException(Policy.bind("RemoteFileEditorInput.noContents"));
     File candidate;
     try {
-      candidate = Files.createTempFile("svn", "." + getContentType()).toFile();
+      candidate = createCandidate("." + getContentType());
     } catch (IOException e) {
       throw new IOException(Policy.bind("RemoteFileEditorInput.3") + e, e);
     }
