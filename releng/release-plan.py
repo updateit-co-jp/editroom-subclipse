@@ -57,6 +57,7 @@ if __name__ == "__main__":
             ("v5.0.0-dev001", (True, False, False, True, True)),
             ("v5.0.0-dev005", (True, False, False, True, True)),
             ("v5.0.0-dev011", (True, False, False, True, True)),
+            ("v5.0.0-dev901", (True, False, False, True, True)),
             ("v5.0.0-dev999", (True, False, False, True, True)),
             ("v5.0.0-RC.1", (True, False, False, True, False)),
         ]:
@@ -73,6 +74,7 @@ if __name__ == "__main__":
             else:
                 raise AssertionError(f"invalid or retired release tag accepted: {tag}")
         assert plan("v5.0.0-dev011", "5.0.0")["product-version"] == "5.0.0.dev011"
+        assert plan("v5.0.0-dev901", "5.0.0")["product-version"] == "5.0.0.dev901"
         assert plan("v5.0.0", "5.0.0")["product-version"] == "5.0.0.release"
         assert plan("v5.0.0-RC.1", "5.0.0")["product-version"] == "5.0.0.RC_1"
         # p2 compares these OSGi qualifiers as strings, so fixed width must match numeric order.
@@ -80,7 +82,7 @@ if __name__ == "__main__":
         assert qualifiers == sorted(set(qualifiers))
         assert qualifiers[8:11] == ["dev009", "dev010", "dev011"]
         assert qualifiers[98:100] == ["dev099", "dev100"]
-        assert "dev011" < "dev10" < "dev8"  # No in-place upgrade from the retired series.
+        assert "dev011" < "dev10" < "dev8" < qualifiers[900] < qualifiers[901]  # dev901, dev902
         print("PASS release policy: dev001–dev999, ordered qualifiers, retired tags and stable/RC rules")
     else:
         for key, value in plan(sys.argv[1], product_base()).items():
