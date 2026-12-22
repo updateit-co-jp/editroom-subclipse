@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16" stroke-linecap="round" stroke-linejoin="round">
+  <g transform="translate(-1.4 -1.6) scale(0.783)" data-lucide="folder" fill="#e3edfa"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></g>
+  <g transform="translate(-1.4 -1.6) scale(0.783)" data-lucide="folder" stroke="#6f93c4" stroke-width="1.6"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></g>
+  <g transform="translate(2.6 4) scale(0.458)" data-lucide="git-branch" stroke="#1d4f91" stroke-width="3.2"><line x1="6" x2="6" y1="3" y2="15"/><path d="M18 9a9 9 0 0 1-9 9"/></g>
+  <g transform="translate(2.6 4) scale(0.458)" data-lucide="git-branch" fill="#1d4f91"><circle cx="18" cy="6" r="3"/><circle cx="6" cy="18" r="3"/></g>
+  <g transform="translate(2.6 4) scale(0.458)" data-lucide="git-branch" stroke="#1d4f91" stroke-width="2.2"><circle cx="18" cy="6" r="3"/><circle cx="6" cy="18" r="3"/></g>
+</svg>

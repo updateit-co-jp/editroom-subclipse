@@ -29,10 +29,10 @@
 		<topic label="Lock" href="html/reference/lock.html" />
 		<topic label="Add to Version Control" href="html/reference/add.html" />
 		<topic label="Add to svn:ignore" href="html/reference/ignore.html" />
-		<topic label="Branch/Tag" href="html/reference/branch-tag.html" />
+		<topic label="Create Branch/Tag" href="html/reference/branch-tag.html" />
 		<topic label="Switch" href="html/reference/switch.html" />
 		<topic label="Merge" href="html/reference/merge.html" />
-		<topic label="Configure Branches/Tags" href="html/reference/configure-tags.html" />
+		<topic label="Edit Branch/Tag List" href="html/reference/configure-tags.html" />
 		<topic label="Copy" href="html/reference/copy.html" />
 		<topic label="Export" href="html/reference/export.html" />
 		<topic label="Edit conflicts" href="html/reference/edit-conflicts.html" />

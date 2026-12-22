@@ -17,90 +17,90 @@ public interface ISVNUIConstants {
   // image path
   public final String ICON_PATH = "icons/full/"; // $NON-NLS-1$
 
-  public final String IMG_SYNCPANE = "elcl16/syncpane_co.gif"; // $NON-NLS-1$
+  public final String IMG_SYNCPANE = "elcl16/syncpane_co.png"; // $NON-NLS-1$
 
   // overlays
-  public final String IMG_QUESTIONABLE = "ovr16/question_ov.gif"; // $NON-NLS-1$
-  public final String IMG_CONFLICTED = "ovr16/conflicted_ov.gif"; // $NON-NLS-1$
-  public final String IMG_PROPERTY_CONFLICTED = "ovr16/prop_conflicted_ov.gif"; // $NON-NLS-1$
-  public final String IMG_ADDED = "ovr16/added_ov.gif"; // $NON-NLS-1$
-  public final String IMG_MOVED = "ovr16/moved_ov.gif"; // $NON-NLS-1$
-  public final String IMG_EXTERNAL = "ovr16/external_ov.gif"; // $NON-NLS-1$
-  public final String IMG_LOCKED = "ovr16/locked_ov.gif"; // $NON-NLS-1$
-  public final String IMG_NEEDSLOCK = "ovr16/protected_ov.gif"; // $NON-NLS-1$
-  public final String IMG_DELETED = "ovr16/deleted_ov.gif"; // $NON-NLS-1$
-  public final String IMG_SWITCHED = "ovr16/switched_ov.gif"; // $NON-NLS-1$
-  public final String IMG_PROPERTY_CHANGED = "ovr16/propchg_ov.gif"; // $NON-NLS-1$
-  public final String IMG_TEXT_CONFLICTED = "ovr16/text_conflicted_ov.gif"; // $NON-NLS-1$
-  public final String IMG_TREE_CONFLICT = "ovr16/tree_conflict_ov.gif"; // $NON-NLS-1$
+  public final String IMG_QUESTIONABLE = "ovr16/question_ov.png"; // $NON-NLS-1$
+  public final String IMG_CONFLICTED = "ovr16/conflicted_ov.png"; // $NON-NLS-1$
+  public final String IMG_PROPERTY_CONFLICTED = "ovr16/prop_conflicted_ov.png"; // $NON-NLS-1$
+  public final String IMG_ADDED = "ovr16/added_ov.png"; // $NON-NLS-1$
+  public final String IMG_MOVED = "ovr16/moved_ov.png"; // $NON-NLS-1$
+  public final String IMG_EXTERNAL = "ovr16/external_ov.png"; // $NON-NLS-1$
+  public final String IMG_LOCKED = "ovr16/locked_ov.png"; // $NON-NLS-1$
+  public final String IMG_NEEDSLOCK = "ovr16/protected_ov.png"; // $NON-NLS-1$
+  public final String IMG_DELETED = "ovr16/deleted_ov.png"; // $NON-NLS-1$
+  public final String IMG_SWITCHED = "ovr16/switched_ov.png"; // $NON-NLS-1$
+  public final String IMG_PROPERTY_CHANGED = "ovr16/propchg_ov.png"; // $NON-NLS-1$
+  public final String IMG_TEXT_CONFLICTED = "ovr16/text_conflicted_ov.png"; // $NON-NLS-1$
+  public final String IMG_TREE_CONFLICT = "ovr16/tree_conflict_ov.png"; // $NON-NLS-1$
 
   // objects
-  public final String IMG_REPOSITORY = "obj16/repository_rep.gif"; // $NON-NLS-1$
-  public final String IMG_BRANCHES_CATEGORY = "obj16/branches_rep.gif"; // $NON-NLS-1$
-  public final String IMG_VERSIONS_CATEGORY = "obj16/versions_rep.gif"; // $NON-NLS-1$
-  public final String IMG_PROJECT_VERSION = "obj16/prjversions_rep.gif"; // $NON-NLS-1$
-  public final String IMG_WARNING = "obj16/warn.gif"; // $NON-NLS-1$
-  public final String IMG_BRANCH = "obj16/tag.gif"; // $NON-NLS-1$
+  public final String IMG_REPOSITORY = "obj16/repository_rep.png"; // $NON-NLS-1$
+  public final String IMG_BRANCHES_CATEGORY = "obj16/branches_rep.png"; // $NON-NLS-1$
+  public final String IMG_VERSIONS_CATEGORY = "obj16/versions_rep.png"; // $NON-NLS-1$
+  public final String IMG_PROJECT_VERSION = "obj16/prjversions_rep.png"; // $NON-NLS-1$
+  public final String IMG_WARNING = "obj16/warn.png"; // $NON-NLS-1$
+  public final String IMG_BRANCH = "obj16/tag.png"; // $NON-NLS-1$
   public final String IMG_PROPERTIES = "clcl16/properties.png"; // $NON-NLS-1$
-  public final String IMG_URL_SOURCE_REPO = "obj16/url_source_repo.gif"; // $NON-NLS-1$
+  public final String IMG_URL_SOURCE_REPO = "obj16/url_source_repo.png"; // $NON-NLS-1$
 
   // toolbar
-  public final String IMG_REFRESH = "clcl16/refresh.gif"; // $NON-NLS-1$
-  public final String IMG_CLEAR = "clcl16/clear_co.gif"; // $NON-NLS-1$
-  public final String IMG_COLLAPSE_ALL = "clcl16/collapseall.gif"; // $NON-NLS-1$
-  public final String IMG_EXPAND_ALL = "clcl16/expandall.gif"; // $NON-NLS-1$
-  public final String IMG_GET_ALL = "clcl16/get_all.gif"; // $NON-NLS-1$
-  public final String IMG_GET_NEXT = "clcl16/get_next.gif"; // $NON-NLS-1$
-  public final String IMG_FILTER_HISTORY = "clcl16/filter_history.gif"; // $NON-NLS-1$
+  public final String IMG_REFRESH = "clcl16/refresh.png"; // $NON-NLS-1$
+  public final String IMG_CLEAR = "clcl16/clear_co.png"; // $NON-NLS-1$
+  public final String IMG_COLLAPSE_ALL = "clcl16/collapseall.png"; // $NON-NLS-1$
+  public final String IMG_EXPAND_ALL = "clcl16/expandall.png"; // $NON-NLS-1$
+  public final String IMG_GET_ALL = "clcl16/get_all.png"; // $NON-NLS-1$
+  public final String IMG_GET_NEXT = "clcl16/get_next.png"; // $NON-NLS-1$
+  public final String IMG_FILTER_HISTORY = "clcl16/filter_history.png"; // $NON-NLS-1$
   // Legacy image identifier; ImageDescriptors supplies the actual resource path.
   public final String IMG_SHOW_DELETED = "tortoise/delete.gif"; // $NON-NLS-1$
 
   // toolbar (disabled)
-  public final String IMG_REFRESH_DISABLED = "dlcl16/refresh.gif"; // $NON-NLS-1$
-  public final String IMG_CLEAR_DISABLED = "dlcl16/clear_co.gif"; // $NON-NLS-1$
-  public final String IMG_FILTER_HISTORY_DISABLED = "dlcl16/filter_history.gif"; // $NON-NLS-1$
+  public final String IMG_REFRESH_DISABLED = "dlcl16/refresh.png"; // $NON-NLS-1$
+  public final String IMG_CLEAR_DISABLED = "dlcl16/clear_co.png"; // $NON-NLS-1$
+  public final String IMG_FILTER_HISTORY_DISABLED = "dlcl16/filter_history.png"; // $NON-NLS-1$
   public final String IMG_PARTICIPANT_REM_DISABLED = "dlcl16/participant_rem.gif"; // $NON-NLS-1$
 
   // toolbar (enabled)
-  public final String IMG_REFRESH_ENABLED = "elcl16/refresh.gif"; // $NON-NLS-1$
-  public final String IMG_COLLAPSE_ALL_ENABLED = "elcl16/collapseall.gif"; // $NON-NLS-1$
-  public final String IMG_EXPAND_ALL_ENABLED = "elcl16/expandall.gif"; // $NON-NLS-1$
+  public final String IMG_REFRESH_ENABLED = "elcl16/refresh.png"; // $NON-NLS-1$
+  public final String IMG_COLLAPSE_ALL_ENABLED = "elcl16/collapseall.png"; // $NON-NLS-1$
+  public final String IMG_EXPAND_ALL_ENABLED = "elcl16/expandall.png"; // $NON-NLS-1$
   public final String IMG_PARTICIPANT_REM_ENABLED = "elcl16/participant_rem.gif"; // $NON-NLS-1$
 
-  public final String IMG_AFFECTED_PATHS_TABLE_MODE = "elcl16/tableLayout.gif"; // $NON-NLS-1$
-  public final String IMG_AFFECTED_PATHS_TREE_MODE = "elcl16/treeLayout.gif"; // $NON-NLS-1$
-  public final String IMG_AFFECTED_PATHS_FLAT_MODE = "elcl16/flatLayout.gif"; // $NON-NLS-1$
+  public final String IMG_AFFECTED_PATHS_TABLE_MODE = "elcl16/tableLayout.png"; // $NON-NLS-1$
+  public final String IMG_AFFECTED_PATHS_TREE_MODE = "elcl16/treeLayout.png"; // $NON-NLS-1$
+  public final String IMG_AFFECTED_PATHS_FLAT_MODE = "elcl16/flatLayout.png"; // $NON-NLS-1$
   public final String IMG_AFFECTED_PATHS_COMPRESSED_MODE =
-      "elcl16/compressedLayout.gif"; //$NON-NLS-1$
+      "elcl16/compressedLayout.png"; //$NON-NLS-1$
 
-  public final String IMG_AFFECTED_PATHS_HORIZONTAL_LAYOUT = "elcl16/horizontal.gif"; // $NON-NLS-1$
-  public final String IMG_AFFECTED_PATHS_VERTICAL_LAYOUT = "elcl16/vertical.gif"; // $NON-NLS-1$
+  public final String IMG_AFFECTED_PATHS_HORIZONTAL_LAYOUT = "elcl16/horizontal.png"; // $NON-NLS-1$
+  public final String IMG_AFFECTED_PATHS_VERTICAL_LAYOUT = "elcl16/vertical.png"; // $NON-NLS-1$
 
-  public final String IMG_COMMENTS = "elcl16/comments.gif"; // $NON-NLS-1$
+  public final String IMG_COMMENTS = "elcl16/comments.png"; // $NON-NLS-1$
 
-  public final String IMG_UPDATE_ALL = "elcl16/update_all.gif"; // $NON-NLS-1$
-  public final String IMG_COMMIT_ALL = "elcl16/commit_all.gif"; // $NON-NLS-1$
+  public final String IMG_UPDATE_ALL = "elcl16/update_all.png"; // $NON-NLS-1$
+  public final String IMG_COMMIT_ALL = "elcl16/commit_all.png"; // $NON-NLS-1$
 
   // wizards
-  public final String IMG_NEWLOCATION = "wizards/newlocation_wiz.gif"; // $NON-NLS-1$
+  public final String IMG_NEWLOCATION = "wizards/newlocation_wiz.png"; // $NON-NLS-1$
 
   // pending
-  public final String IMG_FILEADD_PENDING = "pending16/fileadd_pending.gif"; // $NON-NLS-1$
-  public final String IMG_FILEDELETE_PENDING = "pending16/filedelete_pending.gif"; // $NON-NLS-1$
-  public final String IMG_FOLDERADD_PENDING = "pending16/folderadd_pending.gif"; // $NON-NLS-1$
+  public final String IMG_FILEADD_PENDING = "pending16/fileadd_pending.png"; // $NON-NLS-1$
+  public final String IMG_FILEDELETE_PENDING = "pending16/filedelete_pending.png"; // $NON-NLS-1$
+  public final String IMG_FOLDERADD_PENDING = "pending16/folderadd_pending.png"; // $NON-NLS-1$
   public final String IMG_FOLDERDELETE_PENDING =
-      "pending16/folderdelete_pending.gif"; //$NON-NLS-1$
+      "pending16/folderdelete_pending.png"; //$NON-NLS-1$
   public final String IMG_FILEMODIFIED_PENDING =
-      "pending16/filemodified_pending.gif"; //$NON-NLS-1$
+      "pending16/filemodified_pending.png"; //$NON-NLS-1$
   public final String IMG_FOLDERMODIFIED_PENDING =
-      "pending16/foldermodified_pending.gif"; //$NON-NLS-1$
-  public final String IMG_FOLDER = "pending16/folder_pending.gif"; // $NON-NLS-1$
+      "pending16/foldermodified_pending.png"; //$NON-NLS-1$
+  public final String IMG_FOLDER = "pending16/folder_pending.png"; // $NON-NLS-1$
 
   // views
-  public final String IMG_SVN_CONSOLE = "cview16/console_view.gif"; // $NON-NLS-1$
+  public final String IMG_SVN_CONSOLE = "cview16/console_view.png"; // $NON-NLS-1$
 
   // operations
-  public final String IMG_CHECKOUT = "ctool16/checkout.gif"; // $NON-NLS-1$
+  public final String IMG_CHECKOUT = "ctool16/checkout.png"; // $NON-NLS-1$
 
   // Menus
   public final String IMG_MENU_UPDATE = "Menu Update"; // $NON-NLS-1$
@@ -252,11 +252,11 @@ public interface ISVNUIConstants {
 
   // Wizard banners
   public final String IMG_WIZBAN_SVN = "wizban/svn_wizban.png"; // $NON-NLS-1$
-  public final String IMG_WIZBAN_SHARE = "wizban/newconnect_wizban.gif"; // $NON-NLS-1$
-  public final String IMG_WIZBAN_DIFF = "wizban/createpatch_wizban.gif"; // $NON-NLS-1$
-  public final String IMG_WIZBAN_NEW_LOCATION = "wizban/newlocation_wizban.gif"; // $NON-NLS-1$
-  public final String IMG_WIZBAN_NEW_FOLDER = "wizban/newfolder_wizban.gif"; // $NON-NLS-1$
-  public final String IMG_WIZBAN_SYNCH = "wizban/share_wizban.gif"; // $NON-NLS-1$
+  public final String IMG_WIZBAN_SHARE = "wizban/newconnect_wizban.png"; // $NON-NLS-1$
+  public final String IMG_WIZBAN_DIFF = "wizban/createpatch_wizban.png"; // $NON-NLS-1$
+  public final String IMG_WIZBAN_NEW_LOCATION = "wizban/newlocation_wizban.png"; // $NON-NLS-1$
+  public final String IMG_WIZBAN_NEW_FOLDER = "wizban/newfolder_wizban.png"; // $NON-NLS-1$
+  public final String IMG_WIZBAN_SYNCH = "wizban/share_wizban.png"; // $NON-NLS-1$
   public final String IMG_WIZBAN_RESOLVE_TREE_CONFLICT =
       "wizban/resolve_treeconflict_wizban.png"; //$NON-NLS-1$
 

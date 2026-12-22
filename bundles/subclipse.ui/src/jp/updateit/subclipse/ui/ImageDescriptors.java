@@ -128,15 +128,6 @@ public class ImageDescriptors {
 
     createImageDescriptor(ISVNUIConstants.IMG_SHOW_DELETED, "lucide/trash-2.png", baseURL);
 
-    // special
-    createImageDescriptor("glyphs/glyph1.gif", baseURL); // $NON-NLS-1$
-    createImageDescriptor("glyphs/glyph2.gif", baseURL); // $NON-NLS-1$
-    createImageDescriptor("glyphs/glyph3.gif", baseURL); // $NON-NLS-1$
-    createImageDescriptor("glyphs/glyph4.gif", baseURL); // $NON-NLS-1$
-    createImageDescriptor("glyphs/glyph5.gif", baseURL); // $NON-NLS-1$
-    createImageDescriptor("glyphs/glyph6.gif", baseURL); // $NON-NLS-1$
-    createImageDescriptor("glyphs/glyph7.gif", baseURL); // $NON-NLS-1$
-    createImageDescriptor("glyphs/glyph8.gif", baseURL); // $NON-NLS-1$
 
     createImageDescriptor(ISVNUIConstants.IMG_FILEADD_PENDING, baseURL);
     createImageDescriptor(ISVNUIConstants.IMG_FILEDELETE_PENDING, baseURL);
@@ -165,14 +156,14 @@ public class ImageDescriptors {
       case ISVNUIConstants.MENU_ICON_SET_LUCIDE:
         createImageDescriptor(ISVNUIConstants.IMG_MENU_UPDATE, "lucide/download.png", baseURL);
         createImageDescriptor(ISVNUIConstants.IMG_MENU_COMMIT, "lucide/upload.png", baseURL);
-        createImageDescriptor(ISVNUIConstants.IMG_MENU_SYNC, "obj16/synch_synch.gif", baseURL);
+        createImageDescriptor(ISVNUIConstants.IMG_MENU_SYNC, "obj16/synch_synch.png", baseURL);
         createImageDescriptor(ISVNUIConstants.IMG_MENU_REVERT, "lucide/undo-2.png", baseURL);
         createImageDescriptor(ISVNUIConstants.IMG_MENU_ADD, "lucide/plus.png", baseURL);
         createImageDescriptor(ISVNUIConstants.IMG_MENU_IGNORE, "lucide/eye-off.png", baseURL);
         createImageDescriptor(
-            ISVNUIConstants.IMG_MENU_PROPSET, "ctool16/svn_prop_add.gif", baseURL);
+            ISVNUIConstants.IMG_MENU_PROPSET, "ctool16/svn_prop_add.png", baseURL);
         createImageDescriptor(
-            ISVNUIConstants.IMG_MENU_SHOWPROPERTY, "cview16/props_view.gif", baseURL);
+            ISVNUIConstants.IMG_MENU_SHOWPROPERTY, "cview16/props_view.png", baseURL);
         createImageDescriptor(ISVNUIConstants.IMG_MENU_RELOCATE, "lucide/link.png", baseURL);
         createImageDescriptor(
             ISVNUIConstants.IMG_MENU_CHECKOUTAS, "lucide/folder-down.png", baseURL);
@@ -183,8 +174,8 @@ public class ImageDescriptors {
         createImageDescriptor(ISVNUIConstants.IMG_MENU_CLEANUP, "lucide/eraser.png", baseURL);
         createImageDescriptor(ISVNUIConstants.IMG_MENU_EXPORT, "lucide/log-out.png", baseURL);
         createImageDescriptor(ISVNUIConstants.IMG_MENU_DIFF, "lucide/file-diff.png", baseURL);
-        createImageDescriptor(ISVNUIConstants.IMG_MENU_PROPDELETE, "ctool16/delete.gif", baseURL);
-        createImageDescriptor(ISVNUIConstants.IMG_MENU_DELETE, "ctool16/delete.gif", baseURL);
+        createImageDescriptor(ISVNUIConstants.IMG_MENU_PROPDELETE, "ctool16/delete.png", baseURL);
+        createImageDescriptor(ISVNUIConstants.IMG_MENU_DELETE, "ctool16/delete.png", baseURL);
         createImageDescriptor(ISVNUIConstants.IMG_MENU_BRANCHTAG, "lucide/git-branch.png", baseURL);
         createImageDescriptor(ISVNUIConstants.IMG_MENU_MOVE, "lucide/pencil.png", baseURL);
         createImageDescriptor(ISVNUIConstants.IMG_MENU_COMPARE, "lucide/columns-2.png", baseURL);
@@ -195,10 +186,10 @@ public class ImageDescriptors {
         createImageDescriptor(ISVNUIConstants.IMG_MENU_MARKMERGED, "lucide/git-merge.png", baseURL);
         createImageDescriptor(ISVNUIConstants.IMG_MENU_MERGE, "lucide/git-merge.png", baseURL);
         createImageDescriptor(
-            ISVNUIConstants.IMG_MENU_SHOWHISTORY, "cview16/history_view.gif", baseURL);
+            ISVNUIConstants.IMG_MENU_SHOWHISTORY, "cview16/history_view.png", baseURL);
         createImageDescriptor(
-            ISVNUIConstants.IMG_MENU_ANNOTATE, "cview16/annotate_view.gif", baseURL);
-        createImageDescriptor(ISVNUIConstants.IMG_MENU_COPY, "ctool16/copy_edit.gif", baseURL);
+            ISVNUIConstants.IMG_MENU_ANNOTATE, "cview16/annotate_view.png", baseURL);
+        createImageDescriptor(ISVNUIConstants.IMG_MENU_COPY, "ctool16/copy_edit.png", baseURL);
         break;
       case ISVNUIConstants.MENU_ICON_SET_SUBVERSIVE:
         createImageDescriptor(ISVNUIConstants.IMG_MENU_UPDATE, "subversive/update.gif", baseURL);
@@ -224,12 +215,12 @@ public class ImageDescriptors {
       default: // CVS
         createImageDescriptor(ISVNUIConstants.IMG_MENU_MERGE, "lucide/git-merge.png", baseURL);
         createImageDescriptor(
-            ISVNUIConstants.IMG_MENU_SHOWHISTORY, "cview16/history_view.gif", baseURL);
+            ISVNUIConstants.IMG_MENU_SHOWHISTORY, "cview16/history_view.png", baseURL);
         createImageDescriptor(
-            ISVNUIConstants.IMG_MENU_ANNOTATE, "cview16/annotate_view.gif", baseURL);
-        createImageDescriptor(ISVNUIConstants.IMG_MENU_COPY, "ctool16/copy_edit.gif", baseURL);
+            ISVNUIConstants.IMG_MENU_ANNOTATE, "cview16/annotate_view.png", baseURL);
+        createImageDescriptor(ISVNUIConstants.IMG_MENU_COPY, "ctool16/copy_edit.png", baseURL);
         createImageDescriptor(
-            ISVNUIConstants.IMG_MENU_SHOWPROPERTY, "cview16/props_view.gif", baseURL);
+            ISVNUIConstants.IMG_MENU_SHOWPROPERTY, "cview16/props_view.png", baseURL);
         break;
     }
   }

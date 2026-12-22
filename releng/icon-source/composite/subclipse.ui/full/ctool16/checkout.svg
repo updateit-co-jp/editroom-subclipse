@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16" stroke-linecap="round" stroke-linejoin="round">
+  <g transform="translate(-1 -1) scale(0.542)" data-lucide="database" fill="#f3a08f"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5V19A9 3 0 0 0 21 19V5"/><path d="M3 12A9 3 0 0 0 21 12"/></g>
+  <g transform="translate(-1 -1) scale(0.542)" data-lucide="database" stroke="#a3261c" stroke-width="2"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5V19A9 3 0 0 0 21 19V5"/><path d="M3 12A9 3 0 0 0 21 12"/></g>
+  <rect x="0.5" y="7.5" width="15" height="8" fill="#ffffff" stroke="#6d6a4a" stroke-width="1"/>
+  <path d="M2 9h3v1h-3zM2 10h1v1h-1zM2 11h3v1h-3zM4 12h1v1h-1zM2 13h3v1h-3zM6 9h1v1h-1zM8 9h1v1h-1zM6 10h1v1h-1zM8 10h1v1h-1zM6 11h1v1h-1zM8 11h1v1h-1zM6 12h1v1h-1zM8 12h1v1h-1zM7 13h1v1h-1zM10 9h1v1h-1zM13 9h1v1h-1zM10 10h2v1h-2zM13 10h1v1h-1zM10 11h1v1h-1zM12 11h2v1h-2zM10 12h1v1h-1zM13 12h1v1h-1zM10 13h1v1h-1zM13 13h1v1h-1z" fill="#2b3b55" stroke="none" stroke-width="1"/>
+</svg>

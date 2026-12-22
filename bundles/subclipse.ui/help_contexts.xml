@@ -169,7 +169,7 @@
 		<topic href="help/svn.html#branches" label="Choose a branch or tag"/>
 	</context>
 	<context id="configure_tags_dialog_context">
-		<description>Configure the branch and tag locations associated with this resource.</description>
+		<description>Edit the list of branches and tags associated with this resource.</description>
 		<topic href="help/svn.html#branches" label="Choose a branch or tag"/>
 	</context>
 	<context id="search_history_dialog_context">

@@ -7,6 +7,12 @@
  * <p>Contributors: CollabNet - initial API and implementation
  * ****************************************************************************
  */
+
+/**
+ * Modifications Copyright (c) 2026 update it, Inc. All rights reserved.
+ * Licensed under the Eclipse Public License v1.0.
+ */
+
 package com.collabnet.subversion.merge;
 
 import com.collabnet.subversion.merge.wizards.MergeWizardDesktopDownloadPage;
@@ -54,7 +60,7 @@ public class DesktopDownloadMergeInputProvider implements IChangeSetMergeInputPr
               "download",
               "Change-set merge",
               Activator.getDefault()
-                  .getImageDescriptor(Activator.IMAGE_COLLABNET_WIZBAN)); // $NON-NLS-1$
+                  .getImageDescriptor(Activator.IMAGE_MERGE_WIZARD)); // $NON-NLS-1$
       WizardPage[] pages = {downloadPage};
       wizardPages = pages;
     }

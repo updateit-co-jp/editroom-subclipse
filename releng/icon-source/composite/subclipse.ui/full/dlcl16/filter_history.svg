@@ -1,0 +1,4 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16" stroke-linecap="round" stroke-linejoin="round">
+  <g transform="translate(-0.5 0.5) scale(0.521)" data-lucide="filter" stroke="#9a9a9a" stroke-width="2.2"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></g>
+  <g transform="translate(7 6.5) scale(0.417)" data-lucide="arrow-right" stroke="#9a9a9a" stroke-width="3.4"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></g>
+</svg>

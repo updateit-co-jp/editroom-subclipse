@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16" stroke-linecap="round" stroke-linejoin="round">
+  <g transform="translate(-1 -1) scale(0.75)" data-lucide="square-parking" fill="#ffffff"><rect width="18" height="18" x="3" y="3" rx="2"/></g>
+  <g transform="translate(-1 -1) scale(0.75)" data-lucide="square-parking" stroke="#6d6a4a" stroke-width="2"><rect width="18" height="18" x="3" y="3" rx="2"/></g>
+  <g transform="translate(-1 -1) scale(0.75)" data-lucide="square-parking" stroke="#111111" stroke-width="2.4"><path d="M9 17V7h4a3 3 0 0 1 0 6H9"/></g>
+</svg>

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16" stroke-linecap="round" stroke-linejoin="round">
+  <g transform="translate(-1 5.2) scale(0.479)" data-lucide="app-window" fill="#b5d0ee"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M10 4v4"/><path d="M2 8h20"/><path d="M6 4v4"/></g>
+  <g transform="translate(-1 5.2) scale(0.479)" data-lucide="app-window" stroke="#2d5b99" stroke-width="2.4"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M10 4v4"/><path d="M2 8h20"/><path d="M6 4v4"/></g>
+  <g transform="translate(7 -0.8) scale(0.417)" data-lucide="database" fill="#f7cf6a"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5V19A9 3 0 0 0 21 19V5"/><path d="M3 12A9 3 0 0 0 21 12"/></g>
+  <g transform="translate(7 -0.8) scale(0.417)" data-lucide="database" stroke="#9a6a10" stroke-width="2.5"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5V19A9 3 0 0 0 21 19V5"/><path d="M3 12A9 3 0 0 0 21 12"/></g>
+  <path d="M2.5 5V2.5H6M4.8 1L6.3 2.5L4.8 4M13.5 10.5V13.5H11M12.2 12L10.7 13.5L12.2 15" fill="none" stroke="#1f3f7d" stroke-width="1.2"/>
+</svg>
