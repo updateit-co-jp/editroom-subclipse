@@ -1,3 +1,7 @@
+/*
+ * Copyright (c) 2026 update it, Inc. All rights reserved.
+ * Licensed under the Eclipse Public License v1.0.
+ */
 package jp.updateit.subclipse.core.resourcesListeners;
 
 import java.io.File;
@@ -115,24 +119,23 @@ public class RevertResourceManager implements IResourceChangeListener {
                                 new IllegalStateException(
                                     "Could not rename " + tmp + " to " + file));
                           }
-
-                          try {
-                            res.getParent()
-                                .getResource()
-                                .refreshLocal(IResource.DEPTH_INFINITE, new NullProgressMonitor());
-                          } catch (CoreException e) {
-                          }
-
                         } else {
-                          // TODO handle this in a better way?
                           throw SVNException.wrapException(
                               new IllegalStateException("Could not rename " + file + " to " + tmp));
                         }
                       } else {
                         revert(revertResources[i]);
                       }
+                      // Use the logical resource whose project rule this job owns.
+                      // A native path can also resolve to a different Eclipse project.
+                      IResource target = revertResources[i].getResource();
+                      target.refreshLocal(IResource.DEPTH_ZERO, new NullProgressMonitor());
+                      // Restoring the pasted file also restores its timestamp, so the refresh may
+                      // report no change. Update the cached "deleted" status explicitly.
+                      revertResources[i].refreshStatus();
+                      SVNProviderPlugin.broadcastModificationStateChanges(new IResource[] {target});
                     }
-                  } catch (SVNException e) {
+                  } catch (CoreException e) {
                     SVNProviderPlugin.log(e.getStatus());
                   }
                 }
@@ -208,7 +211,9 @@ public class RevertResourceManager implements IResourceChangeListener {
       throw SVNException.wrapException(e);
     } finally {
       resource.getRepository().returnSVNClient(svnClient);
-      OperationManager.getInstance().endOperation();
+      // Native notifications are physical paths, which may map to several Eclipse
+      // project handles. Refresh only the selected logical handles after restore.
+      OperationManager.getInstance().endOperation(true, null, false);
     }
   }
 }
