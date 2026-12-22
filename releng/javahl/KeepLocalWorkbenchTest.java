@@ -200,6 +200,10 @@ final class KeepLocalWorkbenchTest {
         RepositoryProvider.map(project, SVNProviderPlugin.getTypeId());
       if (name.equals("paste-logical")) nested = project;
     }
+    // The automatic revert listens to PRE_BUILD, whose delta spans everything since the last
+    // build. Finish opening the projects and the deletion first, so the paste is its own delta.
+    var incremental = org.eclipse.core.resources.IncrementalProjectBuilder.INCREMENTAL_BUILD;
+    workspace.build(incremental, null);
     var logical = nested.getFile("tracked");
     var physical = wc.resolve("nested/tracked");
     var osPath = org.eclipse.core.runtime.Path.fromOSString(physical.toString());
@@ -208,6 +212,7 @@ final class KeepLocalWorkbenchTest {
       throw new AssertionError("Fixture did not expose two logical project handles");
     client.remove(new java.io.File[]{physical.toFile()}, true);
     logical.refreshLocal(IResource.DEPTH_ZERO, null);
+    workspace.build(incremental, null);
     var svnFile = jp.updateit.subclipse.core.resources.SVNWorkspaceRoot.getSVNResourceFor(logical);
     svnFile.refreshStatus();
     if (!svnFile.getStatusFromCache().isDeleted())
@@ -216,7 +221,7 @@ final class KeepLocalWorkbenchTest {
     String pasted = "pasted bytes";
     logical.create(new java.io.ByteArrayInputStream(pasted.getBytes(java.nio.charset.StandardCharsets.UTF_8)),
         false, null);
-    nested.build(org.eclipse.core.resources.IncrementalProjectBuilder.INCREMENTAL_BUILD, null);
+    workspace.build(incremental, null);
     var deadline = System.nanoTime() + java.util.concurrent.TimeUnit.SECONDS.toNanos(20);
     boolean done = false;
     while (System.nanoTime() < deadline) {
