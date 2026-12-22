@@ -12,6 +12,7 @@ import java.util.concurrent.atomic.AtomicReference;
 import org.eclipse.core.resources.IResource;
 import org.eclipse.core.resources.ResourcesPlugin;
 import org.eclipse.core.runtime.Platform;
+import org.eclipse.core.runtime.NullProgressMonitor;
 import org.eclipse.jface.action.Action;
 import org.eclipse.jface.dialogs.IDialogConstants;
 import org.eclipse.jface.viewers.StructuredSelection;
@@ -24,6 +25,8 @@ import org.eclipse.team.core.RepositoryProvider;
 import org.eclipse.ui.IObjectActionDelegate;
 import org.eclipse.ui.PlatformUI;
 import jp.updateit.subclipse.core.SVNProviderPlugin;
+import jp.updateit.subclipse.core.SVNTeamProvider;
+import jp.updateit.subclipse.ui.subscriber.RevertSynchronizeOperation;
 import jp.updateit.subclipse.ui.Policy;
 import org.tigris.subversion.svnclientadapter.ISVNClientAdapter;
 import org.tigris.subversion.svnclientadapter.SVNRevision;
@@ -82,8 +85,93 @@ final class KeepLocalWorkbenchTest {
       if (client.getLogMessages(url, SVNRevision.HEAD, SVNRevision.HEAD, SVNRevision.HEAD, false, false, 1, false)[0]
               .getRevision().getNumber() != 1) throw new AssertionError("Unexpected automatic commit");
       System.out.println("PASS Team > Stop Tracking: Cancel/no-op, explicit staging, local bytes, HEAD unchanged");
+      testSyncRevert(display, root, client);
       testPasteRevertScope(display, root, client);
     } finally { core.getSVNClientManager().returnSVNClient(client); }
+  }
+
+  // Exercise the operation at the boundary after Eclipse's synchronize model has
+  // already removed the hidden row from the visible diff elements.
+  private static void testSyncRevert(Display display, Path root, ISVNClientAdapter client)
+      throws Exception {
+    Path seed = Files.createDirectories(root.resolve("sync-revert-seed"));
+    Path repo = root.resolve("sync-revert-repo"), wc = root.resolve("sync-revert-wc");
+    Files.writeString(seed.resolve("shown"), "baseline shown");
+    Files.writeString(seed.resolve("hidden"), "baseline hidden");
+    client.createRepository(repo.toFile(), ISVNClientAdapter.REPOSITORY_FSTYPE_FSFS);
+    var url = new SVNUrl(repo.toUri().toASCIIString().replaceFirst("/$", ""));
+    client.doImport(seed.toFile(), url, "initial", true);
+    client.checkout(url, wc.toFile(), SVNRevision.HEAD, true);
+    var workspace = ResourcesPlugin.getWorkspace();
+    var project = workspace.getRoot().getProject("sync-revert-fixture");
+    var description = workspace.newProjectDescription(project.getName());
+    description.setLocationURI(wc.toUri());
+    project.create(description, null);
+    project.open(null);
+    RepositoryProvider.map(project, SVNProviderPlugin.getTypeId());
+    var provider = (SVNTeamProvider) RepositoryProvider.getProvider(project);
+    Files.writeString(wc.resolve("shown"), "edit shown");
+    Files.writeString(wc.resolve("hidden"), "edit hidden");
+    project.refreshLocal(IResource.DEPTH_INFINITE, null);
+    var shell = PlatformUI.getWorkbench().getActiveWorkbenchWindow().getShell();
+    for (boolean accept : new boolean[] {false, true}) {
+      class Operation extends RevertSynchronizeOperation {
+        Operation() { super(null, null, url.toString(), new IResource[]{project.getFile("shown")}, null); }
+        @Override protected Shell getShell() { return shell; }
+        void execute() throws Exception { run(provider, null, new NullProgressMonitor()); }
+      }
+      var operation = new Operation();
+      // On the old build this injects the actual selected model parent. The corrected
+      // operation has no setter and cannot widen the targets to that parent.
+      try {
+        RevertSynchronizeOperation.class.getMethod("setSelectedResources", IResource[].class)
+            .invoke(operation, (Object)new IResource[]{project});
+      } catch (NoSuchMethodException expected) {
+      }
+      var clicked = new java.util.concurrent.atomic.AtomicBoolean();
+      var failure = new AtomicReference<Throwable>();
+      Runnable poller = new Runnable() {
+        private final long deadline = System.nanoTime() + java.util.concurrent.TimeUnit.SECONDS.toNanos(15);
+        @Override public void run() {
+          if (clicked.get()) return;
+          Shell active = display.getActiveShell();
+          try {
+            if (active != null && active != shell && !active.isDisposed()
+                && active.getText().equals(Policy.bind("RevertDialog.title"))) {
+              Button button = button(active, accept ? IDialogConstants.OK_LABEL : IDialogConstants.CANCEL_LABEL);
+              if (button == null || !button.isEnabled()) throw new AssertionError("Revert choice unavailable");
+              clicked.set(true);
+              button.notifyListeners(org.eclipse.swt.SWT.Selection, new org.eclipse.swt.widgets.Event());
+              return;
+            }
+            if (System.nanoTime() > deadline) throw new AssertionError("Revert dialog did not appear");
+            display.timerExec(50, this);
+          } catch (Throwable e) {
+            failure.set(e);
+            if (active != null && active != shell && !active.isDisposed()) active.close();
+          }
+        }
+      };
+      display.timerExec(50, poller);
+      try { operation.execute(); }
+      finally { display.timerExec(-1, poller); }
+      if (failure.get() != null) throw new AssertionError(failure.get());
+      if (!clicked.get()) throw new AssertionError("Revert dialog never activated");
+      if (accept) {
+        var deadline = System.nanoTime() + java.util.concurrent.TimeUnit.SECONDS.toNanos(15);
+        while (Files.readString(wc.resolve("shown")).equals("edit shown") && System.nanoTime() < deadline) {
+          if (!display.readAndDispatch()) Thread.sleep(25);
+        }
+        // Join asynchronous refresh/reversion for the working-copy project's rule.
+        var lock = org.eclipse.core.runtime.jobs.Job.getJobManager();
+        lock.beginRule(project, new NullProgressMonitor());
+        lock.endRule(project);
+      }
+      if (!Files.readString(wc.resolve("shown")).equals(accept ? "baseline shown" : "edit shown")
+          || !Files.readString(wc.resolve("hidden")).equals("edit hidden"))
+        throw new AssertionError("Synchronize Revert changed an unconfirmed item or missed a confirmed item");
+    }
+    System.out.println("PASS Synchronize Revert: confirmed shown file only; hidden tracked edit unchanged; Cancel no-op");
   }
 
   // Drive the automatic job from the same resource delta as an IDE paste,
@@ -143,6 +231,12 @@ final class KeepLocalWorkbenchTest {
     if (!done || Files.exists(physical.resolveSibling("tracked.svntmp"))
         || !Files.readString(physical.resolveSibling("neighbor")).equals("unrelated bytes"))
       throw new AssertionError("Automatic Revert Resources failed or lost the pasted content");
+    // The decorator and commit dialogs read this cache, not the native status checked above.
+    while (svnFile.getStatusFromCache().isDeleted() && System.nanoTime() < deadline) {
+      if (!display.readAndDispatch()) Thread.sleep(25);
+    }
+    if (svnFile.getStatusFromCache().isDeleted())
+      throw new AssertionError("Automatic Revert Resources left a stale deleted status");
     System.out.println("PASS automatic Revert Resources restores pasted bytes under logical project rule");
   }
 

@@ -604,6 +604,10 @@ public class SvnWizardCommitPage extends SvnWizardDialogPage {
     }
 
     selectedResources = resourceSelectionTree.getSelectedResources();
+    if (!CommitBuildOutputWarning.confirm(getShell(), getContainer(), getSelectedResources(),
+        statusMap, syncInfoSet)) {
+      return false;
+    }
     int[] hWeights = horizontalSash.getWeights();
     int[] vWeights = verticalSash.getWeights();
     IDialogSettings section = settings.getSection(COMMIT_WIZARD_DIALOG_SETTINGS);

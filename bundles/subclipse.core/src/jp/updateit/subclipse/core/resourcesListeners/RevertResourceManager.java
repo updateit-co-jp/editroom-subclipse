@@ -128,9 +128,12 @@ public class RevertResourceManager implements IResourceChangeListener {
                       }
                       // Use the logical resource whose project rule this job owns.
                       // A native path can also resolve to a different Eclipse project.
-                      revertResources[i]
-                          .getResource()
-                          .refreshLocal(IResource.DEPTH_ZERO, new NullProgressMonitor());
+                      IResource target = revertResources[i].getResource();
+                      target.refreshLocal(IResource.DEPTH_ZERO, new NullProgressMonitor());
+                      // Restoring the pasted file also restores its timestamp, so the refresh may
+                      // report no change. Update the cached "deleted" status explicitly.
+                      revertResources[i].refreshStatus();
+                      SVNProviderPlugin.broadcastModificationStateChanges(new IResource[] {target});
                     }
                   } catch (CoreException e) {
                     SVNProviderPlugin.log(e.getStatus());

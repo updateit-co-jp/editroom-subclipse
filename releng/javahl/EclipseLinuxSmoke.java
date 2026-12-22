@@ -181,6 +181,8 @@ public final class EclipseLinuxSmoke implements IApplication {
             try {
               if (mode.equals("fresh") && Platform.OS_LINUX.equals(Platform.getOS()))
                 KeepLocalWorkbenchTest.run(display, root);
+              if (mode.equals("fresh"))
+                SyncDecorationSmoke.run(PlatformUI.getWorkbench().getActiveWorkbenchWindow().getShell(), root);
               saveAndReopenPreferences(display, mode);
               if (mode.equals("fresh")) {
                 var workbenchShell = PlatformUI.getWorkbench().getActiveWorkbenchWindow().getShell();
@@ -397,9 +399,56 @@ public final class EclipseLinuxSmoke implements IApplication {
       System.out.println("PASS JavaHL log with maximum history preference");
       exercise(client, url(root.resolve("fresh repo")),
           root.resolve("fresh wc"), root.resolve("fresh observer"));
+      testCleanupCancellation(client, url(root.resolve("fresh repo")));
     } finally {
       manager.returnSVNClient(client);
     }
+  }
+
+  private static void testCleanupCancellation(ISVNClientAdapter client, SVNUrl repo) throws Exception {
+    var workspace = org.eclipse.core.resources.ResourcesPlugin.getWorkspace();
+    var root = workspace.getRoot();
+    var first = root.getProject("CleanupFirst");
+    var second = root.getProject("CleanupSecond");
+    var selected = new org.eclipse.core.resources.IProject[] {first, second};
+    var monitor = new org.eclipse.core.runtime.NullProgressMonitor();
+    for (var project : selected) {
+      client.checkout(repo, root.getLocation().append(project.getName()).toFile(), SVNRevision.HEAD, true);
+      project.create(monitor);
+      project.open(monitor);
+      org.eclipse.team.core.RepositoryProvider.map(project, SVNProviderPlugin.getTypeId());
+    }
+    class CleanupMonitor extends org.eclipse.core.runtime.NullProgressMonitor {
+      final boolean cancelAfterFirst;
+      int targets;
+      boolean done;
+      CleanupMonitor(boolean cancelAfterFirst) { this.cancelAfterFirst = cancelAfterFirst; }
+      @Override public void worked(int amount) {
+        if (amount == 100 && ++targets == 1 && cancelAfterFirst) setCanceled(true);
+      }
+      @Override public void done() { done = true; }
+    }
+    var command = new jp.updateit.subclipse.core.commands.CleanupResourcesCommand(
+        new jp.updateit.subclipse.core.resources.SVNWorkspaceRoot(first), selected);
+    for (int expected : new int[] {0, 1, 2}) {
+      var progress = new CleanupMonitor(expected == 1);
+      if (expected == 0) progress.setCanceled(true);
+      boolean cancelled = false;
+      try {
+        command.run(progress);
+      } catch (SVNException e) {
+        if (!e.operationInterrupted()) throw e;
+        cancelled = true;
+      }
+      require(progress.done && progress.targets == expected && cancelled == (expected < 2),
+          "Cleanup cancel boundary: expected " + expected + " completed targets, got "
+              + progress.targets + ", cancelled=" + cancelled);
+    }
+    for (var project : selected) {
+      require(Files.readString(project.getLocation().append(SAMPLE).toFile().toPath()).equals(CHANGED),
+          "Cleanup changed repository content");
+    }
+    System.out.println("PASS JavaHL Cleanup: cancelled before start and between working copies; normal run unchanged");
   }
 
   private static void seed(ISVNClientAdapter client, Path root, String name) throws Exception {
