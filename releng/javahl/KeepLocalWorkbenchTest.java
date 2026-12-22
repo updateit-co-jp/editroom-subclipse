@@ -214,6 +214,31 @@ final class KeepLocalWorkbenchTest {
     logical.refreshLocal(IResource.DEPTH_ZERO, null);
     workspace.build(incremental, null);
     var svnFile = jp.updateit.subclipse.core.resources.SVNWorkspaceRoot.getSVNResourceFor(logical);
+    // The status job of a project that has just been opened cannot write sync info under its own
+    // rule, so the deletion of a file without any is pending. Both ways out must keep it.
+    for (boolean refresh : new boolean[] {true, false}) {
+      var cache = SVNProviderPlugin.getPlugin().getStatusCacheManager();
+      cache.purgeCache(logical.getParent(), true);
+      var jobRule = new org.eclipse.core.runtime.jobs.ISchedulingRule() {
+        public boolean contains(org.eclipse.core.runtime.jobs.ISchedulingRule rule) { return rule == this; }
+        public boolean isConflicting(org.eclipse.core.runtime.jobs.ISchedulingRule rule) { return rule == this; }
+      };
+      org.eclipse.core.runtime.jobs.Job.getJobManager().beginRule(jobRule, null);
+      try {
+        cache.refreshStatus(logical.getParent(), false);
+      } finally {
+        org.eclipse.core.runtime.jobs.Job.getJobManager().endRule(jobRule);
+      }
+      if (refresh) svnFile.refreshStatus();
+      else {
+        // Pending values are written before a build that has changes in an SVN project.
+        nested.getFile("neighbor").touch(null);
+        workspace.build(incremental, null);
+      }
+      if (!svnFile.getStatusFromCache().isDeleted())
+        throw new AssertionError("Pending deletion was lost by " + (refresh ? "refresh" : "flush"));
+    }
+    System.out.println("PASS pending deletion of a file without sync info survives refresh and flush");
     svnFile.refreshStatus();
     if (!svnFile.getStatusFromCache().isDeleted())
       throw new AssertionError("Fixture must expose scheduled deletion");

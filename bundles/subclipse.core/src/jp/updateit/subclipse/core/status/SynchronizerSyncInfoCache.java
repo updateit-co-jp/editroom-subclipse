@@ -133,7 +133,11 @@ public class SynchronizerSyncInfoCache implements IStatusCache {
         // ensure that the sync info is not already set to the same thing.
         // We do this to avoid causing a resource delta when the sync info is
         // initially loaded (i.e. the synchronizer has it and so does the Entries file
-        if (oldBytes == null || !SyncInfoSynchronizedAccessor.equals(syncBytes, oldBytes)) {
+        // A value that is only pending is not there yet: without sync info, a deleted file
+        // is not even a phantom, and its status cannot be read.
+        if (oldBytes == null
+            || !SyncInfoSynchronizedAccessor.equals(syncBytes, oldBytes)
+            || accessor.pendingCacheContains(resource)) {
           boolean canModifyWorkspace = !ResourcesPlugin.getWorkspace().isTreeLocked();
           if (canModifyWorkspace) {
             try {
@@ -206,6 +210,18 @@ public class SynchronizerSyncInfoCache implements IStatusCache {
         && (resource.exists() || resource.isPhantom());
   }
 
+  // A file deleted before it had any sync information becomes a phantom only by this write.
+  // Do not do that for any other status, or for vanished parents: those are just outdated.
+  static boolean isDeletion(IResource resource, byte[] value) throws SVNException {
+    IResource parent = resource.getParent();
+    LocalResourceStatus status = LocalResourceStatus.fromBytes(value);
+    return StatusCacheManager.hasAccessibleProject(resource)
+        && parent != null
+        && (parent.exists() || parent.isPhantom())
+        && status != null
+        && status.isDeleted();
+  }
+
   protected static final class SyncInfoSynchronizedAccessor {
     // Map of sync bytes that were set without a scheduling rule
     private Map<IResource, byte[]> pendingCacheWrites = new HashMap<IResource, byte[]>();
@@ -250,15 +266,15 @@ public class SynchronizerSyncInfoCache implements IStatusCache {
         IResource resource = entry.getKey();
         byte[] value = entry.getValue();
         if (readFromPendingCache(resource) != value) continue;
-        if (canFlush(resource)) {
-          try {
+        try {
+          if (canFlush(resource) || isDeletion(resource, value)) {
             ResourcesPlugin.getWorkspace()
                 .getSynchronizer()
                 .setSyncInfo(
                     StatusCacheManager.SVN_BC_SYNC_KEY, resource, value == BYTES_REMOVED ? null : value);
-          } catch (CoreException e) {
-            SVNProviderPlugin.log(SVNException.wrapException(e));
           }
+        } catch (CoreException e) {
+          SVNProviderPlugin.log(SVNException.wrapException(e));
         }
         removeFromPendingCacheIfEqual(resource, value);
       }
