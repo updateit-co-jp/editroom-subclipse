@@ -158,7 +158,7 @@ public class GenerateDiffFileOperation implements IRunnableWithProgress {
         } else if (toClipboard) {
           String text;
           try {
-            text = PatchClipboardText.decode(Files.readAllBytes(patch), clipboardCharset(monitor));
+            text = PatchClipboardText.decode(Files.readAllBytes(patch), clipboardCharsets(monitor));
           } catch (IOException | IllegalArgumentException e) {
             throw new IOException(Policy.bind("GenerateSVNDiff.clipboardEncoding"), e);
           }
@@ -192,9 +192,8 @@ public class GenerateDiffFileOperation implements IRunnableWithProgress {
     }
   }
 
-  private Charset clipboardCharset(IProgressMonitor monitor) throws Exception {
+  private Set<Charset> clipboardCharsets(IProgressMonitor monitor) throws Exception {
     // Unlike a patch file, the clipboard contains Unicode and cannot carry arbitrary bytes.
-    // A single source encoding is safe; leave mixed encodings to byte-for-byte file output.
     Set<Charset> charsets = new LinkedHashSet<>();
     for (IResource resource : resources) {
       PatchDestination.checkCanceled(monitor);
@@ -204,13 +203,12 @@ public class GenerateDiffFileOperation implements IRunnableWithProgress {
         resource.accept(member -> {
           if (monitor.isCanceled()) return false;
           if (member instanceof IFile file) charsets.add(Charset.forName(file.getCharset()));
-          return charsets.size() < 2;
+          return true;
         });
         PatchDestination.checkCanceled(monitor);
       }
-      if (charsets.size() > 1) throw new IOException("The selected files have different encodings");
     }
-    return charsets.isEmpty() ? StandardCharsets.UTF_8 : charsets.iterator().next();
+    return charsets;
   }
 
   private void generatePatch(File tmpFile, IProgressMonitor monitor) throws Exception {

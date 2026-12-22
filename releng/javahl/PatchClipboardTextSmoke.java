@@ -7,6 +7,7 @@ import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Set;
 
 public final class PatchClipboardTextSmoke {
   private static final Charset CP1252 = Charset.forName("windows-1252");
@@ -25,6 +26,19 @@ public final class PatchClipboardTextSmoke {
     reject(() -> PatchClipboardText.decode("@@ -1 +1 @@\n-a\n".getBytes(StandardCharsets.UTF_8), CP1252));
     reject(() -> PatchClipboardText.decode(new byte[] {(byte) 0xff}, StandardCharsets.UTF_8));
     reject(() -> PatchClipboardText.decode(patch.toByteArray(), StandardCharsets.UTF_16));
+    // Plain ASCII survives any mix of ASCII-compatible encodings; anything else must be refused.
+    byte[] ascii = "@@ -1 +1 @@\n-a=1\n+a=2\n".getBytes(StandardCharsets.US_ASCII);
+    var mixed = Set.of(StandardCharsets.UTF_8, StandardCharsets.ISO_8859_1);
+    check(PatchClipboardText.decode(ascii, mixed).equals(new String(ascii, StandardCharsets.US_ASCII)));
+    check(PatchClipboardText.decode(ascii, Set.of(Charset.forName("windows-31j")))
+        .equals(new String(ascii, StandardCharsets.US_ASCII)));
+    check(PatchClipboardText.decode(patch.toByteArray(), Set.of(CP1252)).equals(header + body + property));
+    check(PatchClipboardText.decode("普通の差分\n".getBytes(StandardCharsets.UTF_8), Set.of())
+        .equals("普通の差分\n"));
+    reject(() -> PatchClipboardText.decode(patch.toByteArray(), mixed));
+    reject(() -> PatchClipboardText.decode(ascii, Set.of(StandardCharsets.UTF_8, StandardCharsets.UTF_16)));
+    var jis = Charset.forName("ISO-2022-JP");
+    reject(() -> PatchClipboardText.decode("@@ -1 +1 @@\n-a\n+日本\n".getBytes(jis), Set.of(jis)));
     if (args.length > 0) {
       byte[] nativePatch = Files.readAllBytes(Path.of(args[0]));
       String actual = PatchClipboardText.decode(nativePatch, CP1252);

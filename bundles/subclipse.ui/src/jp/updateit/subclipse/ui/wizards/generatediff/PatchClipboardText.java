@@ -7,6 +7,7 @@ import java.nio.charset.Charset;
 import java.nio.charset.CharsetDecoder;
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
+import java.util.Set;
 import java.util.regex.Pattern;
 
 /** JavaHL writes UTF-8 headers, but copies source bytes into the text hunks. */
@@ -16,13 +17,36 @@ final class PatchClipboardText {
 
   private PatchClipboardText() {}
 
+  static String decode(byte[] patch, Set<Charset> sources) throws IOException {
+    if (sources.isEmpty()) return decode(patch, StandardCharsets.UTF_8);
+    // Selecting a UTF-8 source and an ISO-8859-1 properties file is common. Their encodings
+    // only matter when the patch actually contains something other than plain ASCII.
+    if (isPlainAscii(patch) && sources.stream().allMatch(PatchClipboardText::isAsciiCompatible)) {
+      return new String(patch, StandardCharsets.US_ASCII);
+    }
+    if (sources.size() == 1) return decode(patch, sources.iterator().next());
+    throw new IOException("The selected files have different encodings");
+  }
+
+  private static boolean isPlainAscii(byte[] patch) {
+    for (byte b : patch) {
+      // NUL and the escape controls can belong to UTF-16 or a stateful encoding such as ISO-2022-JP.
+      if (b <= 0 || b == 0x0e || b == 0x0f || b == 0x1b) return false;
+    }
+    return true;
+  }
+
+  private static boolean isAsciiCompatible(Charset source) {
+    return source.canEncode()
+        && Arrays.equals(ASCII, new String(ASCII, StandardCharsets.US_ASCII).getBytes(source));
+  }
+
   static String decode(byte[] patch, Charset source) throws IOException {
     CharsetDecoder utf8 = StandardCharsets.UTF_8.newDecoder();
     if (StandardCharsets.UTF_8.equals(source)) return decode(utf8, patch, 0, patch.length);
 
     // A stateful or multibyte source may not be decodable one patch line at a time.
-    if (source.newEncoder().maxBytesPerChar() > 1
-        || !Arrays.equals(ASCII, new String(ASCII, StandardCharsets.US_ASCII).getBytes(source))) {
+    if (!isAsciiCompatible(source) || source.newEncoder().maxBytesPerChar() > 1) {
       throw new IOException("Unsupported clipboard patch charset: " + source.name());
     }
     CharsetDecoder content = source.newDecoder();

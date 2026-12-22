@@ -23,6 +23,7 @@ Require-Bundle: jp.updateit.subclipse.core;bundle-version="1.8.0",
  org.eclipse.help,
  org.eclipse.ui.forms,
  org.eclipse.core.filesystem
+Import-Package: org.eclipse.jdt.core;resolution:=optional
 Bundle-ActivationPolicy: lazy
 Export-Package: jp.updateit.subclipse.ui,
  jp.updateit.subclipse.ui.actions,
