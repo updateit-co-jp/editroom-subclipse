@@ -10,7 +10,9 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Iterator;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.function.BiPredicate;
 import org.eclipse.compare.CompareConfiguration;
@@ -175,7 +177,7 @@ public class ResourceSelectionTree extends Composite {
     return treeViewer;
   }
 
-  /** Report context-menu changes which don't generate JFace check events. */
+  /** Report bulk changes which don't generate individual JFace check events. */
   public void setBulkCheckListener(Runnable listener) {
     bulkCheckListener = listener;
   }
@@ -365,18 +367,14 @@ public class ResourceSelectionTree extends Composite {
     if (checkbox) {
       treeViewer = new CheckboxTreeViewer(viewerPane, SWT.MULTI);
 
-      // Override the spacebar behavior to toggle checked state for all selected items.
       treeViewer
           .getControl()
           .addKeyListener(
               new KeyAdapter() {
+                @Override
                 public void keyPressed(KeyEvent event) {
-                  if (event.keyCode == SPACEBAR) {
-                    Tree tree = (Tree) treeViewer.getControl();
-                    TreeItem[] items = tree.getSelection();
-                    for (int i = 0; i < items.length; i++) {
-                      if (i > 0) items[i].setChecked(!items[i].getChecked());
-                    }
+                  if (event.keyCode == SPACEBAR && event.stateMask == 0) {
+                    toggleMultipleChecks(event);
                   }
                 }
               });
@@ -616,6 +614,48 @@ public class ResourceSelectionTree extends Composite {
       container = container.getParent();
     }
     return false;
+  }
+
+  private void toggleMultipleChecks(KeyEvent event) {
+    TreeItem[] selection = tree.getSelection();
+    if (selection.length < 2) return; // Leave the native single-row behavior unchanged.
+
+    // Consume Space instead of letting SWT toggle whichever row happens to hold focus.
+    event.doit = false;
+    Map<TreeItem, Boolean> explicit = new LinkedHashMap<>();
+    for (TreeItem item : selection) explicit.put(item, !item.getChecked());
+
+    Set<Object> candidates = new HashSet<>(resourceList);
+    for (var entry : explicit.entrySet()) {
+      TreeItem item = entry.getKey();
+      if (!candidates.contains(item.getData())) {
+        toggleGroupChildren(item, entry.getValue(), explicit, candidates);
+      }
+    }
+    for (var entry : explicit.entrySet()) {
+      TreeItem item = entry.getKey();
+      if (candidates.contains(item.getData())) {
+        item.setChecked(entry.getValue());
+        item.setGrayed(false);
+      }
+    }
+    updateGroupChecks();
+    notifyBulkCheck();
+  }
+
+  private static void toggleGroupChildren(
+      TreeItem group, boolean checked, Map<TreeItem, Boolean> explicit, Set<Object> candidates) {
+    for (TreeItem child : group.getItems()) {
+      if (explicit.containsKey(child)) {
+        // An explicitly selected group handles its own descendants. An actual candidate
+        // changes only its own check, so a parent group's selection can still reach its children.
+        if (!candidates.contains(child.getData())) continue;
+      } else {
+        child.setChecked(checked);
+        child.setGrayed(false);
+      }
+      toggleGroupChildren(child, checked, explicit, candidates);
+    }
   }
 
   private void handleCheckStateChange(CheckStateChangedEvent event) {
