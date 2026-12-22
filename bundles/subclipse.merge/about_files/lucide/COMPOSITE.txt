@@ -44,6 +44,6 @@ icons/presentation.png: list-tree
 icons/refresh.png: refresh-cw
 icons/remove_all.png: x
 icons/repository.png: database
-icons/svn_wizban.png: git-compare-arrows
+icons/svn_wizban.png: none (drawn by update it, Inc.)
 icons/twofolders.png: none (drawn by update it, Inc.)
 icons/unblock.png: check

@@ -49,6 +49,7 @@ icons/full/elcl16/update_all.png: file-text, arrow-big-left
 icons/full/elcl16/vertical.png: rows-2
 icons/full/empty/empty.png: none (drawn by update it, Inc.)
 icons/full/obj16/branches_rep.png: folder, git-branch
+icons/full/obj16/branches_tags.png: git-branch, tag
 icons/full/obj16/prjversions_rep.png: tag
 icons/full/obj16/repository_rep.png: database
 icons/full/obj16/synch_synch.png: app-window, database
@@ -83,6 +84,6 @@ icons/full/wizban/createpatch_wizban.png: file-text, file-diff, redo-2
 icons/full/wizban/newconnect_wizban.png: none (drawn by update it, Inc.)
 icons/full/wizban/newfolder_wizban.png: folder-open
 icons/full/wizban/newlocation_wizban.png: database
-icons/full/wizban/resolve_treeconflict_wizban.png: git-compare-arrows
+icons/full/wizban/resolve_treeconflict_wizban.png: none (drawn by update it, Inc.)
 icons/full/wizban/share_wizban.png: folder, move-horizontal
-icons/full/wizban/svn_wizban.png: git-compare-arrows
+icons/full/wizban/svn_wizban.png: none (drawn by update it, Inc.)

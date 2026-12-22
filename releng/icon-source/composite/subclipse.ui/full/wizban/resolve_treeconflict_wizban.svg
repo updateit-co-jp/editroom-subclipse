@@ -1,8 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="75" height="66" viewBox="0 0 75 66" stroke-linecap="round" stroke-linejoin="round">
   <defs><linearGradient id="bg" gradientUnits="userSpaceOnUse" x1="20" y1="60" x2="75" y2="0"><stop stop-color="#ffffff" stop-opacity="0"/><stop stop-color="#b9cfee" stop-opacity="1"/></linearGradient></defs>
   <rect width="75" height="66" fill="url(#bg)"/>
-  <g transform="translate(14 3) scale(1.917)" data-lucide="git-compare-arrows" fill="#b5d0ee"><circle cx="5" cy="6" r="3"/><path d="M12 6h5a2 2 0 0 1 2 2v7"/><path d="m15 9-3-3 3-3"/><circle cx="19" cy="18" r="3"/><path d="M12 18H7a2 2 0 0 1-2-2V9"/><path d="m9 15 3 3-3 3"/></g>
-  <g transform="translate(14 3) scale(1.917)" data-lucide="git-compare-arrows" stroke="#2d5b99" stroke-width="1.8"><circle cx="5" cy="6" r="3"/><path d="M12 6h5a2 2 0 0 1 2 2v7"/><path d="m15 9-3-3 3-3"/><circle cx="19" cy="18" r="3"/><path d="M12 18H7a2 2 0 0 1-2-2V9"/><path d="m9 15 3 3-3 3"/></g>
-  <rect x="20" y="42" width="36" height="19" rx="2" fill="#ffffff" stroke="#5b7196" stroke-width="1.5"/>
-  <path d="M26 46.5h6v2h-6zM26 48.5h2v2h-2zM26 50.5h6v2h-6zM30 52.5h2v2h-2zM26 54.5h6v2h-6zM34 46.5h2v2h-2zM38 46.5h2v2h-2zM34 48.5h2v2h-2zM38 48.5h2v2h-2zM34 50.5h2v2h-2zM38 50.5h2v2h-2zM34 52.5h2v2h-2zM38 52.5h2v2h-2zM36 54.5h2v2h-2zM42 46.5h2v2h-2zM48 46.5h2v2h-2zM42 48.5h4v2h-4zM48 48.5h2v2h-2zM42 50.5h2v2h-2zM46 50.5h4v2h-4zM42 52.5h2v2h-2zM48 52.5h2v2h-2zM42 54.5h2v2h-2zM48 54.5h2v2h-2z" fill="#2d5b99" stroke="none" stroke-width="1"/>
+  <rect x="6" y="15" width="63" height="36" rx="4" fill="#ffffff" stroke="#5b7196" stroke-width="2"/>
+  <path d="M13.5 23h12v4h-12zM13.5 27h4v4h-4zM13.5 31h12v4h-12zM21.5 35h4v4h-4zM13.5 39h12v4h-12zM29.5 23h4v4h-4zM37.5 23h4v4h-4zM29.5 27h4v4h-4zM37.5 27h4v4h-4zM29.5 31h4v4h-4zM37.5 31h4v4h-4zM29.5 35h4v4h-4zM37.5 35h4v4h-4zM33.5 39h4v4h-4zM45.5 23h4v4h-4zM57.5 23h4v4h-4zM45.5 27h8v4h-8zM57.5 27h4v4h-4zM45.5 31h4v4h-4zM53.5 31h8v4h-8zM45.5 35h4v4h-4zM57.5 35h4v4h-4zM45.5 39h4v4h-4zM57.5 39h4v4h-4z" fill="#2d5b99" stroke="none" stroke-width="1"/>
 </svg>

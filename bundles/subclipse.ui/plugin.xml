@@ -716,7 +716,7 @@
          </filter>
          <action
                label="%ConfigureTagsAction.label"
-               icon="icons/full/obj16/versions_rep.png"
+               icon="icons/full/obj16/branches_tags.png"
                class="jp.updateit.subclipse.ui.actions.ConfigureTagsAction"
                menubarPath="team.main/group7"
                id="jp.updateit.subclipse.ui.configureTags">
