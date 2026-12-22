@@ -7,8 +7,15 @@
  * <p>Contributors: Subclipse project committers - initial API and implementation
  * ****************************************************************************
  */
+
+/**
+ * Modifications Copyright (c) 2026 update it, Inc. All rights reserved.
+ * Licensed under the Eclipse Public License v1.0.
+ */
+
 package jp.updateit.subclipse.core.status;
 
+import java.util.Map;
 import org.eclipse.core.resources.IContainer;
 import org.eclipse.core.resources.IResource;
 import jp.updateit.subclipse.core.SVNException;
@@ -55,6 +62,23 @@ public interface IStatusCache {
    * @throws SVNException
    */
   void purgeCache(IContainer root, boolean deep) throws SVNException;
+
+  /**
+   * Statuses at or below the root which were not saved yet. Take them before querying SVN, to tell
+   * them from those that are written meanwhile.
+   *
+   * @param root
+   * @return a copy
+   */
+  Map<IResource, byte[]> getPendingStatuses(IResource root);
+
+  /**
+   * Forget a status which was not saved yet, unless it has been written again.
+   *
+   * @param resource
+   * @param value as returned by getPendingStatuses
+   */
+  void discardPendingStatus(IResource resource, byte[] value);
 
   /** Flush (pending) statuses which were not saved yet due to e.g. locked workspace */
   void flushPendingStatuses();

@@ -65,7 +65,8 @@ public class SynchronizerSyncInfoCache implements IStatusCache {
     try {
       if (resource == null) return null;
       if (status.isUnversioned() && !(resource.exists() || resource.isPhantom())) {
-        return resource;
+        // Nothing to save, but an older pending status is no longer true either.
+        return removeStatus(resource);
       }
       setCachedSyncBytes(resource, status.getBytes());
       return resource;
@@ -126,6 +127,8 @@ public class SynchronizerSyncInfoCache implements IStatusCache {
           } else {
             if (resource.exists() || resource.isPhantom()) {
               accessor.writeToPendingCache(resource, BYTES_REMOVED);
+            } else {
+              accessor.removeFromPendingCache(resource);
             }
           }
         }
@@ -181,6 +184,14 @@ public class SynchronizerSyncInfoCache implements IStatusCache {
       }
       throw SVNException.wrapException(e);
     }
+  }
+
+  public Map<IResource, byte[]> getPendingStatuses(IResource root) {
+    return accessor.pendingCacheBelow(root.getFullPath());
+  }
+
+  public void discardPendingStatus(IResource resource, byte[] value) {
+    accessor.removeFromPendingCacheIfSame(resource, value);
   }
 
   /* (non-Javadoc)
@@ -319,6 +330,21 @@ public class SynchronizerSyncInfoCache implements IStatusCache {
         return true;
       }
       return false;
+    }
+
+    /** Unlike the comparison by content, this keeps an equal value that was written later. */
+    protected synchronized void removeFromPendingCacheIfSame(IResource resource, byte[] value) {
+      if (pendingCacheWrites.get(resource) == value) pendingCacheWrites.remove(resource);
+    }
+
+    protected synchronized Map<IResource, byte[]> pendingCacheBelow(IPath root) {
+      Map<IResource, byte[]> result = new HashMap<>();
+      for (Map.Entry<IResource, byte[]> entry : pendingCacheWrites.entrySet()) {
+        if (root.isPrefixOf(entry.getKey().getFullPath())) {
+          result.put(entry.getKey(), entry.getValue());
+        }
+      }
+      return result;
     }
 
     protected synchronized void removeRecursiveFromPendingCache(IResource resource) {

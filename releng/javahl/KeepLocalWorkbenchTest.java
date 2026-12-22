@@ -182,6 +182,10 @@ final class KeepLocalWorkbenchTest {
     Path seed = Files.createDirectories(root.resolve("paste-alias-seed/nested"));
     Files.writeString(seed.resolve("tracked"), "repository bytes");
     Files.writeString(seed.resolve("neighbor"), "unrelated bytes");
+    for (String name : new String[] {"gone0.txt", "gone1.txt", "deep/kept.txt"}) {
+      Files.createDirectories(seed.resolve(name).getParent());
+      Files.writeString(seed.resolve(name), name);
+    }
     client.createRepository(repo.toFile(), ISVNClientAdapter.REPOSITORY_FSTYPE_FSFS);
     var url = new SVNUrl(repo.toUri().toASCIIString().replaceFirst("/$", ""));
     client.doImport(seed.getParent().toFile(), url, "seed", true);
@@ -210,6 +214,7 @@ final class KeepLocalWorkbenchTest {
     var handles = jp.updateit.subclipse.core.resources.SVNWorkspaceRoot.getResourcesFor(osPath, false);
     if (Arrays.stream(handles).map(IResource::getProject).distinct().count() != 2)
       throw new AssertionError("Fixture did not expose two logical project handles");
+    testPendingDeletionCommittedElsewhere(display, nested, client);
     client.remove(new java.io.File[]{physical.toFile()}, true);
     logical.refreshLocal(IResource.DEPTH_ZERO, null);
     workspace.build(incremental, null);
@@ -219,16 +224,7 @@ final class KeepLocalWorkbenchTest {
     for (boolean refresh : new boolean[] {true, false}) {
       var cache = SVNProviderPlugin.getPlugin().getStatusCacheManager();
       cache.purgeCache(logical.getParent(), true);
-      var jobRule = new org.eclipse.core.runtime.jobs.ISchedulingRule() {
-        public boolean contains(org.eclipse.core.runtime.jobs.ISchedulingRule rule) { return rule == this; }
-        public boolean isConflicting(org.eclipse.core.runtime.jobs.ISchedulingRule rule) { return rule == this; }
-      };
-      org.eclipse.core.runtime.jobs.Job.getJobManager().beginRule(jobRule, null);
-      try {
-        cache.refreshStatus(logical.getParent(), false);
-      } finally {
-        org.eclipse.core.runtime.jobs.Job.getJobManager().endRule(jobRule);
-      }
+      refreshPending(logical.getParent());
       if (refresh) svnFile.refreshStatus();
       else {
         // Pending values are written before a build that has changes in an SVN project.
@@ -268,6 +264,70 @@ final class KeepLocalWorkbenchTest {
     if (svnFile.getStatusFromCache().isDeleted())
       throw new AssertionError("Automatic Revert Resources left a stale deleted status");
     System.out.println("PASS automatic Revert Resources restores pasted bytes under logical project rule");
+  }
+
+  // Like the status job: its own rule does not allow writing sync info, so statuses stay pending.
+  private static void refreshPending(org.eclipse.core.resources.IContainer folder) throws Exception {
+    var jobRule = new org.eclipse.core.runtime.jobs.ISchedulingRule() {
+      public boolean contains(org.eclipse.core.runtime.jobs.ISchedulingRule rule) { return rule == this; }
+      public boolean isConflicting(org.eclipse.core.runtime.jobs.ISchedulingRule rule) { return rule == this; }
+    };
+    org.eclipse.core.runtime.jobs.Job.getJobManager().beginRule(jobRule, null);
+    try {
+      SVNProviderPlugin.getPlugin().getStatusCacheManager().refreshStatus(folder, false);
+    } finally {
+      org.eclipse.core.runtime.jobs.Job.getJobManager().endRule(jobRule);
+    }
+  }
+
+  private static void waitForStatusJobs(Display display) throws Exception {
+    var deadline = System.nanoTime() + java.util.concurrent.TimeUnit.SECONDS.toNanos(20);
+    while (Arrays.stream(org.eclipse.core.runtime.jobs.Job.getJobManager().find(null))
+        .anyMatch(job -> job.getName().equals("Refresh SVN status cache"))) {
+      if (System.nanoTime() > deadline) throw new AssertionError("Status jobs did not finish");
+      if (!display.readAndDispatch()) Thread.sleep(25);
+    }
+  }
+
+  // The deletion is pending in Eclipse when another client commits it. SVN then reports nothing
+  // for the file, and the workspace does not know it either.
+  private static void testPendingDeletionCommittedElsewhere(
+      Display display, org.eclipse.core.resources.IProject project, ISVNClientAdapter client)
+      throws Exception {
+    var workspace = ResourcesPlugin.getWorkspace();
+    var cache = SVNProviderPlugin.getPlugin().getStatusCacheManager();
+    var kept = project.getFile("deep/kept.txt");
+    client.remove(new java.io.File[] {kept.getLocation().toFile()}, true);
+    for (boolean recursive : new boolean[] {false, true}) {
+      var gone = project.getFile(recursive ? "gone1.txt" : "gone0.txt");
+      var file = gone.getLocation().toFile();
+      client.remove(new java.io.File[] {file}, true);
+      project.refreshLocal(IResource.DEPTH_INFINITE, null);
+      workspace.build(org.eclipse.core.resources.IncrementalProjectBuilder.INCREMENTAL_BUILD, null);
+      waitForStatusJobs(display);
+      cache.purgeCache(project, true);
+      refreshPending(project);
+      refreshPending(kept.getParent());
+      for (var item : new org.eclipse.core.resources.IFile[] {gone, kept}) {
+        if (item.exists() || item.isPhantom() || !cache.hasCachedStatus(item))
+          throw new AssertionError("Fixture must have only a pending deletion: " + item);
+      }
+      client.commit(new java.io.File[] {file}, "delete elsewhere", false);
+      cache.refreshStatus(project, recursive);
+      if (cache.hasCachedStatus(gone))
+        throw new AssertionError("Committed deletion is still pending, recursive=" + recursive);
+      if (!cache.hasCachedStatus(kept))
+        throw new AssertionError("Refresh lost a deletion that it did not query");
+      project.getFile("neighbor").touch(null);
+      workspace.build(org.eclipse.core.resources.IncrementalProjectBuilder.INCREMENTAL_BUILD, null);
+      if (gone.isPhantom() || cache.getStatusFromCache(gone) != null)
+        throw new AssertionError("Committed deletion came back, recursive=" + recursive);
+      var status = cache.getStatusFromCache(kept);
+      if (status == null || !status.isDeleted())
+        throw new AssertionError("Scheduled deletion was lost, recursive=" + recursive);
+    }
+    waitForStatusJobs(display);
+    System.out.println("PASS pending deletion committed by another client does not come back");
   }
 
   private static final class Dialogs implements Runnable {
