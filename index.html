@@ -6,10 +6,15 @@
   <meta name="color-scheme" content="light dark">
   <title>udi-subclipse | EclipseでSVNを使い続けるために</title>
   <meta name="description" content="JavaHL 専用の Eclipse 向け SVN プラグイン。Subclipse 本家との違いと、安定版の導入手順を案内します。">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="udi-subclipse | EclipseでSVNを使い続けるために">
+  <meta property="og:url" content="https://updateit-co-jp.github.io/udi-subclipse/">
+  <meta property="og:image" content="https://updateit-co-jp.github.io/udi-subclipse/banner.png">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="./mark.svg" type="image/svg+xml">
   <link rel="stylesheet" href="./style.css">
 </head>
-<body id="top">
+<body id="top" class="branded home">
   <a class="skip" href="#main">本文へ移動</a>
   <header>
     <div class="wrap bar">
@@ -33,27 +38,11 @@
           </div>
           <p class="fine">安定版はまだ公開されていません。<a href="prerelease/">プレリリース（評価用）</a>は別ページで案内しています。</p>
         </div>
-        <svg class="graph" viewBox="0 0 354 188" aria-hidden="true" focusable="false" fill="none">
-          <defs>
-            <pattern id="grid" width="18" height="18" patternUnits="userSpaceOnUse" x="6" y="2">
-              <circle cx="9" cy="9" r="1.35" fill="currentColor" opacity=".18"/>
-            </pattern>
-          </defs>
-          <rect width="354" height="188" fill="url(#grid)"/>
-          <g stroke-width="5" stroke-linecap="round">
-            <path d="M15 83H339" stroke="currentColor"/>
-            <path d="M69 83C105 83 105 155 141 155H213C249 155 249 83 285 83" stroke="var(--branch)"/>
-            <path d="M141 83C177 83 177 29 213 29H285" stroke="var(--tag)"/>
-          </g>
-          <g fill="var(--wash)" stroke-width="5">
-            <circle cx="69" cy="83" r="9" stroke="currentColor"/>
-            <circle cx="141" cy="83" r="9" stroke="currentColor"/>
-            <circle cx="213" cy="83" r="9" stroke="currentColor"/>
-            <circle cx="285" cy="83" r="9" stroke="currentColor"/>
-            <circle cx="141" cy="155" r="9" stroke="var(--branch)"/>
-            <circle cx="213" cy="155" r="9" stroke="var(--branch)"/>
-            <rect x="276" y="20" width="18" height="18" rx="3" stroke="var(--tag)" transform="rotate(45 285 29)"/>
-          </g>
+        <svg class="ring" viewBox="10 11 43 43" aria-hidden="true" focusable="false">
+          <circle cx="31" cy="33" r="20" fill="#f2faf7"/>
+          <circle cx="28.5" cy="35.5" r="15.5" fill="var(--brand)"/>
+          <circle cx="45" cy="19" r="10.5" fill="var(--brand)"/>
+          <circle cx="45" cy="19" r="7" fill="#ffc45e"/>
         </svg>
       </div>
     </section>
