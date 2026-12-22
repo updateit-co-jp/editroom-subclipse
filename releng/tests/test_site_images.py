@@ -161,6 +161,23 @@ class ImageInventory(unittest.TestCase):
                 del self.files[folder + "LICENSE.feather"]
                 self.assertEqual(self.rows()[-1][-1], "notice-gap")
 
+    def test_product_icon_must_match_its_svg(self):
+        svg = self.source / images.product_icon.SOURCE
+        good = (images.ROOT / images.product_icon.SOURCE).read_bytes()
+        self.save("udi-subclipse.png", images.product_icon.render(good, 32))
+        self.assertEqual(self.rows()[-1][-1], "source-gap")
+        svg.parent.mkdir(parents=True)
+        svg.write_bytes(good)
+        self.assertEqual(self.rows()[-1][-1], "matched")
+        svg.write_bytes(good.replace(b"#ffc45e", b"#ffffff"))
+        self.assertEqual(self.rows()[-1][-1], "source-gap")
+
+    def test_checked_in_product_icons_are_current(self):
+        svg = (images.ROOT / images.product_icon.SOURCE).read_bytes()
+        for path, size in images.product_icon.ICONS.items():
+            with self.subTest(path=path):
+                self.assertEqual((images.ROOT / path).read_bytes(), images.product_icon.render(svg, size))
+
     def test_subversive_notice_must_be_linked_in_same_jar(self):
         upstream = images.ROOT / "bundles/subclipse.ui"
         entry = "icons/full/subversive/annotate.gif"
