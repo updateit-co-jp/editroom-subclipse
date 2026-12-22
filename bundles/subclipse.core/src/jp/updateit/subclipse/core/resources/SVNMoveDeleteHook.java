@@ -74,10 +74,39 @@ public class SVNMoveDeleteHook implements IMoveDeleteHook {
     }
   }
 
+  private static boolean moveInPackageRename(
+      IResourceTree tree, IResource source, IResource destination, IProgressMonitor monitor) {
+    try {
+      if (!PackageRename.move(source, destination)) return false;
+      if (source instanceof IFile file) {
+        tree.movedFile(file, (IFile) destination);
+      } else {
+        tree.movedFolderSubtree((IFolder) source, (IFolder) destination);
+      }
+      destination.refreshLocal(IResource.DEPTH_INFINITE, monitor);
+      PackageRename.refreshStatus(destination);
+    } catch (CoreException e) {
+      tree.failed(e.getStatus());
+    }
+    return true;
+  }
+
+  private static boolean deleteInPackageRename(IResourceTree tree, IResource resource) {
+    try {
+      if (!PackageRename.delete(resource)) return false;
+      if (resource instanceof IFile file) tree.deletedFile(file);
+      else tree.deletedFolder((IFolder) resource);
+    } catch (SVNException e) {
+      tree.failed(e.getStatus());
+    }
+    return true;
+  }
+
   public boolean deleteFile(
       IResourceTree tree, IFile file, int updateFlags, IProgressMonitor monitor) {
 
     if (SVNWorkspaceRoot.isLinkedResource(file)) return false;
+    if (deleteInPackageRename(tree, file)) return true;
 
     ISVNLocalFile resource = new LocalFile(file);
     try {
@@ -114,6 +143,7 @@ public class SVNMoveDeleteHook implements IMoveDeleteHook {
       IResourceTree tree, IFolder folder, int updateFlags, IProgressMonitor monitor) {
 
     if (SVNWorkspaceRoot.isLinkedResource(folder)) return false;
+    if (deleteInPackageRename(tree, folder)) return true;
 
     ISVNLocalFolder resource = new LocalFolder(folder);
     try {
@@ -149,6 +179,7 @@ public class SVNMoveDeleteHook implements IMoveDeleteHook {
       IProgressMonitor monitor) {
 
     if (SVNWorkspaceRoot.isLinkedResource(source)) return false;
+    if (moveInPackageRename(tree, source, destination, monitor)) return true;
 
     try {
 
@@ -177,13 +208,6 @@ public class SVNMoveDeleteHook implements IMoveDeleteHook {
 
       try {
         OperationManager.getInstance().beginOperation(svnClient);
-
-        if (PackageRename.move(svnClient, source, destination)) {
-          tree.movedFile(source, destination);
-          destination.refreshLocal(IResource.DEPTH_ZERO, monitor);
-          PackageRename.refreshStatus(destination);
-          return true;
-        }
 
         // add destination directory to version control if necessary
         // see bug #15
@@ -234,6 +258,7 @@ public class SVNMoveDeleteHook implements IMoveDeleteHook {
       IProgressMonitor monitor) {
 
     if (SVNWorkspaceRoot.isLinkedResource(source)) return false;
+    if (moveInPackageRename(tree, source, destination, monitor)) return true;
 
     try {
       ISVNLocalFolder resource = new LocalFolder(source);
@@ -261,13 +286,6 @@ public class SVNMoveDeleteHook implements IMoveDeleteHook {
 
       try {
         OperationManager.getInstance().beginOperation(svnClient);
-        if (PackageRename.move(svnClient, source, destination)) {
-          tree.movedFolderSubtree(source, destination);
-          destination.refreshLocal(IResource.DEPTH_INFINITE, monitor);
-          PackageRename.refreshStatus(destination);
-          return true;
-        }
-
         // add destination directory to version control if necessary
         // see bug #15
         if (!SVNWorkspaceRoot.getSVNFolderFor(destination.getParent()).isManaged()) {

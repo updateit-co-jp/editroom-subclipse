@@ -108,5 +108,6 @@ cd eclipse
 timeout 200 "${app[@]}" -clean -data "$work/rename-workspace" -application dots.jdt.commit.rename |
   tee "$work/rename.log"
 grep -F 'PASS JDT package rename keeps parent and child history' "$work/rename.log"
+grep -F 'PASS JDT package rename is taken back after cancellation and failure' "$work/rename.log"
 grep -F 'PASS JDT package rename undo' "$work/rename.log"
 grep -F 'PASS JDT partial package rename leaves the parent alone' "$work/rename.log"

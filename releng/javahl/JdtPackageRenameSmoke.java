@@ -10,13 +10,18 @@ import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import jp.updateit.subclipse.core.SVNProviderPlugin;
 import org.eclipse.core.resources.IProject;
 import org.eclipse.core.resources.IResource;
 import org.eclipse.core.resources.ResourcesPlugin;
+import org.eclipse.core.runtime.CoreException;
+import org.eclipse.core.runtime.IProgressMonitor;
 import org.eclipse.core.runtime.NullProgressMonitor;
+import org.eclipse.core.runtime.OperationCanceledException;
 import org.eclipse.equinox.app.IApplication;
 import org.eclipse.equinox.app.IApplicationContext;
 import org.eclipse.jdt.core.IClasspathEntry;
@@ -99,6 +104,10 @@ public final class JdtPackageRenameSmoke implements IApplication {
       Files.writeString(wc.resolve("src/demo/before/aa-unversioned.txt"), "unversioned\n");
       project.refreshLocal(IResource.DEPTH_INFINITE, monitor);
 
+      interrupted(true);
+      interrupted(false);
+      System.out.println("PASS JDT package rename is taken back after cancellation and failure");
+
       rename("demo.before", "demo.after", true);
       String status = svn("status", ".");
       require(!status.contains("!"), "missing nodes:\n" + status);
@@ -110,6 +119,8 @@ public final class JdtPackageRenameSmoke implements IApplication {
       require(status.contains("?       src/demo/after/aa-unversioned.txt"),
           "unversioned file is not unversioned any more:\n" + status);
       Files.delete(wc.resolve("src/demo/after/aa-unversioned.txt"));
+      // SVN never deletes a folder that is older than a commit inside it.
+      svn("update", "-q", ".");
       String log = commit("whole rename");
       copied(log, "/src/demo/after", "/src/demo/before");
       require(log.contains("D /src/demo/before\n"), log);
@@ -164,21 +175,83 @@ public final class JdtPackageRenameSmoke implements IApplication {
     }
   }
 
+  /** Stop when the parent and a child have already been moved and edited. */
+  private void interrupted(boolean cancel) throws Exception {
+    Path child = wc.resolve("src/demo/after/sub/Child.java");
+    Path obstacle = wc.resolve("src/demo/after/sub/deep/foreign.txt");
+    String status = svn("status", ".");
+    var files = snapshot();
+    var trigger = new NullProgressMonitor() {
+      boolean reached;
+      @Override public boolean isCanceled() {
+        if (!reached && Files.exists(child)) {
+          reached = true;
+          if (!cancel) {
+            try {
+              Files.createDirectories(obstacle.getParent());
+              Files.writeString(obstacle, "not part of the rename\n");
+            } catch (java.io.IOException e) {
+              throw new java.io.UncheckedIOException(e);
+            }
+          }
+        }
+        return reached && cancel;
+      }
+    };
+    boolean stopped = false;
+    try {
+      perform("demo.before", "demo.after", true, false, trigger);
+    } catch (OperationCanceledException | CoreException e) {
+      stopped = true;
+      System.out.println("Interrupted: " + e);
+    }
+    require(trigger.reached, "the child was never moved");
+    require(stopped, "the rename was not interrupted");
+    if (!cancel) {
+      require(Files.readString(obstacle).equals("not part of the rename\n"), "foreign file");
+      for (Path path = obstacle; !path.endsWith("demo"); path = path.getParent()) {
+        Files.delete(path);
+      }
+    }
+    project.refreshLocal(IResource.DEPTH_INFINITE, monitor);
+    require(files.equals(snapshot()), "files differ:\n" + files + "\n" + snapshot());
+    require(status.equals(svn("status", ".")),
+        "status differs:\n" + status + "\n" + svn("status", "."));
+    require("kept".equals(svn("propget", "--strict", "fixture", "src/demo/before/Parent.java")),
+        "local property was not restored");
+  }
+
+  private Map<String, String> snapshot() throws Exception {
+    var files = new TreeMap<String, String>();
+    try (var walk = Files.walk(wc.resolve("src"))) {
+      for (Path path : walk.toList()) {
+        files.put(wc.relativize(path).toString(),
+            Files.isDirectory(path) ? "" : Files.readString(path));
+      }
+    }
+    return files;
+  }
+
   private void rename(String from, String to, boolean subpackages) throws Exception {
+    perform(from, to, subpackages, true, monitor);
+  }
+
+  private void perform(String from, String to, boolean subpackages, boolean references,
+      IProgressMonitor progress) throws Exception {
     var descriptor = (RenameJavaElementDescriptor)
         RefactoringCore.getRefactoringContribution(IJavaRefactorings.RENAME_PACKAGE)
             .createDescriptor();
     descriptor.setProject(project.getName());
     descriptor.setJavaElement(sources.getPackageFragment(from));
     descriptor.setNewName(to);
-    descriptor.setUpdateReferences(true);
+    descriptor.setUpdateReferences(references);
     descriptor.setUpdateHierarchy(subpackages);
     var status = new RefactoringStatus();
     var refactoring = descriptor.createRefactoring(status);
     require(refactoring != null && !status.hasFatalError(), status.toString());
     var operation =
         new PerformRefactoringOperation(refactoring, CheckConditionsOperation.ALL_CONDITIONS);
-    ResourcesPlugin.getWorkspace().run(operation, monitor);
+    ResourcesPlugin.getWorkspace().run(operation, progress);
     require(!operation.getConditionStatus().hasFatalError(),
         operation.getConditionStatus().toString());
     require(operation.getValidationStatus() != null

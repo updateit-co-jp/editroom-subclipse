@@ -24,22 +24,19 @@ public final class PackageRenameListener {
 
   private static final IRefactoringExecutionListener REFACTORING =
       PackageRenameListener::refactoring;
-  private static final IOperationHistoryListener FAILURE =
-      event -> {
-        // The refactoring history reports only successful ends.
-        if (event.getEventType() == OperationHistoryEvent.OPERATION_NOT_OK) PackageRename.end();
-      };
+  private static final IOperationHistoryListener OPERATION = PackageRenameListener::operation;
 
   private PackageRenameListener() {}
 
   public static void register() {
+    // The refactoring history has to hear of an operation first, to announce its rename.
     RefactoringCore.getHistoryService().addExecutionListener(REFACTORING);
-    OperationHistoryFactory.getOperationHistory().addOperationHistoryListener(FAILURE);
+    OperationHistoryFactory.getOperationHistory().addOperationHistoryListener(OPERATION);
   }
 
   public static void unregister() {
     RefactoringCore.getHistoryService().removeExecutionListener(REFACTORING);
-    OperationHistoryFactory.getOperationHistory().removeOperationHistoryListener(FAILURE);
+    OperationHistoryFactory.getOperationHistory().removeOperationHistoryListener(OPERATION);
   }
 
   private static void refactoring(RefactoringExecutionEvent event) {
@@ -47,12 +44,26 @@ public final class PackageRenameListener {
       case RefactoringExecutionEvent.ABOUT_TO_PERFORM, RefactoringExecutionEvent.ABOUT_TO_REDO ->
           begin(event, false);
       case RefactoringExecutionEvent.ABOUT_TO_UNDO -> begin(event, true);
-      default -> PackageRename.end();
+      default -> {}
+    }
+  }
+
+  /** Unlike the refactoring history, this also reports failure and cancellation. */
+  private static void operation(OperationHistoryEvent event) {
+    switch (event.getEventType()) {
+      case OperationHistoryEvent.ABOUT_TO_EXECUTE,
+              OperationHistoryEvent.ABOUT_TO_UNDO,
+              OperationHistoryEvent.ABOUT_TO_REDO ->
+          PackageRename.bind(event.getOperation());
+      case OperationHistoryEvent.DONE, OperationHistoryEvent.UNDONE, OperationHistoryEvent.REDONE ->
+          PackageRename.end(event.getOperation(), true);
+      case OperationHistoryEvent.OPERATION_NOT_OK ->
+          PackageRename.end(event.getOperation(), false);
+      default -> {}
     }
   }
 
   private static void begin(RefactoringExecutionEvent event, boolean undo) {
-    PackageRename.end();
     var descriptor = event.getDescriptor().requestDescriptor(null);
     if (descriptor == null || !RENAME_PACKAGE.equals(descriptor.getID())) return;
     var contribution = RefactoringCore.getRefactoringContribution(RENAME_PACKAGE);
