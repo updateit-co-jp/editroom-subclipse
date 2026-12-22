@@ -7,6 +7,12 @@
  * <p>Contributors: Subclipse project committers - initial API and implementation
  * ****************************************************************************
  */
+
+/**
+ * Modifications Copyright (c) 2026 update it, Inc. All rights reserved.
+ * Licensed under the Eclipse Public License v1.0.
+ */
+
 package jp.updateit.subclipse.ui.operations;
 
 import org.eclipse.core.resources.IResource;
@@ -50,6 +56,7 @@ public class CleanupOperation extends RepositoryProviderOperation {
     } catch (SVNException e) {
       if (e.operationInterrupted()) {
         showCancelledMessage();
+        throw new InterruptedException();
       } else {
         collectStatus(e.getStatus());
       }
