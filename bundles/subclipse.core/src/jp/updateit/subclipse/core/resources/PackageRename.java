@@ -262,6 +262,36 @@ final class PackageRename {
     if (deletedRoot != null) client.remove(new File[] {deletedRoot.toFile()}, true);
   }
 
+  /**
+   * SVN keeps unversioned files below a copy that it reverts, but deletes the copied folder itself
+   * with everything in it. Such files are not ours, so take them out of its way.
+   */
+  private void revertCopyAround(ISVNClientAdapter client) throws SVNClientException, IOException {
+    // Outside of everything that is reverted or deleted.
+    Path top = deletedRoot != null && addedRoot.startsWith(deletedRoot) ? deletedRoot : addedRoot;
+    Path aside = Files.createTempDirectory(top.getParent(), ".subclipse-rename"); // $NON-NLS-1$
+    Path kept = aside.resolve(addedRoot.getFileName());
+    Exception failed = null;
+    try {
+      Files.move(addedRoot, kept);
+      revertCopy(client);
+    } catch (SVNClientException | IOException e) {
+      failed = e;
+    }
+    try {
+      if (exists(kept)) {
+        Files.createDirectories(addedRoot.getParent());
+        Files.move(kept, addedRoot);
+      }
+      Files.delete(aside);
+    } catch (IOException e) {
+      if (failed != null) e.addSuppressed(failed);
+      throw new IOException("Files kept in " + kept + ": " + e, e); // $NON-NLS-1$
+    }
+    if (failed instanceof SVNClientException e) throw e;
+    if (failed instanceof IOException e) throw e;
+  }
+
   private void finish() {
     try {
       run(
@@ -310,9 +340,10 @@ final class PackageRename {
             }
             // The message names the backups, which stay. So does the copy, with the files in it.
             if (failed != null) throw failed;
-            revertCopy(client);
             // The new folder did not exist before; keep it only if something else is in there.
             deleteEmptyFolders(addedRoot);
+            if (exists(addedRoot)) revertCopyAround(client);
+            else revertCopy(client);
             deleteTree(backups);
           });
       source.getProject().refreshLocal(IResource.DEPTH_INFINITE, null);
