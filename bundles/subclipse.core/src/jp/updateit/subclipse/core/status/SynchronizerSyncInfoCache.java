@@ -65,7 +65,8 @@ public class SynchronizerSyncInfoCache implements IStatusCache {
     try {
       if (resource == null) return null;
       if (status.isUnversioned() && !(resource.exists() || resource.isPhantom())) {
-        return resource;
+        // Nothing to save, but an older pending status is no longer true either.
+        return removeStatus(resource);
       }
       setCachedSyncBytes(resource, status.getBytes());
       return resource;
@@ -126,6 +127,8 @@ public class SynchronizerSyncInfoCache implements IStatusCache {
           } else {
             if (resource.exists() || resource.isPhantom()) {
               accessor.writeToPendingCache(resource, BYTES_REMOVED);
+            } else {
+              accessor.removeFromPendingCache(resource);
             }
           }
         }
@@ -133,7 +136,11 @@ public class SynchronizerSyncInfoCache implements IStatusCache {
         // ensure that the sync info is not already set to the same thing.
         // We do this to avoid causing a resource delta when the sync info is
         // initially loaded (i.e. the synchronizer has it and so does the Entries file
-        if (oldBytes == null || !SyncInfoSynchronizedAccessor.equals(syncBytes, oldBytes)) {
+        // A value that is only pending is not there yet: without sync info, a deleted file
+        // is not even a phantom, and its status cannot be read.
+        if (oldBytes == null
+            || !SyncInfoSynchronizedAccessor.equals(syncBytes, oldBytes)
+            || accessor.pendingCacheContains(resource)) {
           boolean canModifyWorkspace = !ResourcesPlugin.getWorkspace().isTreeLocked();
           if (canModifyWorkspace) {
             try {
@@ -179,6 +186,14 @@ public class SynchronizerSyncInfoCache implements IStatusCache {
     }
   }
 
+  public Map<IResource, byte[]> getPendingStatuses(IResource root) {
+    return accessor.pendingCacheBelow(root.getFullPath());
+  }
+
+  public void discardPendingStatus(IResource resource, byte[] value) {
+    accessor.removeFromPendingCacheIfSame(resource, value);
+  }
+
   /* (non-Javadoc)
    * @see jp.updateit.subclipse.core.status.IStatusCache#flushPendingStatuses()
    */
@@ -204,6 +219,18 @@ public class SynchronizerSyncInfoCache implements IStatusCache {
   static boolean canFlush(IResource resource) {
     return StatusCacheManager.hasAccessibleProject(resource)
         && (resource.exists() || resource.isPhantom());
+  }
+
+  // A file deleted before it had any sync information becomes a phantom only by this write.
+  // Do not do that for any other status, or for vanished parents: those are just outdated.
+  static boolean isDeletion(IResource resource, byte[] value) throws SVNException {
+    IResource parent = resource.getParent();
+    LocalResourceStatus status = LocalResourceStatus.fromBytes(value);
+    return StatusCacheManager.hasAccessibleProject(resource)
+        && parent != null
+        && (parent.exists() || parent.isPhantom())
+        && status != null
+        && status.isDeleted();
   }
 
   protected static final class SyncInfoSynchronizedAccessor {
@@ -250,15 +277,15 @@ public class SynchronizerSyncInfoCache implements IStatusCache {
         IResource resource = entry.getKey();
         byte[] value = entry.getValue();
         if (readFromPendingCache(resource) != value) continue;
-        if (canFlush(resource)) {
-          try {
+        try {
+          if (canFlush(resource) || isDeletion(resource, value)) {
             ResourcesPlugin.getWorkspace()
                 .getSynchronizer()
                 .setSyncInfo(
                     StatusCacheManager.SVN_BC_SYNC_KEY, resource, value == BYTES_REMOVED ? null : value);
-          } catch (CoreException e) {
-            SVNProviderPlugin.log(SVNException.wrapException(e));
           }
+        } catch (CoreException e) {
+          SVNProviderPlugin.log(SVNException.wrapException(e));
         }
         removeFromPendingCacheIfEqual(resource, value);
       }
@@ -303,6 +330,21 @@ public class SynchronizerSyncInfoCache implements IStatusCache {
         return true;
       }
       return false;
+    }
+
+    /** Unlike the comparison by content, this keeps an equal value that was written later. */
+    protected synchronized void removeFromPendingCacheIfSame(IResource resource, byte[] value) {
+      if (pendingCacheWrites.get(resource) == value) pendingCacheWrites.remove(resource);
+    }
+
+    protected synchronized Map<IResource, byte[]> pendingCacheBelow(IPath root) {
+      Map<IResource, byte[]> result = new HashMap<>();
+      for (Map.Entry<IResource, byte[]> entry : pendingCacheWrites.entrySet()) {
+        if (root.isPrefixOf(entry.getKey().getFullPath())) {
+          result.put(entry.getKey(), entry.getValue());
+        }
+      }
+      return result;
     }
 
     protected synchronized void removeRecursiveFromPendingCache(IResource resource) {

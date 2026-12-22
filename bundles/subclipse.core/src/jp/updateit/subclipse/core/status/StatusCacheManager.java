@@ -14,9 +14,11 @@
 package jp.updateit.subclipse.core.status;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import org.eclipse.core.resources.IContainer;
 import org.eclipse.core.resources.IProject;
@@ -325,11 +327,18 @@ public class StatusCacheManager
         (depth == IResource.DEPTH_INFINITE)
             ? (StatusUpdateStrategy) new RecursiveStatusUpdateStrategy(statusCache)
             : (StatusUpdateStrategy) new NonRecursiveStatusUpdateStrategy(statusCache);
+    Map<IResource, byte[]> pending = statusCache.getPendingStatuses(resource);
     ISVNStatus[] statuses = queryStatuses(resource, strategy);
     try {
       // Do not invalidate cached entries unless we could actually query this working copy.
       if (statuses == null || !hasAccessibleProject(resource)) return new IResource[0];
       List<IResource> refreshedResources = updateCache(resource, statuses);
+      // A status that is only pending may belong to a resource which the workspace does not know,
+      // not even as a phantom. The traversal below cannot find those that SVN no longer reports.
+      for (IResource outdated :
+          outdatedPending(resource, recursive, pending.keySet(), refreshedResources)) {
+        statusCache.discardPendingStatus(outdated, pending.get(outdated));
+      }
       Set<IResource> resourcesToRefresh =
           resourcesToRefresh(
               resource, depth, IContainer.INCLUDE_PHANTOMS, refreshedResources.size());
@@ -358,6 +367,32 @@ public class StatusCacheManager
     } catch (CoreException e) {
       throw SVNException.wrapException(e);
     }
+  }
+
+  /** Pending resources that a successful query of the root covered, but did not report. */
+  static List<IResource> outdatedPending(
+      IResource root,
+      boolean recursive,
+      Collection<IResource> pending,
+      Collection<IResource> reported) {
+    Set<IResource> reportedResources = new HashSet<>(reported);
+    Set<IPath> reportedPaths = new HashSet<>();
+    for (IResource resource : reported) {
+      if (resource != null) reportedPaths.add(resource.getFullPath());
+    }
+    int childDepth = root.getFullPath().segmentCount() + 1;
+    List<IResource> result = new ArrayList<>();
+    for (IResource resource : pending) {
+      if (reportedResources.contains(resource)) continue;
+      if (!recursive && resource.getFullPath().segmentCount() > childDepth) {
+        // Nothing is known about deeper resources, unless the whole folder has gone.
+        IResource child = resource;
+        while (child.getFullPath().segmentCount() > childDepth) child = child.getParent();
+        if (child.exists() || reportedPaths.contains(child.getFullPath())) continue;
+      }
+      result.add(resource);
+    }
+    return result;
   }
 
   private Set<IResource> resourcesToRefresh(
