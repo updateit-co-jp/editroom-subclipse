@@ -7,6 +7,12 @@
  * <p>Contributors: Subclipse project committers - initial API and implementation
  * ****************************************************************************
  */
+
+/**
+ * Modifications Copyright (c) 2026 update it, Inc. All rights reserved.
+ * Licensed under the Eclipse Public License v1.0.
+ */
+
 package jp.updateit.subclipse.ui.subscriber;
 
 import java.util.ArrayList;
@@ -18,12 +24,8 @@ import org.eclipse.core.resources.IContainer;
 import org.eclipse.core.resources.IResource;
 import org.eclipse.core.runtime.IStatus;
 import org.eclipse.jface.viewers.IStructuredSelection;
-import org.eclipse.jface.viewers.TreeViewer;
-import org.eclipse.jface.viewers.Viewer;
-import org.eclipse.swt.widgets.TreeItem;
 import org.eclipse.team.core.synchronize.FastSyncInfoFilter;
 import org.eclipse.team.core.synchronize.SyncInfo;
-import org.eclipse.team.internal.ui.synchronize.ChangeSetDiffNode;
 import org.eclipse.team.ui.synchronize.ISynchronizeModelElement;
 import org.eclipse.team.ui.synchronize.ISynchronizePageConfiguration;
 import org.eclipse.team.ui.synchronize.SynchronizeModelAction;
@@ -110,23 +112,6 @@ public class RevertSynchronizeAction extends SynchronizeModelAction {
     IResource[] resources = new IResource[selectedResources.size()];
     selectedResources.toArray(resources);
 
-    boolean changeSetMode = isChangeSetMode();
-    List<IResource> topSelection = new ArrayList<IResource>();
-    if (!changeSetMode) {
-      Iterator iter = selection.iterator();
-      while (iter.hasNext()) {
-        ISynchronizeModelElement element = (ISynchronizeModelElement) iter.next();
-        topSelection.add(element.getResource());
-      }
-    }
-    IResource[] topSelectionArray;
-    if (changeSetMode) {
-      topSelectionArray = resources;
-    } else {
-      topSelectionArray = new IResource[topSelection.size()];
-      topSelection.toArray(topSelectionArray);
-    }
-
     for (IResource resource : resources) {
       ISVNLocalResource svnResource = SVNWorkspaceRoot.getSVNResourceFor(resource);
       if (svnResource != null) {
@@ -142,22 +127,6 @@ public class RevertSynchronizeAction extends SynchronizeModelAction {
       }
     }
 
-    RevertSynchronizeOperation revertOperation =
-        new RevertSynchronizeOperation(configuration, elements, url, resources, statusMap);
-    revertOperation.setSelectedResources(topSelectionArray);
-    return revertOperation;
-  }
-
-  private boolean isChangeSetMode() {
-    Viewer viewer = getConfiguration().getPage().getViewer();
-    if (viewer instanceof TreeViewer) {
-      TreeItem[] items = ((TreeViewer) viewer).getTree().getItems();
-      for (TreeItem item : items) {
-        if (item.getData() instanceof ChangeSetDiffNode) {
-          return true;
-        }
-      }
-    }
-    return false;
+    return new RevertSynchronizeOperation(configuration, elements, url, resources, statusMap);
   }
 }

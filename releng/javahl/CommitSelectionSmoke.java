@@ -12,6 +12,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Set;
 import java.util.stream.Collectors;
 import org.eclipse.core.resources.IProject;
@@ -178,6 +179,7 @@ final class CommitSelectionSmoke {
             switchMode.run();
             check(viewer.getChecked(modified) && viewer.getChecked(deleted) && !viewer.getChecked(added)
                 && !viewer.getChecked(untracked), "manual/default checks lost in " + key);
+            verifyMultipleSpaceChecks(tree, viewer, modified, added, deleted);
           }
           check(page.performFinish(), "commit wizard could not finish");
           Set<IResource> result = Set.of(page.getSelectedResources());
@@ -205,11 +207,34 @@ final class CommitSelectionSmoke {
           && !Files.exists(observer.resolve("out/added")) && !Files.exists(observer.resolve("out/untracked"))
           && !Files.exists(observer.resolve("out/deletion")) && Files.exists(wc.resolve("out/deletion")),
           "repository contents did not match the explicit final selection");
+      System.out.println("PASS actual SWT commit widgets: Space toggles every selected file exactly once in all three layouts");
       System.out.println("PASS actual Team/Sync commit selection pages: saved preference, visible A/M off, keep-local D, text conflict and sibling on, manual recheck survives refresh");
     } finally {
       core.getSVNClientManager().returnSVNClient(client);
       store.setToDefault(KEY);
       store.setToDefault(ISVNUIConstants.PREF_SELECT_UNADDED_RESOURCES_ON_COMMIT);
+    }
+  }
+
+  private static void verifyMultipleSpaceChecks(
+      ResourceSelectionTree selector, CheckboxTreeViewer viewer, IResource... targets) {
+    var tree = viewer.getTree();
+    TreeItem[] selected = Arrays.stream(targets)
+        .map(r -> (TreeItem) viewer.testFindItem(r)).toArray(TreeItem[]::new);
+    tree.setSelection(selected);
+    Set<IResource> before = Set.of(selector.getSelectedResources());
+    Set<IResource> inverted = new HashSet<>(before);
+    for (var target : targets) {
+      if (!inverted.remove(target)) inverted.add(target);
+    }
+    for (var expected : java.util.List.of(inverted, before)) {
+      Event key = new Event();
+      key.keyCode = key.character = ' ';
+      key.doit = true;
+      tree.notifyListeners(SWT.KeyDown, key);
+      check(!key.doit, "multi-selection Space also proceeds to native default handling");
+      var actual = Set.of(selector.getSelectedResources());
+      check(actual.equals(expected), "Space affected the wrong commit targets: " + actual);
     }
   }
 
