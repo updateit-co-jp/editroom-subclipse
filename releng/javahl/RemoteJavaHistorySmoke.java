@@ -5,6 +5,8 @@
 
 package jp.updateit.subclipse.p2smoke;
 
+import java.io.ByteArrayInputStream;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.HashSet;
@@ -20,6 +22,7 @@ import org.tigris.subversion.svnclientadapter.SVNRevision;
 import org.tigris.subversion.svnclientadapter.SVNUrl;
 import jp.updateit.subclipse.core.repo.SVNRepositoryLocation;
 import jp.updateit.subclipse.core.resources.RemoteFile;
+import jp.updateit.subclipse.ui.annotations.RemoteAnnotationEditorInput;
 import jp.updateit.subclipse.ui.editor.RemoteFileEditorInput;
 
 /** Exercise the file buffer used by JDT with real versioned storage, without opening a workbench. */
@@ -100,10 +103,35 @@ final class RemoteJavaHistorySmoke {
               && sample.contents().equals(Files.readString(replacement.toFile().toPath())),
           "deleted historical temporary file was not regenerated");
       requireLocation(replacement.toFile().toPath(), sample, tempRoot);
+      testAnnotation(file, sample, tempRoot);
     }
     project.delete(true, true, monitor);
     require(SECOND.equals(Files.readString(workingFile)), "reading history changed the working copy");
     System.out.println("PASS historical Java storage, revision identity, file buffer and retry");
+  }
+
+  /** The annotation view opens the same Java editor with its own storage. */
+  private static void testAnnotation(RemoteFile file, Sample sample, Path tempRoot)
+      throws Exception {
+    byte[] bytes = sample.contents().getBytes(StandardCharsets.UTF_8);
+    var raw = new RemoteAnnotationEditorInput(file, new ByteArrayInputStream(bytes), TEXT_EDITOR)
+        .getStorage();
+    var storage = new RemoteAnnotationEditorInput(file, new ByteArrayInputStream(bytes), JAVA_EDITOR)
+        .getStorage();
+    var full = storage.getFullPath();
+    require(full != null && !full.equals(raw.getFullPath()), "annotation path is not local");
+    Path path = full.toFile().toPath();
+    requireLocation(path, sample, tempRoot);
+    // The path and the editor both read the single annotation stream.
+    require(Files.readString(path).equals(sample.contents()), "wrong annotated bytes");
+    try (var contents = storage.getContents()) {
+      require(new String(contents.readAllBytes(), StandardCharsets.UTF_8).equals(sample.contents()),
+          "annotation contents cannot be read after creating the local file");
+    }
+    require(storage.isReadOnly() && NAME.equals(storage.getName())
+            && raw instanceof IEncodedStorage original && storage instanceof IEncodedStorage encoded
+            && Objects.equals(original.getCharset(), encoded.getCharset()),
+        "annotation storage properties changed");
   }
 
   private static void requireLocation(Path path, Sample sample, Path tempRoot) throws Exception {

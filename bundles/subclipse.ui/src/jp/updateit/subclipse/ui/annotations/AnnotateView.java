@@ -7,6 +7,12 @@
  * <p>Contributors: Subclipse project committers - initial API and implementation
  * ****************************************************************************
  */
+
+/**
+ * Modifications Copyright (c) 2026 update it, Inc. All rights reserved.
+ * Licensed under the Eclipse Public License v1.0.
+ */
+
 package jp.updateit.subclipse.ui.annotations;
 
 import java.io.IOException;
@@ -371,7 +377,7 @@ public class AnnotateView extends ViewPart implements ISelectionChangedListener 
         && page.isPartVisible(editor)
         && editor.getSite().getId().equals(id)) {
       // We can reuse the editor
-      ((IReusableEditor) editor).setInput(new RemoteAnnotationEditorInput(svnFile, contents));
+      ((IReusableEditor) editor).setInput(new RemoteAnnotationEditorInput(svnFile, contents, id));
       part = editor;
     } else {
       // We can not reuse the editor so close the existing one and open a new one.
@@ -379,7 +385,7 @@ public class AnnotateView extends ViewPart implements ISelectionChangedListener 
         page.closeEditor(editor, false);
         editor = null;
       }
-      part = page.openEditor(new RemoteAnnotationEditorInput(svnFile, contents), id);
+      part = page.openEditor(new RemoteAnnotationEditorInput(svnFile, contents, id), id);
     }
 
     // Hook Editor post selection listener.

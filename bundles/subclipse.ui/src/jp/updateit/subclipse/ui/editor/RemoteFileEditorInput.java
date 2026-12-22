@@ -55,19 +55,18 @@ public class RemoteFileEditorInput
 
   /** Creates an editor input on the given file. */
   public RemoteFileEditorInput(ISVNRemoteFile file, IProgressMonitor monitor) {
-    this(file, monitor, false);
+    this(file, monitor, null);
   }
 
   /** The Java editor passes the storage path (not the editor input path) to its file buffer. */
   public static RemoteFileEditorInput forEditor(
       ISVNRemoteFile file, IProgressMonitor monitor, String editorId) {
-    return new RemoteFileEditorInput(file, monitor, JAVA_EDITOR_ID.equals(editorId));
+    return new RemoteFileEditorInput(file, monitor, editorId);
   }
 
-  private RemoteFileEditorInput(
-      ISVNRemoteFile file, IProgressMonitor monitor, boolean localStoragePath) {
+  protected RemoteFileEditorInput(ISVNRemoteFile file, IProgressMonitor monitor, String editorId) {
     this.file = file;
-    this.localStoragePath = localStoragePath;
+    this.localStoragePath = JAVA_EDITOR_ID.equals(editorId);
     try {
       initializeStorage(file, monitor);
     } catch (TeamException e) {
@@ -85,14 +84,14 @@ public class RemoteFileEditorInput
   protected void initializeStorage(ISVNRemoteFile file, IProgressMonitor monitor)
       throws TeamException {
     // Keep the remote cache identifier on the original storage. Only JDT needs a local path.
-    IStorage source = ((IResourceVariant) file).getStorage(monitor);
-    if (!localStoragePath || source == null) {
-      storage = source;
-    } else if (source instanceof IEncodedStorage encoded) {
-      storage = new LocalEncodedStorage(encoded);
-    } else {
-      storage = new LocalPathStorage(source);
-    }
+    storage = forEditor(((IResourceVariant) file).getStorage(monitor));
+  }
+
+  /** Give the storage a local path if the editor of this input needs one. */
+  protected final IStorage forEditor(IStorage source) {
+    if (!localStoragePath || source == null) return source;
+    if (source instanceof IEncodedStorage encoded) return new LocalEncodedStorage(encoded);
+    return new LocalPathStorage(source);
   }
 
   private class LocalPathStorage implements IStorage {

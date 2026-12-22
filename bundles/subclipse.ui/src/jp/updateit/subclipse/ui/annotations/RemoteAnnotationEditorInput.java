@@ -7,6 +7,12 @@
  * <p>Contributors: Subclipse project committers - initial API and implementation
  * ****************************************************************************
  */
+
+/**
+ * Modifications Copyright (c) 2026 update it, Inc. All rights reserved.
+ * Licensed under the Eclipse Public License v1.0.
+ */
+
 package jp.updateit.subclipse.ui.annotations;
 
 import java.io.InputStream;
@@ -24,15 +30,15 @@ public class RemoteAnnotationEditorInput extends RemoteFileEditorInput
 
   InputStream contents;
 
-  public RemoteAnnotationEditorInput(ISVNRemoteFile file, InputStream contents) {
-    super(file, new NullProgressMonitor());
+  public RemoteAnnotationEditorInput(ISVNRemoteFile file, InputStream contents, String editorId) {
+    super(file, new NullProgressMonitor(), editorId);
     this.contents = contents;
   }
 
   protected void initializeStorage(ISVNRemoteFile file, IProgressMonitor monitor)
       throws TeamException {
     if (contents != null) {
-      storage = new RemoteAnnotationStorage(file, contents);
+      storage = forEditor(new RemoteAnnotationStorage(file, contents));
     }
   }
 }
