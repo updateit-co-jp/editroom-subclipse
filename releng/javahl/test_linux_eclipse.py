@@ -121,7 +121,7 @@ class Runner:
             "Require-Bundle: org.eclipse.core.runtime,org.eclipse.equinox.app,\n"
             " org.eclipse.equinox.preferences,org.tigris.subversion.clientadapter,\n"
             f" {CORE_BUNDLE},{UI_BUNDLE},\n"
-            " org.eclipse.core.resources,org.eclipse.team.core,\n"
+            " org.eclipse.core.resources,org.eclipse.team.core,org.eclipse.team.ui,org.eclipse.compare,\n"
             " org.eclipse.swt,org.eclipse.jface,org.eclipse.ui\n"
             "Import-Package: org.eclipse.core.resources,org.eclipse.team.core,\n"
             " org.osgi.framework,org.osgi.service.prefs\n\n", encoding="ascii")

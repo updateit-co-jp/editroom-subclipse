@@ -21,24 +21,16 @@ import org.eclipse.core.runtime.IProgressMonitor;
 import org.eclipse.swt.widgets.Shell;
 import org.eclipse.team.core.synchronize.SyncInfoSet;
 import org.eclipse.team.ui.synchronize.ISynchronizePageConfiguration;
-import jp.updateit.subclipse.core.ISVNCoreConstants;
-import jp.updateit.subclipse.core.ISVNLocalResource;
-import jp.updateit.subclipse.core.SVNException;
-import jp.updateit.subclipse.core.SVNProviderPlugin;
 import jp.updateit.subclipse.core.SVNTeamProvider;
-import jp.updateit.subclipse.core.resources.LocalResourceStatus;
-import jp.updateit.subclipse.core.resources.SVNWorkspaceRoot;
 import jp.updateit.subclipse.ui.operations.RevertOperation;
 import jp.updateit.subclipse.ui.wizards.dialogs.SvnWizard;
 import jp.updateit.subclipse.ui.wizards.dialogs.SvnWizardDialog;
 import jp.updateit.subclipse.ui.wizards.dialogs.SvnWizardRevertPage;
-import org.tigris.subversion.svnclientadapter.SVNStatusKind;
 
 public class RevertSynchronizeOperation extends SVNSynchronizeOperation {
   private String url;
   private IResource[] resources;
   private IResource[] resourcesToRevert;
-  private IResource[] selectedResources;
   private boolean revert;
   private boolean prompted;
   private HashMap statusMap;
@@ -74,10 +66,6 @@ public class RevertSynchronizeOperation extends SVNSynchronizeOperation {
                   return;
                 }
                 revertPage = new SvnWizardRevertPage(resources, url, statusMap, true);
-                revertPage.setResourceRemoved(
-                    SVNProviderPlugin.getPlugin()
-                        .getPluginPreferences()
-                        .getBoolean(ISVNCoreConstants.PREF_IGNORE_HIDDEN_CHANGES));
                 SvnWizard wizard = new SvnWizard(revertPage);
                 wizard.setNeedsProgressMonitor(true);
                 SvnWizardDialog dialog = new SvnWizardDialog(getShell(), wizard);
@@ -86,48 +74,11 @@ public class RevertSynchronizeOperation extends SVNSynchronizeOperation {
               }
             });
     if (revert) {
-
-      boolean includesExternals = false;
-      if (revertPage != null && !revertPage.isResourceRemoved()) {
-        for (IResource resource : resourcesToRevert) {
-          if (isExternal(resource)) {
-            includesExternals = true;
-            break;
-          }
-        }
-      }
-
-      RevertOperation revertOperation = null;
-      if (revertPage != null && !revertPage.isResourceRemoved() && !includesExternals) {
-        revertOperation = new RevertOperation(getPart(), selectedResources);
-        revertOperation.setRecurse(true);
-        revertOperation.setResourcesToRevert(resourcesToRevert);
-      } else {
-        revertOperation = new RevertOperation(getPart(), resourcesToRevert);
-      }
+      // A selected synchronization-model parent can include working-copy changes that
+      // have been removed from the view and therefore never appeared in the dialog.
+      RevertOperation revertOperation = new RevertOperation(getPart(), resourcesToRevert);
       revertOperation.setApproval(revertPage.takeApproval());
       revertOperation.run();
     }
-  }
-
-  public void setSelectedResources(IResource[] selectedResources) {
-    this.selectedResources = selectedResources;
-  }
-
-  private boolean isExternal(IResource resource) {
-    IResource parent = resource;
-    while (parent != null) {
-      ISVNLocalResource svnResource = SVNWorkspaceRoot.getSVNResourceFor(parent);
-      try {
-        LocalResourceStatus status = svnResource.getStatus();
-        if (status.isFileExternal() || SVNStatusKind.EXTERNAL.equals(status.getTextStatus())) {
-          return true;
-        }
-      } catch (SVNException e) {
-        return false;
-      }
-      parent = parent.getParent();
-    }
-    return false;
   }
 }
