@@ -211,12 +211,17 @@ code { font-family:ui-monospace,monospace; }
   .footer-oss ul { display: flex; margin-top: 0; }
 }
 
+/* Product colours for the header and the head of the top and guide pages. */
+.branded { --brand: #14585c; }
+.branded > header, .branded .hero { background: var(--brand); color: #d5e9e4; border: 0; }
+.branded > header :is(.brand, nav a), .branded .hero :is(h1, a, strong) { color: #fff; }
+.branded .hero :is(.fine, .crumb) { color: #c3dcd7; }
+.branded :is(header, .hero) :focus-visible { outline-color: #ffc45e; }
+.branded .release-note { border: 0; border-radius: .45rem; padding: .85rem 1.15rem; margin-top: .75rem; }
+.branded .hero .release-note { background: #0f474b; }
+.branded .hero .lead + .release-note { margin-top: 1.5rem; }
+
 /* Top page: the first view is the product banner. */
-.home { --brand: #14585c; }
-.home > header, .home .hero { background: var(--brand); color: #d5e9e4; border: 0; }
-.home > header :is(.brand, nav a), .home .hero :is(h1, .source, .fine a) { color: #fff; }
-.home .hero .fine { color: #c3dcd7; }
-.home :is(header, .hero) :focus-visible { outline-color: #ffc45e; }
 .home .hero { overflow: hidden; }
 .home .intro {
   grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
