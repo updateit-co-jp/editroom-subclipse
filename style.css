@@ -245,3 +245,22 @@ code { font-family:ui-monospace,monospace; }
   .home .intro { padding-block: 1.75rem 0; }
   .ring { width: 78%; margin: 2rem -6% -16% auto; }
 }
+
+/* The supplied SVG follows the page color scheme. */
+.editroom-signature {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .35rem .55rem;
+  margin: 0 0 .5rem;
+  font-size: .83rem;
+  line-height: 1.35;
+}
+.editroom-signature__mark {
+  display: inline-flex;
+}
+.editroom-signature__mark img {
+  display: block;
+  width: 7rem;
+  height: auto;
+}
