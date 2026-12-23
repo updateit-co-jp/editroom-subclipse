@@ -16,7 +16,7 @@ class PasteRevertScopeTest(unittest.TestCase):
         self.assertIn("endOperation(true, null, false)", source)
         self.assertNotIn(".endOperation();", source)
         self.assertIn(".refreshLocal(IResource.DEPTH_ZERO", source)
-        self.assertLess(source.index("tmp.renameTo(file)"), source.index(".refreshLocal("))
+        self.assertLess(source.index("PastedFileRecovery.run("), source.index(".refreshLocal("))
 
 
 if __name__ == "__main__":
