@@ -11,6 +11,7 @@ package jp.updateit.subclipse.core.resources;
 
 import java.io.InputStream;
 import java.util.Date;
+import java.util.Objects;
 import org.eclipse.core.resources.IResource;
 import org.eclipse.core.runtime.IProgressMonitor;
 import org.eclipse.team.core.TeamException;
@@ -182,7 +183,13 @@ public class RemoteFile extends RemoteResource implements ISVNRemoteFile {
     if (this == target) return true;
     if (!(target instanceof RemoteFile)) return false;
     RemoteFile remote = (RemoteFile) target;
-    return super.equals(target) && remote.getLastChangedRevision() == getLastChangedRevision();
+    return super.equals(target)
+        && Objects.equals(remote.getLastChangedRevision(), getLastChangedRevision());
+  }
+
+  @Override
+  public int hashCode() {
+    return 31 * super.hashCode() + Objects.hashCode(getLastChangedRevision());
   }
 
   /*
