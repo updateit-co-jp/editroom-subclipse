@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Stage the four pinned native fragments and one common API JAR for a preview repository.
+# Stage the four pinned native fragments and one common API JAR for a unified p2 repository.
 
 # Copyright (c) 2026 update it, Inc. All rights reserved.
 #

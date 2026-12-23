@@ -40,7 +40,7 @@ def record(roots, inputs):
         if set(present) != set(before):
             raise ValueError(f"{arch}: missing original API/provenance checksum")
         with provenance.open("a", encoding="utf-8", newline="\n") as file:
-            file.write("\n\n## Unified Subclipse preview repository\n\n"
+            file.write("\n\n## Unified Subclipse p2 repository\n\n"
                        f"- Platform input API JAR: SHA-256 `{original_hash}`.\n"
                        f"- Shared packaged API JAR: official Linux x86_64 JavaHL input, SHA-256 `{shared_hash}`.\n"
                        "- Platform native binaries are unchanged.\n")

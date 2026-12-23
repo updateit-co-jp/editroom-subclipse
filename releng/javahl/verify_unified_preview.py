@@ -6,7 +6,7 @@
 
 """Check the published p2 identities, category, filters and physical artifact hashes."""
 from argparse import ArgumentParser
-from hashlib import sha256
+from hashlib import sha256, sha512
 from io import BytesIO
 from lzma import decompress
 from pathlib import Path, PurePosixPath
@@ -55,6 +55,19 @@ def checksums(read, entry, host):
         for name, digest in sums.items():
             body = host[name] if name in host else jar.read(name)
             check(sha256(body).hexdigest() == digest, f"{entry} stale digest: {name}")
+
+
+def check_artifact_properties(artifact, key, data):
+    properties = artifact.findall("properties/property")
+    props = {p.attrib["name"]: p.attrib["value"] for p in properties}
+    check(len(props) == len(properties), f"{key}: duplicate artifact property")
+    for name in ("artifact.size", "download.size"):
+        check(props.get(name) == str(len(data)), f"{key}: {name} metadata mismatch")
+    check(props.get("download.checksum.sha-256") == sha256(data).hexdigest(),
+          f"{key}: SHA-256 metadata mismatch")
+    if "download.checksum.sha-512" in props:
+        check(props["download.checksum.sha-512"] == sha512(data).hexdigest(),
+              f"{key}: SHA-512 metadata mismatch")
 
 
 def verify(path):
@@ -158,11 +171,7 @@ def verify(path):
             check(key not in payloads, f"duplicate p2 ArtifactKey {key}")
             directory = {"osgi.bundle": "plugins", "org.eclipse.update.feature": "features"}[classifier]
             filename = f"{directory}/{identifier}_{version}.jar"
-            props = {p.attrib["name"]: p.attrib["value"] for p in artifact.findall("properties/property")}
-            data = zip.read(filename)
-            check(str(len(data)) == props["download.size"], f"{key}: archive size metadata mismatch")
-            if "download.checksum.sha-256" in props:
-                check(sha256(data).hexdigest() == props["download.checksum.sha-256"], f"{key}: checksum mismatch")
+            check_artifact_properties(artifact, key, zip.read(filename))
             payloads[key] = filename
         jar_paths = {x for x in files if PurePosixPath(x).parent.name in {"plugins", "features"} and x.endswith(".jar")}
         check(jar_paths == set(payloads.values()), "site must not contain unindexed feature/bundle JARs")
