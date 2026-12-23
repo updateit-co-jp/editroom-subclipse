@@ -6,7 +6,7 @@
 - **統合更新サイトを用意。** 本体を選ぶと Revision Graph と Mylyn 連携も入ります。同じサイトの「editroom-subclipse JavaHL (Optional)」を選ぶと、Eclipse の OS・CPU に合う JavaHL を導入できます。
 - **対応環境。** Eclipse 2025-06（4.36）以降、IDE を動かす Java 21 以上が必要です。同梱 JavaHL は Linux GTK x86_64、Windows x86_64、macOS 15 以降の Apple Silicon / Intel に対応します。Windows の Visual C++ ランタイム（x64）や Linux の APR・Serf などは別途必要です。[JavaHL の依存関係](releng/javahl/README.md)
 - **本家 4.3.x からの移行。** 本家とは別製品で、上書き更新・同じ Eclipse への併設は対象外です。別の Eclipse で試すか、既存の Eclipse では本家 Subclipse をアンインストールして再起動してから導入してください。作業コピーは削除しません。以前のプレリリースからも一度アンインストールして入れ直します。[導入手順](README.md#インストール) ／ [製品 ID と注意点](docs/fork-identity.md)
-- **既知の制限。** UTF-8 以外のファイルでは SVN 注釈の表示が文字化けする場合があります。対応状況は [#331](https://github.com/updateit-co-jp/editroom-subclipse/issues/331) を参照してください。
+- **SVN 注釈の文字コード。** 同梱 JavaHL は、選んだ終了リビジョンの `svn:mime-type` にある `charset` を優先します。指定がなければ、作業コピーでは Eclipse のファイルのテキスト・エンコードを使い、リポジトリ履歴は UTF-8 で読みます。その履歴で読めない箇所だけが置換文字になり、各行の著者とリビジョンは残ります。プロパティや作業コピーの設定と内容が一致しない場合はエラーを示します。[注釈の文字コード](README.md#svn-注釈の文字コード)
 
 ### 上流 4.3.4 の後に取り込まれた変更
 
