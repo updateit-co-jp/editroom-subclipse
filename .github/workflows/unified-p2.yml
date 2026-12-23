@@ -74,7 +74,7 @@ jobs:
         sites=(releng/javahl-unified-site/target/*.zip)
         test "${#sites[@]}" = 1
         python3 -B releng/tests/test_unified_visibility.py
-        python3 -B releng/tests/test_stable_distribution.py
+        python3 -B releng/tests/test_release_artifacts.py
         python3 -B releng/javahl/hide_unified_internal_groups.py "${sites[0]}"
         if [[ -n "$PRODUCT" ]]; then
           python3 -B releng/verify-release-version.py "${sites[0]}" "$PRODUCT" unified

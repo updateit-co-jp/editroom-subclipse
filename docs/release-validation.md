@@ -1,6 +1,6 @@
 # 配布物のビルドと検証
 
-安定版とプレリリースは、統合 p2 と管理者向け Dropins の2種類を配布します。統合 p2 は Linux GTK x86_64、Windows x86_64、macOS（Apple Silicon／Intel）の JavaHL に対応します。Windows/macOS の評価版は製品の署名・公証を必須としません。固定した公式 JavaHL 入力、ハッシュ、依存関係、ライセンスと通知の検証は署名の有無にかかわらず行います。
+安定版とプレリリースは、統合 p2 と管理者向け Dropins の2種類を配布します。統合 p2 は Linux GTK x86_64、Windows x86_64、macOS（Apple Silicon／Intel）の JavaHL に対応します。安定版・プレリリースともに製品の JAR 署名は不要です。固定した公式 JavaHL 入力、ハッシュ、依存関係、ライセンスと通知は署名とは別に検証します。
 
 ## タグを切る前
 
@@ -37,15 +37,15 @@ JavaHL 自体は Apache Subversion 1.15.0 のままです。Eclipse の JavaHL �
 2. 同じコミットと統合 ZIP を使う別の実機テストの最新結果を確認します。**ランナーの割り当て待ちを理由に公開を止める必要はありません。** 別の実機テストは中止せず、完了を公開の必須条件にしません。実行済みのテストで製品の不具合を確認した場合、または失敗原因をまだ切り分けられない場合は、公開を保留します。ランナー未割り当てでテストが始まらなかったことと、実行して失敗したことは区別します。
 3. リリースノートに、確認済みの OS／CPU と、割り当て待ち・実行中・未実施など結果が出ていない環境を分けて記載し、該当するビルドとテストの実行リンクを添えます。同梱していることを動作確認済みとは書きません。担当者がプレリリースとして手動で公開してください。その後の実機テストで不具合が見つかった場合は、記録して別途対応を判断します。
 
-上記の実機テスト待ちの扱いは開発プレリリースだけに適用します。RC など他のプレリリースの検証条件と、安定版の署名・配布承認は変更しません。
+上記の実機テスト待ちの扱いは開発プレリリースだけに適用します。RC と安定版では、引き続き4環境すべてで同じ ZIP の実機検証が必要です。
 
-### 安定版の下書きと手動署名
+### 安定版の下書きと公開前の確認
 
 1. 接尾辞なしの正式タグに対応するコミットの統合 p2 ZIP を、Linux、Windows、macOS Apple Silicon／Intel の4環境で検証します。同じコミットと同じ ZIP の全実行が成功した場合だけ、次に進みます。Linux 専用の ZIP やマージ後のテスト結果は代用しません。
-2. 安定版の Windows/macOS 配布・第三者再配布の承認は、評価版から引き継ぎません。正式タグの実行では `releng/javahl/windows-distribution.properties` と `releng/javahl/macos-distribution.properties` の承認記録が、固定した Windows と両 macOS の元 ZIP の SHA-256 と一致することも必要です。記録のない状態でリハーサルのビルド・実機検証はできますが、安定版の下書きには添付できません。承認を確認した担当者が、対象のハッシュと公開の承認記録をレビュー付き PR で記録します。
-3. Actions は署名せず、検証済みの統合 p2 と Dropins および各 SHA-256 を未署名の下書きとして引き渡します。人が作業した既存の安定版の下書きには、Actions は上書きしません。
-4. 担当者が必要なファイルごとに署名し、必要なら再梱包します。署名や再梱包で p2 内の JAR が変わった場合は、p2 のアーティファクトメタデータのサイズとチェックサムを再生成し、`artifacts.jar` と、配布する場合は `artifacts.xml`／`artifacts.xml.xz` を一致させます。フラグメント内のネイティブファイルを変更する場合は、元配布物の来歴・ハッシュを保持し、同梱ファイルの `native/SHA256SUMS` は変更後の実体に揃えます。
-5. 配布する最終 ZIP の SHA-256 を更新し、`python3 -B releng/verify-release-version.py subclipse-v5.0.0.zip 5.0.0.release unified`、`python3 -B releng/javahl/verify_unified_preview.py subclipse-v5.0.0.zip` と最終 SHA-256 の照合で確認します。最後の検証には元の未署名入力とのバイト一致を要求する `--staged` は付けません。配布予定の ZIP 自体を使い、対応環境の新規 Eclipse で導入と動作を再確認してから担当者が手動で公開します。未署名候補の合格を署名後の確認に代用しません。
+2. 統合 p2 は、[`udi-javahl` の公開ビルド](https://github.com/updateit-co-jp/udi-javahl/releases)を `releng/javahl/javahl-release.properties` のタグと OS／CPU ごとの SHA-256 で固定します。ビルドで元 ZIP と同梱内容のハッシュ、ネイティブ依存、各フラグメントに収録された `LICENSE`、`NOTICE`、`PROVENANCE.md` を確認します。JavaHL（Apache Subversion）は [Apache License 2.0 §2・§4](https://www.apache.org/licenses/LICENSE-2.0) の条件に従い再配布できます。同梱する依存ライブラリにはそれぞれのライセンスが適用されます。元の入力を更新する PR では、来歴、追加・変更されたライブラリ、ライセンスと表示する通知も確認してください。個別の許諾を要する入力は、許諾を確認できるまで収録しません。別の Issue コメントに承認を書いて、その URL を CI に記入する作業は不要です。
+3. Actions は署名や公開をせず、検証済みの統合 p2 と Dropins と各 SHA-256 を GitHub Release の下書きとして引き渡します。既存の安定版の下書きは上書きしません。製品の JAR 署名を公開の前提とはしません。OS 向けネイティブ署名などは、この JAR 署名とは別です。
+4. 担当者が下書きで、タグと検証済みコミット、ZIP と各 SHA-256、4環境の結果、同梱ライセンスと通知、リリースノートを確認します。`python3 -B releng/verify-release-version.py subclipse-v5.0.0.zip 5.0.0.release unified` と `python3 -B releng/javahl/verify_unified_preview.py subclipse-v5.0.0.zip` を公開予定のファイルに対して実行できます。通常は検証済み ZIP を変更せず、担当者が手動で公開します。
+5. 例外的に何らかの理由で ZIP や内包するファイルを変更する場合は、対応する最終 ZIP の SHA-256 を更新します。p2 内の JAR を変更した場合は p2 のアーティファクトメタデータのサイズとチェックサムを再生成し、`artifacts.jar` と、配布する場合は `artifacts.xml`／`artifacts.xml.xz` を一致させます。フラグメント内のネイティブファイルを変更する場合は元配布物の来歴・ハッシュを保持し、`native/SHA256SUMS` を最終実体に揃えます。変更した配布物は同じ検証に加えて対応環境で導入・動作確認をやり直し、変更前の結果を代用しません。
 
 ## 共通の p2 更新サイトの検証
 
@@ -53,6 +53,6 @@ JavaHL 自体は Apache Subversion 1.15.0 のままです。Eclipse の JavaHL �
 
 Graph／Mylyn の依存バンドルは同梱せず、未導入の場合は p2 がリポジトリ記載の Eclipse 公式依存元から取得します。Eclipse では「Contact all update sites during install to find required software」を有効にします。アーカイブ ZIP からのインストールでも、依存バンドルが入っていなければ通信が必要です。すでに入っている環境ではアーカイブをオフラインで使えます。従来の管理者向け Dropins は本体のみのままです。
 
-検証用の Actions は公開権限を持たず、4 環境すべてで同一ハッシュの候補 ZIP を新規導入します。プラットフォーム別の既存 ZIP を連結すると、同じ p2 識別子・版で異なる JAR が混在するため使いません。単一ビルドでは公式 Linux 入力の JavaHL API JAR を 1 個だけ載せ、Windows/macOS のネイティブファイルは元のまま使用します。開発プレリリースではビルドと配布物の検査、RC では同じ ZIP に対する4環境の実機試験、安定版では実機試験と前節の承認を確認します。GitHub Release の下書きには共通 p2 の `subclipse-<tag>.zip` と管理者向け Dropins を添付し、両 ZIP に SHA-256 を付けます。
+検証用の Actions は公開権限を持たず、4 環境すべてで同一ハッシュの候補 ZIP を新規導入します。プラットフォーム別の既存 ZIP を連結すると、同じ p2 識別子・版で異なる JAR が混在するため使いません。単一ビルドでは公式 Linux 入力の JavaHL API JAR を 1 個だけ載せ、Windows/macOS のネイティブファイルは元のまま使用します。開発プレリリースではビルドと配布物の検査、RC では同じ ZIP に対する4環境の実機試験、安定版では実機試験と同梱物の検証を行い、公開前に担当者が下書きを確認します。GitHub Release の下書きには共通 p2 の `subclipse-<tag>.zip` と管理者向け Dropins を添付し、両 ZIP に SHA-256 を付けます。
 
-利用者が Eclipse に登録する評価版 URL は `https://updateit-co-jp.github.io/editroom-subclipse/updates/preview/` の1本です。安定版は別の `https://updateit-co-jp.github.io/editroom-subclipse/updates/stable/` の1本を予定し、担当者が署名後の公開 ZIP を匿名 HTTPS で取得・照合できる状態にしてから、その版固定リポジトリへ向けます。評価版を混ぜたり、未公開の下書きや Actions の一時 URL を参照したりしません。評価版同士の自動更新や設定移行は保証せず、新しい評価版を試すときは先に旧版をアンインストールして Eclipse を再起動します。今回の PR は、タグを作らず、既存の更新サイト・リリース・アーカイブも変更しません。
+利用者が Eclipse に登録する評価版 URL は `https://updateit-co-jp.github.io/editroom-subclipse/updates/preview/` の1本です。安定版は別の `https://updateit-co-jp.github.io/editroom-subclipse/updates/stable/` の1本を予定し、担当者が公開した ZIP を匿名 HTTPS で取得・照合できる状態にしてから、その版固定リポジトリへ向けます。評価版を混ぜたり、未公開の下書きや Actions の一時 URL を参照したりしません。評価版同士の自動更新や設定移行は保証せず、新しい評価版を試すときは先に旧版をアンインストールして Eclipse を再起動します。今回の PR は、タグを作らず、既存の更新サイト・リリース・アーカイブも変更しません。

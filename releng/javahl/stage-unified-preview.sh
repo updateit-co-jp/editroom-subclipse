@@ -17,7 +17,7 @@ tag=$(python3 -B releng/javahl/prepare_windows_release.py --download-tag)
 gh release download "$tag" --repo updateit-co-jp/udi-javahl --pattern 'javahl-*-windows-x86_64.zip' --dir "$inputs"
 archives=("$inputs"/javahl-*-windows-x86_64.zip)
 [[ ${#archives[@]} == 1 && -f ${archives[0]} ]]
-python3 -B releng/javahl/prepare_windows_release.py "${archives[0]}" --mode prerelease
+python3 -B releng/javahl/prepare_windows_release.py "${archives[0]}" --mode release
 mv -- "$host" "$inputs/windows-host"
 
 bash releng/javahl/fetch-javahl.sh linux-x86_64 macos-aarch64 macos-x86_64 --out "$inputs"
