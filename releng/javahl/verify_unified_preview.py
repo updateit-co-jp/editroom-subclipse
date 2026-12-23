@@ -13,6 +13,8 @@ from pathlib import Path, PurePosixPath
 from xml.etree import ElementTree as ET
 from zipfile import ZipFile
 
+from stage_native import NOTICES
+
 CORE = "jp.updateit.subclipse"
 CORE_GROUP = f"{CORE}.feature.group"
 PRODUCT = f"{CORE}.install.feature.group"
@@ -43,12 +45,19 @@ def target(os, ws, arch):
 
 def checksums(read, entry, host):
     with ZipFile(BytesIO(read(entry))) as jar:
+        members = jar.namelist()
+        check(len(members) == len(set(members)) and jar.testzip() is None,
+              f"{entry}: duplicate ZIP member or CRC mismatch")
+        for name in NOTICES:
+            path = f"native/{name}"
+            check(path in members and jar.read(path).strip(),
+                  f"{entry}: missing or empty bundled {path}")
         sums = {}
         for line in jar.read("native/SHA256SUMS").decode("ascii").splitlines():
             digest, name = line.split("  ", 1)
             check(name not in sums, f"duplicate {name} in {entry}")
             sums[name] = digest
-        covered = {name for name in jar.namelist()
+        covered = {name for name in members
                    if name.startswith("native/") and not name.endswith(("/", "/SHA256SUMS"))}
         covered |= set(host)
         check(set(sums) == covered, f"{entry}: unexpected or missing checksum coverage")

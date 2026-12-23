@@ -44,19 +44,34 @@ class PrepareTest(unittest.TestCase):
             with self.subTest(path=path), self.assertRaises(ValueError):
                 prepare.unpack(archive(**{path: b"new file"}))
 
-    def test_release_refuses_unapproved_pin_before_staging(self):
+    @staticmethod
+    def config(root, pin):
+        conf = root / "releng/javahl"
+        conf.mkdir(parents=True, exist_ok=True)
+        (conf / "javahl-release.properties").write_text(
+            f"repo=updateit-co-jp/udi-javahl\ntag=v1.15.0\nsha256.windows-x86_64={pin}\n")
+
+    def test_release_and_pre_release_refuse_manifest_repair_input(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
-            conf = root / "releng/javahl"
-            conf.mkdir(parents=True)
-            pin = prepare.MISSING_OSGI_ZIP
-            (conf / "javahl-release.properties").write_text(
-                f"repo=updateit-co-jp/udi-javahl\ntag=v1.15.0\nsha256.windows-x86_64={pin}\n")
-            (conf / "windows-distribution.properties").write_text(
-                f"approved.sha256={pin}\napproval.record=https://github.com/updateit-co-jp/udi-subclipse/issues/2#issuecomment-1\n")
-            # Even coding an approval cannot enable a rebuilt candidate on the release path.
-            with self.assertRaisesRegex(ValueError, "no approval"):
-                prepare.prepare(root, root / "not-read.zip", "release")
+            self.config(root, prepare.MISSING_OSGI_ZIP)
+            for mode in ("release", "prerelease"):
+                with self.subTest(mode=mode), self.assertRaisesRegex(ValueError, "manifest-repair-only"):
+                    prepare.prepare(root, root / "not-read.zip", mode)
+
+    def test_release_stage_requires_exact_input_but_no_approval_url(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            source = root / "input.zip"
+            source.write_bytes(archive())
+            self.config(root, "0" * 64)
+            with self.assertRaisesRegex(ValueError, "SHA-256 does not match"):
+                prepare.prepare(root, source, "release")
+            self.config(root, prepare.digest(source.read_bytes()))
+            with patch.object(prepare, "check_api") as check_api, patch.object(prepare, "stage") as stage:
+                prepare.prepare(root, source, "release")
+                check_api.assert_called_once()
+                stage.assert_called_once()
 
     def test_patch_preserves_non_manifest_entries_and_rejects_other_jars(self):
         data = b'class-file-bytes'

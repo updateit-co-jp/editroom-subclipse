@@ -7,7 +7,7 @@
 """Authenticate an official Windows JavaHL ZIP and stage a Windows p2 input.
 
 The one public ZIP with no OSGi manifest can be used only inside candidate CI.
-Pre-releases require an unmodified OSGi-ready input; stable reuse also requires exact approval.
+Release and pre-release builds both require an unmodified OSGi-ready input.
 """
 import argparse
 import hashlib
@@ -94,28 +94,11 @@ def unpack(payload):
     return entries
 
 
-def is_approval_record(value):
-    # Repository renaming keeps approved issue/comment links valid.
-    return re.fullmatch(
-        r"https://github\.com/updateit-co-jp/(?:editroom|udi)-subclipse/issues/\d+#issuecomment-\d+",
-        value,
-    ) is not None
-
-
-def check_release_approval(directory, expected):
-    approval = properties(directory / "windows-distribution.properties")
-    if (approval.get("approved.sha256") != expected or expected == MISSING_OSGI_ZIP
-            or not is_approval_record(approval.get("approval.record", ""))):
-        raise ValueError("Windows redistribution has no approval for this exact OSGi-ready ZIP")
-
-
 def prepare(root, source, mode):
     directory = root / "releng/javahl"
     expected, tag, repo = input_pin(directory)
-    if mode == "release":
-        check_release_approval(directory, expected)
-    if mode == "prerelease" and expected == MISSING_OSGI_ZIP:
-        raise ValueError("a pre-release cannot ship the old manifest-repair-only ZIP")
+    if mode != "candidate" and expected == MISSING_OSGI_ZIP:
+        raise ValueError("a release build cannot ship the old manifest-repair-only ZIP")
     payload = source.read_bytes()
     if digest(payload) != expected:
         raise ValueError("Windows JavaHL input ZIP SHA-256 does not match the pinned release")

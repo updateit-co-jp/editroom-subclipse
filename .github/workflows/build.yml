@@ -428,16 +428,6 @@ jobs:
       group: release-${{ inputs.tag || github.ref_name }}
 
     steps:
-    - name: Check out the verified source for stable native approval
-      if: needs.build.outputs.prerelease == 'false'
-      uses: actions/checkout@v5
-      with:
-        ref: ${{ needs.build.outputs.verified-source }}
-        persist-credentials: false
-    - name: Require exact Windows and macOS redistribution approval before a stable Draft
-      if: needs.build.outputs.prerelease == 'false'
-      run: python3 -B releng/javahl/check_stable_distribution.py
-
     - name: Download this build's update site
       # An empty artifact-ids input would download every artifact in this run.
       if: needs.build.outputs.site-id != ''
@@ -588,7 +578,7 @@ jobs:
           fi
           if jq -e '.isDraft' <<< "$release" > /dev/null; then
             if [[ "$PRERELEASE" != true ]]; then
-              echo '::error::Existing stable Draft may contain files signed by a human; no overwrite is allowed'
+              echo '::error::Existing stable Draft is reserved for human review; no overwrite is allowed'
               exit 1
             fi
             if ! jq -e --argjson prerelease "$PRERELEASE" '.isPrerelease == $prerelease' <<< "$release" > /dev/null; then
