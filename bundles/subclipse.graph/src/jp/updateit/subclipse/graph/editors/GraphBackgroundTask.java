@@ -89,7 +89,8 @@ public class GraphBackgroundTask extends SVNOperation {
       if (editor != null) ((RevisionGraphEditorInput) editor.getEditorInput()).setInfo(info);
 
       long revision = info.getRevision().getNumber();
-      String path = info.getUrl().toString().substring(info.getRepository().toString().length());
+      String path = Cache.decodeUrlPath(
+          info.getUrl().toString().substring(info.getRepository().toString().length()));
 
       monitor.setTaskName("Initializating cache");
       cache = getCache(info.getUuid());
@@ -213,7 +214,8 @@ public class GraphBackgroundTask extends SVNOperation {
 
     int unitWork = TASK_STEPS / (int) (revision);
     if (unitWork < 1) unitWork = 1;
-    Node root = cache.findRootNode(path, revision, new WorkMonitorListener(monitor, unitWork));
+    Node root = cache.findRootNodeForRepositoryPath(
+        path, revision, new WorkMonitorListener(monitor, unitWork));
 
     monitor.setTaskName("Calculating graph");
     if (revision == root.getRevision()) unitWork = TASK_STEPS;
