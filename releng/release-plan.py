@@ -42,7 +42,7 @@ def plan(tag, base=None):
         "prerelease": bool(label),
         "native-previews": False,
         "native-test-waived": False,
-        "unified-preview": bool(label),
+        "unified-p2": True,
         "dev-release": development,
         "qualifier": qualifier,
         "product-version": f"{product}.{qualifier}",
@@ -51,9 +51,9 @@ def plan(tag, base=None):
 
 if __name__ == "__main__":
     if sys.argv[1:] == ["--test"]:
-        keys = ("prerelease", "native-previews", "native-test-waived", "unified-preview", "dev-release")
+        keys = ("prerelease", "native-previews", "native-test-waived", "unified-p2", "dev-release")
         for tag, expected in [
-            ("v5.0.0", (False, False, False, False, False)),
+            ("v5.0.0", (False, False, False, True, False)),
             ("v5.0.0-dev001", (True, False, False, True, True)),
             ("v5.0.0-dev005", (True, False, False, True, True)),
             ("v5.0.0-dev011", (True, False, False, True, True)),
@@ -77,6 +77,7 @@ if __name__ == "__main__":
         assert plan("v5.0.0-dev901", "5.0.0")["product-version"] == "5.0.0.dev901"
         assert plan("v5.0.0", "5.0.0")["product-version"] == "5.0.0.release"
         assert plan("v5.0.0-RC.1", "5.0.0")["product-version"] == "5.0.0.RC_1"
+        assert "RC_1" < "dev902" < plan("v5.0.0", "5.0.0")["qualifier"]
         # p2 compares these OSGi qualifiers as strings, so fixed width must match numeric order.
         qualifiers = [plan(f"v5.0.0-dev{n:03d}")["qualifier"] for n in range(1, 1000)]
         assert qualifiers == sorted(set(qualifiers))

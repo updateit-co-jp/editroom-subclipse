@@ -94,15 +94,26 @@ def unpack(payload):
     return entries
 
 
+def is_approval_record(value):
+    # Repository renaming keeps approved issue/comment links valid.
+    return re.fullmatch(
+        r"https://github\.com/updateit-co-jp/(?:editroom|udi)-subclipse/issues/\d+#issuecomment-\d+",
+        value,
+    ) is not None
+
+
+def check_release_approval(directory, expected):
+    approval = properties(directory / "windows-distribution.properties")
+    if (approval.get("approved.sha256") != expected or expected == MISSING_OSGI_ZIP
+            or not is_approval_record(approval.get("approval.record", ""))):
+        raise ValueError("Windows redistribution has no approval for this exact OSGi-ready ZIP")
+
+
 def prepare(root, source, mode):
     directory = root / "releng/javahl"
     expected, tag, repo = input_pin(directory)
     if mode == "release":
-        approval = properties(directory / "windows-distribution.properties")
-        if (approval.get("approved.sha256") != expected or expected == MISSING_OSGI_ZIP
-                or not re.fullmatch(r"https://github\.com/updateit-co-jp/udi-subclipse/issues/\d+#issuecomment-\d+",
-                                     approval.get("approval.record", ""))):
-            raise ValueError("Windows redistribution has no approval for this exact OSGi-ready ZIP")
+        check_release_approval(directory, expected)
     if mode == "prerelease" and expected == MISSING_OSGI_ZIP:
         raise ValueError("a pre-release cannot ship the old manifest-repair-only ZIP")
     payload = source.read_bytes()

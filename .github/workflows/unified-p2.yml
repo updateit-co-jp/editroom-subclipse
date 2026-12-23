@@ -1,4 +1,4 @@
-name: Unified p2 preview (no publication)
+name: Unified p2 archive (no publication)
 
 on:
   pull_request:
@@ -50,7 +50,7 @@ jobs:
         java-version: '21'
         distribution: temurin
         cache: maven
-    - name: Stage pinned preview JavaHL inputs
+    - name: Stage the pinned JavaHL inputs
       env:
         GH_TOKEN: ${{ github.token }}
       run: |
@@ -74,6 +74,7 @@ jobs:
         sites=(releng/javahl-unified-site/target/*.zip)
         test "${#sites[@]}" = 1
         python3 -B releng/tests/test_unified_visibility.py
+        python3 -B releng/tests/test_stable_distribution.py
         python3 -B releng/javahl/hide_unified_internal_groups.py "${sites[0]}"
         if [[ -n "$PRODUCT" ]]; then
           python3 -B releng/verify-release-version.py "${sites[0]}" "$PRODUCT" unified
