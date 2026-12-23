@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="640" viewBox="0 0 1280 640">
+  <title>editroom-subclipse | EclipseでSVNを使い続けるために</title>
+  <style>
+    text { font-family: "Noto Sans CJK JP", "Noto Sans", sans-serif; font-weight: 500; fill: #bfdcd5; }
+  </style>
+  <rect width="1280" height="640" fill="#14585c"/>
+  <circle cx="970" cy="340" r="250" fill="#f2faf7"/>
+  <circle cx="938.75" cy="371.25" r="193.75" fill="#14585c"/>
+  <circle cx="1145" cy="165" r="131" fill="#14585c"/>
+  <circle cx="1145" cy="165" r="87.5" fill="#ffc45e"/>
+  <text x="80" y="280" style="font-size:63px;font-weight:700;letter-spacing:-2px;fill:#f2faf7">editroom-subclipse</text>
+  <text x="80" y="367" style="font-size:36px">EclipseでSVNを</text>
+  <text x="80" y="421" style="font-size:36px">使い続けるために</text>
+  <text x="80" y="575" style="font-size:24px">update it, Inc.</text>
+</svg>

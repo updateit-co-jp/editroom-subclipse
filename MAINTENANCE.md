@@ -1,6 +1,6 @@
 # GitHub Pages の配布ガイドを更新する
 
-このブランチのルートが `https://updateit-co-jp.github.io/udi-subclipse/` の公開元です。
+このブランチのルートが `https://updateit-co-jp.github.io/editroom-subclipse/` の公開元です。
 トップと `install/` は安定版向けの案内、`prerelease/` は評価版の案内です。評価版で Eclipse に登録する URL は `updates/preview/` です。そこから公開済みの版固定の統合 p2 `updates/<tag>/` を参照します。既存の `updates/<tag>/<variant>/` は旧配布向けの版固定 URL として保持します。
 
 ## 次の版を追加するとき
@@ -14,4 +14,4 @@
 
 ## 製品アイコンとバナーを更新する
 
-`mark.svg` と `banner.png` の原稿は `master` の [`releng/icon-source/udi-subclipse/`](https://github.com/updateit-co-jp/udi-subclipse/tree/master/releng/icon-source/udi-subclipse) にあります。原稿を直してからこのブランチに反映します。`mark.svg` は同じファイルをコピーし、SNS 共有用の `banner.png` は `banner.svg` を 1280×640 で書き出します。トップの大きなマークは `index.html` に直接書いた `mark.svg` と同じ図形です。
+`mark.svg` の原稿は `master` の [`releng/icon-source/udi-subclipse/`](https://github.com/updateit-co-jp/editroom-subclipse/tree/master/releng/icon-source/udi-subclipse) にあります。同じファイルをコピーし、トップに直接書いたマークも同じ図形にそろえます。SNS 共有用の `banner.png` は、サイトの名称を入れた [`artwork/banner.svg`](artwork/banner.svg) を 1280×640 で書き出します。アプリや配布物側の名称と揃える必要はありません。

@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
-  <title>プレリリース（評価用） | udi-subclipse</title>
-  <meta name="description" content="Eclipse 用 udi-subclipse の評価用プレリリース。安定版とは別に、公開済み評価版の導入方法と配布物を案内します。">
+  <title>プレリリース（評価用） | editroom-subclipse</title>
+  <meta name="description" content="Eclipse 用 editroom-subclipse の評価用プレリリース。安定版とは別に、公開済み評価版の導入方法と配布物を案内します。">
   <link rel="icon" href="../mark.svg" type="image/svg+xml">
   <link rel="stylesheet" href="../style.css">
 </head>
@@ -13,11 +13,11 @@
   <a class="skip" href="#main">本文へ移動</a>
   <header>
     <div class="wrap bar">
-      <a class="brand" href="../"><img src="../mark.svg" alt="" width="32" height="32">udi-subclipse</a>
+      <a class="brand" href="../"><img src="../mark.svg" alt="" width="32" height="32">editroom-subclipse</a>
       <nav aria-label="主なページ">
         <a href="../#comparison">本家との違い</a>
         <a href="../install/">インストール</a>
-        <a href="https://github.com/updateit-co-jp/udi-subclipse">GitHub</a>
+        <a href="https://github.com/updateit-co-jp/editroom-subclipse">GitHub</a>
       </nav>
     </div>
   </header>
@@ -25,10 +25,10 @@
   <main id="main">
     <section class="hero">
       <div class="wrap guide-head">
-        <p class="crumb"><a href="../">udi-subclipse</a> / プレリリース</p>
+        <p class="crumb"><a href="../">editroom-subclipse</a> / プレリリース</p>
         <h1>プレリリース（評価用）</h1>
         <p class="lead">安定版ではありません。普段の環境とは別の Eclipse とワークスペースでお試しください。</p>
-        <p class="release-note"><strong>評価版の更新が見つからない場合：</strong>現在の評価版をアンインストールし、Eclipse を再起動してから新規導入してください。登録済みの共通 URL は変更不要です。本家が入っている環境では<a href="../install/#switch-from-upstream">本家からの乗り換え手順</a>を確認してください。</p>
+        <p class="release-note"><strong>評価版の更新が見つからない場合：</strong>現在の評価版をアンインストールし、Eclipse を再起動してから新規導入してください。旧サイトの URL を登録している場合は、下に記載した共通 URL に変更してください。本家が入っている環境では<a href="../install/#switch-from-upstream">本家からの乗り換え手順</a>を確認してください。</p>
       </div>
     </section>
     <section class="wrap section" id="assets">
@@ -36,10 +36,10 @@
       <p class="summary">最新評価版は <strong>v5.0.0-dev902</strong> です。Eclipse 4.36（2025-06）以降と起動 Java 21 以上が対象です。安定版とは別の更新サイトです。</p>
       <p class="fine">SVN の履歴や注釈から Java ファイルを開く際、Java エディターが SVN URL をローカルパスとして扱わないよう修正しました。履歴用と注釈用のエディターも区別します。</p>
       <p class="url-label"><a href="../updates/preview/">Eclipse に貼り付ける評価版の p2 URL</a></p>
-      <code class="repo-url" id="url-preview">https://updateit-co-jp.github.io/udi-subclipse/updates/preview/</code>
+      <code class="repo-url" id="url-preview">https://updateit-co-jp.github.io/editroom-subclipse/updates/preview/</code>
       <ol class="steps">
         <li>「ヘルプ → 新規ソフトウェアのインストール → 追加」で、上の URL を「ロケーション」に貼り付けます。OS ごとに別の URL を登録する必要はありません。</li>
-        <li>「Subclipse」カテゴリの選択肢は2つです。<strong>udi-subclipse</strong> には本体・Revision Graph・Mylyn 連携が入ります。同梱の JavaHL を使う場合は、<strong>udi-subclipse JavaHL (Optional)</strong> も選びます。JavaHL だけを選んでも本体は入ります。</li>
+        <li>公開済みの評価版では、Eclipse の「Subclipse」カテゴリに従来名で2つの項目が表示されます。<strong>udi-subclipse</strong> には本体・Revision Graph・Mylyn 連携が入ります。同梱の JavaHL を使う場合は、<strong>udi-subclipse JavaHL (Optional)</strong> も選びます。JavaHL だけを選んでも本体は入ります。</li>
         <li>依存関係と導入内容を確認し、インストール後に Eclipse を再起動します。</li>
       </ol>
       <p class="fine">「すべて選択」でも、Eclipse の OS・CPU に合う JavaHL だけが入ります。JavaHL を選ばない場合や同梱対象外の環境では、SVN 操作に対応する外部 JavaHL が必要です。</p>
@@ -60,18 +60,18 @@
     <section class="wrap row" id="archive">
       <div><p class="kicker">v5.0.0-dev902</p><h2>ZIP から入れる</h2></div>
       <div>
-        <p><a href="https://github.com/updateit-co-jp/udi-subclipse/releases/download/v5.0.0-dev902/subclipse-v5.0.0-dev902.zip">統合 p2 ZIP</a> と <a href="https://github.com/updateit-co-jp/udi-subclipse/releases/download/v5.0.0-dev902/subclipse-v5.0.0-dev902.zip.sha256">SHA-256</a> を取得して照合します。ZIP は展開せず「新規ソフトウェアのインストール → 追加 → アーカイブ」で指定してください。選ぶ機能は更新サイトから導入するときと同じです。依存する機能が未導入の場合、ZIP からの導入でもネット接続が必要です。</p>
-        <p class="fine"><a href="https://github.com/updateit-co-jp/udi-subclipse/releases/tag/v5.0.0-dev902">評価版のリリースノート・配布物 ↗</a></p>
+        <p><a href="https://github.com/updateit-co-jp/editroom-subclipse/releases/download/v5.0.0-dev902/subclipse-v5.0.0-dev902.zip">統合 p2 ZIP</a> と <a href="https://github.com/updateit-co-jp/editroom-subclipse/releases/download/v5.0.0-dev902/subclipse-v5.0.0-dev902.zip.sha256">SHA-256</a> を取得して照合します。ZIP は展開せず「新規ソフトウェアのインストール → 追加 → アーカイブ」で指定してください。選ぶ機能は更新サイトから導入するときと同じです。依存する機能が未導入の場合、ZIP からの導入でもネット接続が必要です。</p>
+        <p class="fine"><a href="https://github.com/updateit-co-jp/editroom-subclipse/releases/tag/v5.0.0-dev902">評価版のリリースノート・配布物 ↗</a></p>
       </div>
     </section>
   </main>
   <footer>
     <div class="wrap">
       <div class="bar">
-        <span><strong>udi-subclipse</strong> / update it, Inc.</span>
+        <span><strong>editroom-subclipse</strong> / update it, Inc.</span>
         <nav class="links" aria-label="フッター">
           <a href="https://github.com/subclipse/subclipse">本家 Subclipse</a>
-          <a href="https://github.com/updateit-co-jp/udi-subclipse/blob/v5.0.0-dev902/LICENSE.md">ライセンス</a>
+          <a href="https://github.com/updateit-co-jp/editroom-subclipse/blob/v5.0.0-dev902/LICENSE.md">ライセンス</a>
         </nav>
       </div>
       <nav class="footer-oss" aria-labelledby="footer-oss-title">
@@ -81,7 +81,7 @@
         </p>
         <p id="footer-oss-title">update it, Inc. がメンテナンスするOSS</p>
         <ul class="links">
-          <li><a href="https://updateit-co-jp.github.io/tracmoon/">TracMoon</a></li>
+          <li><a href="https://updateit-co-jp.github.io/editroom-tracmoon/">trac moon</a></li>
         </ul>
       </nav>
     </div>
