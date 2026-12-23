@@ -13,7 +13,7 @@ Eclipse 用の Subversion チームプロバイダーです。[Subclipse](https:
 ## 動作要件
 
 - Eclipse の起動に **Java 21 以上**が必要です。ワークスペースの各プロジェクトで設定する Java のバージョンとは別です。
-- 対応する下限は **Eclipse Platform 4.36 (2025-06)** です。4.35 でも Java 21 は使用できますが、[Codex for Eclipse](https://github.com/updateit-co-jp/codex-for-eclipse-plugin) と検証基準を揃えるため 4.36 を採用しています。4.35 以前の IDE では先に Eclipse を更新してください。
+- 対応する下限は **Eclipse Platform 4.36 (2025-06)** です。4.35 でも Java 21 は使用できますが、[MC-Chappy](https://github.com/updateit-co-jp/editroom-mc-chappy) と検証基準を揃えるため 4.36 を採用しています。4.35 以前の IDE では先に Eclipse を更新してください。
 - この下限は本体とオプションの各 feature に適用します。Graph は GEF、Mylyn 連携は Mylyn 4.7 以降の 4.x 系が必要です。
 - 標準の更新サイトに含まれるのは本体・Graph・Mylyn 連携です。SVNKit のアダプターは含みません。SVN 操作には Eclipse 用の JavaHL アダプターと、実行環境に合ったネイティブライブラリが別途必要です。
 - JavaHL 同梱版の配布対象は版によって異なります。Linux GTK x86_64 のほか、プレリリースには Windows x86_64 と macOS 15 以上（Apple Silicon / Intel）向けがあります。Linux ではAPR、Serf などの共有ライブラリは OS が提供します。同梱版では Eclipse を起動する環境にこれらのライブラリが必要です。
@@ -60,6 +60,14 @@ python3 releng/verify-site.py
 このリポジトリは [update it, Inc.](https://www.updateit.co.jp/) が運営しています。EPL 対象部分のソースはこのリポジトリにあり、ライセンスは [Eclipse Public License 1.0](LICENSE.md) です。同梱する第三者素材にはそれぞれの条件が適用されます。ソースファイルの著作権表示の付け方は[ライセンスヘッダーの規則](docs/license-headers.md)に従い、`releng/license-headers.py` で検査します。
 
 [配布リリース](https://github.com/updateit-co-jp/udi-subclipse/releases) の更新サイト ZIP に対応するソースは、同じタグの **Source code** から取得できます。CI の成果物は、作成した Actions 実行のコミットを参照してください。配布時の確認手順は [対応ソースの案内](docs/release-source.md) にまとめています。
+
+## EDITROOM シリーズ
+
+update it, Inc. がメンテナンスする OSS です。
+
+- **udi-subclipse**（このリポジトリ）: Eclipse 用の Subversion プラグイン — [公式ページ](https://updateit-co-jp.github.io/editroom-subclipse/)
+- [MC-Chappy](https://github.com/updateit-co-jp/editroom-mc-chappy): Eclipse から OpenAI Codex を使うプラグイン — [公式ページ](https://updateit-co-jp.github.io/editroom-mc-chappy/)
+- [trac moon](https://github.com/updateit-co-jp/editroom-tracmoon): Trac をもとにしたプロジェクト管理ツール — [公式ページ](https://updateit-co-jp.github.io/editroom-tracmoon/)
 
 ## 上流について
 
