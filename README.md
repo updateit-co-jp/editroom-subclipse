@@ -65,7 +65,7 @@ python3 releng/verify-site.py
 
 update it, Inc. がメンテナンスする OSS です。
 
-- **udi-subclipse**（このリポジトリ）: Eclipse 用の Subversion プラグイン — [公式ページ](https://updateit-co-jp.github.io/editroom-subclipse/)
+- **editroom-subclipse**（このリポジトリ）: Eclipse 用の Subversion プラグイン — [公式ページ](https://updateit-co-jp.github.io/editroom-subclipse/)
 - [MC-Chappy](https://github.com/updateit-co-jp/editroom-mc-chappy): Eclipse から OpenAI Codex を使うプラグイン — [公式ページ](https://updateit-co-jp.github.io/editroom-mc-chappy/)
 - [trac moon](https://github.com/updateit-co-jp/editroom-tracmoon): Trac をもとにしたプロジェクト管理ツール — [公式ページ](https://updateit-co-jp.github.io/editroom-tracmoon/)
 
