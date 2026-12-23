@@ -40,7 +40,8 @@ public class MergeMethodPreferenceTest {
       String key = input.getAttribute("name").substring(1);
       String old = en.getProperty(key);
       String localized = ja.getProperty(key);
-      if (old.equals(localized)
+      if (!MergeMethodPreference.value(type, localized).equals(MergeMethodPreference.value(type, old))
+          || old.equals(localized)
           || !old.equals(MergeMethodPreference.value(type, localized))
           || !old.equals(MergeMethodPreference.value(type, old))
           || !choices.add(localized)) {

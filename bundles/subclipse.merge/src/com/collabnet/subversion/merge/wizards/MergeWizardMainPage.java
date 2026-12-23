@@ -153,13 +153,20 @@ public class MergeWizardMainPage extends WizardPage {
           && mergeWizard.getResources().length > 1) {
         inputButton.setEnabled(false);
       } else if (selectedButton == null
-          || selectionValue(mergeInputProviders[i]).equals(lastInputProvider)) {
+          || selectionValue(mergeInputProviders[i]).equals(lastInputProvider)
+          || mergeInputProviders[i].getText().equals(lastInputProvider)) {
         selectedButton = inputButton;
         selectedMergeInputProvider = mergeInputProviders[i];
       }
       inputButton.addSelectionListener(selectionListener);
     }
-    if (selectedButton != null) selectedButton.setSelection(true);
+    if (selectedButton != null) {
+      selectedButton.setSelection(true);
+      // Migrate a previously stored translated label when this locale can still recognize it.
+      if (selectedMergeInputProvider.getText().equals(lastInputProvider)) {
+        settings.put(LAST_INPUT_PROVIDER, selectionValue(selectedMergeInputProvider));
+      }
+    }
   }
 
   public IMergeInputProvider getSelectedMergeInputProvider() {
