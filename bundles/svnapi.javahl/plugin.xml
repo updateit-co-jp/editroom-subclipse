@@ -5,7 +5,7 @@
       <svnclient
             class="org.tigris.subversion.clientadapter.javahl.BundledJavaHL"
             id="jp.updateit.subclipse.javahl.client"
-            name="JavaHL (udi-subclipse)">
+            name="JavaHL (editroom-subclipse)">
       </svnclient>
    </extension>
    <extension id="linuxJavaHLStartup" point="org.eclipse.ui.startup">

@@ -49,7 +49,7 @@ JavaHL 自体は Apache Subversion 1.15.0 のままです。Eclipse の JavaHL �
 
 ## 共通の p2 更新サイトの検証
 
-共通 p2 の「Subclipse」カテゴリには `udi-subclipse` と `udi-subclipse JavaHL (Optional)` の2項目を表示します。Eclipse の「Group items by category」のオン／オフにかかわらず、依存関係として使う内部 feature は選択肢に表示しません。初期状態ではどちらにもチェックが入っていません。本体を選ぶと Revision Graph と Mylyn 連携も導入します。JavaHL を選ぶだけでも本体が入り、「すべて選択」でも、Linux GTK x86_64、Windows x86_64、macOS Cocoa Apple Silicon／Intel のうち、その Eclipse に合う JavaHL だけを導入します。対象外の OS／CPU では JavaHL の項目を選んでも同梱ライブラリは入りません。その環境で SVN を使う場合は、互換性のある外部 JavaHL が別途必要です。macOS の同梱版は Sequoia 15 以上が対象です。
+共通 p2 の「Subclipse」カテゴリには `editroom-subclipse` と `editroom-subclipse JavaHL (Optional)` の2項目を表示します。Eclipse の「Group items by category」のオン／オフにかかわらず、依存関係として使う内部 feature は選択肢に表示しません。初期状態ではどちらにもチェックが入っていません。本体を選ぶと Revision Graph と Mylyn 連携も導入します。JavaHL を選ぶだけでも本体が入り、「すべて選択」でも、Linux GTK x86_64、Windows x86_64、macOS Cocoa Apple Silicon／Intel のうち、その Eclipse に合う JavaHL だけを導入します。対象外の OS／CPU では JavaHL の項目を選んでも同梱ライブラリは入りません。その環境で SVN を使う場合は、互換性のある外部 JavaHL が別途必要です。macOS の同梱版は Sequoia 15 以上が対象です。
 
 Graph／Mylyn の依存バンドルは同梱せず、未導入の場合は p2 がリポジトリ記載の Eclipse 公式依存元から取得します。Eclipse では「Contact all update sites during install to find required software」を有効にします。アーカイブ ZIP からのインストールでも、依存バンドルが入っていなければ通信が必要です。すでに入っている環境ではアーカイブをオフラインで使えます。従来の管理者向け Dropins は本体のみのままです。
 

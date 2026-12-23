@@ -99,6 +99,11 @@ def verify(path):
             check(identifier not in units, f"more than one IU or version for {identifier}")
             units[identifier] = unit
         required_roots = {PRODUCT, OPTIONAL_JAVAHL}
+        for identifier, display in ((PRODUCT, "editroom-subclipse"),
+                                    (OPTIONAL_JAVAHL, "editroom-subclipse JavaHL (Optional)")):
+            props = units[identifier].findall("properties/property[@name='org.eclipse.equinox.p2.name']")
+            check([p.get("value") for p in props] == [display],
+                  f"{identifier}: expected visible product name {display}")
         group_property = "org.eclipse.equinox.p2.type.group"
         flat_visible = {name for name, unit in units.items()
                         if unit.find(f"properties/property[@name='{group_property}'][@value='true']") is not None}

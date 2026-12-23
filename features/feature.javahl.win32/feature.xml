@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <feature
       id="jp.updateit.subclipse.javahl.win32"
-      label="udi-subclipse JavaHL (Optional, Windows x86_64)"
+      label="editroom-subclipse JavaHL (Optional, Windows x86_64)"
       version="5.0.0.qualifier"
       provider-name="update it, Inc."
       os="win32"

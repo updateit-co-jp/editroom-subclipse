@@ -1,4 +1,4 @@
-# udi-subclipse  [![Build Status](https://github.com/updateit-co-jp/udi-subclipse/actions/workflows/build.yml/badge.svg)](https://github.com/updateit-co-jp/udi-subclipse/actions/workflows/build.yml)
+# editroom-subclipse  [![Build Status](https://github.com/updateit-co-jp/editroom-subclipse/actions/workflows/build.yml/badge.svg)](https://github.com/updateit-co-jp/editroom-subclipse/actions/workflows/build.yml)
 
 Eclipse 用の Subversion チームプロバイダーです。[Subclipse](https://github.com/subclipse/subclipse) から派生し、[update it, Inc.](https://www.updateit.co.jp/) が独自に開発・保守しています。
 
@@ -8,15 +8,15 @@ Eclipse 用の Subversion チームプロバイダーです。[Subclipse](https:
 
 - **上流とは独立して開発します。** GitHub 上の「N commits ahead of subclipse/subclipse:master」や Contribute ボタンは、フォーク関係が登録されているために表示されるものです。上流へ Pull Request を送ることは想定していません。
 - **SVN クライアントは JavaHL のみです。** プラグインには SVNKit を同梱せず、JavaHL を読み込めない場合にも SVNKit に切り替えません。
-- 不具合報告と要望は、このリポジトリの [Issues](https://github.com/updateit-co-jp/udi-subclipse/issues) へお寄せください。このフォークの問題を上流の Subclipse へ問い合わせないでください。
+- 不具合報告と要望は、このリポジトリの [Issues](https://github.com/updateit-co-jp/editroom-subclipse/issues) へお寄せください。このフォークの問題を上流の Subclipse へ問い合わせないでください。
 
 ## 動作要件
 
 - Eclipse の起動に **Java 21 以上**が必要です。ワークスペースの各プロジェクトで設定する Java のバージョンとは別です。
 - 対応する下限は **Eclipse Platform 4.36 (2025-06)** です。4.35 でも Java 21 は使用できますが、[MC-Chappy](https://github.com/updateit-co-jp/editroom-mc-chappy) と検証基準を揃えるため 4.36 を採用しています。4.35 以前の IDE では先に Eclipse を更新してください。
 - この下限は本体とオプションの各 feature に適用します。Graph は GEF、Mylyn 連携は Mylyn 4.7 以降の 4.x 系が必要です。
-- 標準の更新サイトに含まれるのは本体・Graph・Mylyn 連携です。SVNKit のアダプターは含みません。SVN 操作には Eclipse 用の JavaHL アダプターと、実行環境に合ったネイティブライブラリが別途必要です。
-- JavaHL 同梱版の配布対象は版によって異なります。Linux GTK x86_64 のほか、プレリリースには Windows x86_64 と macOS 15 以上（Apple Silicon / Intel）向けがあります。Linux ではAPR、Serf などの共有ライブラリは OS が提供します。同梱版では Eclipse を起動する環境にこれらのライブラリが必要です。
+- 本体を選ぶと Graph・Mylyn 連携も導入します。SVNKit のアダプターは含みません。同梱 JavaHL を選ばない場合、SVN 操作には Eclipse 用の JavaHL アダプターと、実行環境に合ったネイティブライブラリが別途必要です。
+- 統合更新サイトの同梱 JavaHL は Linux GTK x86_64、Windows x86_64、macOS 15 以上（Apple Silicon / Intel）に対応します。Linux ではAPR、Serf などの共有ライブラリは OS が提供します。同梱版では Eclipse を起動する環境にこれらのライブラリが必要です。
 
 ## 構成
 
@@ -29,12 +29,10 @@ Eclipse 用の Subversion チームプロバイダーです。[Subclipse](https:
 
 ## インストール
 
-[リリース一覧](https://github.com/updateit-co-jp/udi-subclipse/releases)から安定版（プレリリース表示のない版）の更新サイト ZIP を取得し、Eclipse の「ヘルプ」→「新規ソフトウェアのインストール」→「追加」→「アーカイブ」で選択します。
+[リリース一覧](https://github.com/updateit-co-jp/editroom-subclipse/releases)から安定版（プレリリース表示のない版）の更新サイト ZIP を取得し、Eclipse の「ヘルプ」→「新規ソフトウェアのインストール」→「追加」→「アーカイブ」で選択します。
 
-- `subclipse-<tag>.zip` は標準の更新サイトです。
-- `subclipse-javahl-<tag>.zip` がある場合、Linux GTK x86_64 では同梱版を選べます。udi-subclipse 本体と「udi-subclipse JavaHL (Linux x86_64)」をインストールします。共有ライブラリと起動時のエラーの調べ方は [JavaHL の案内](releng/javahl/README.md) を参照してください。
-- プレリリースの `subclipse-javahl-windows-<tag>.zip` は Windows x86_64 向けです。Microsoft Visual C++ ランタイム（x64）は OS 側に別途必要です。p2 が要求する JNA は Eclipse の対応する更新サイトから解決します。
-- プレリリースの `subclipse-javahl-macos-<tag>.zip` は macOS 15 以上向けです。Apple Silicon / Intel とも CPU に合った Eclipse・Java 21 を使用します。必要な APR・Serf などは同梱します。製品への署名・公証は行っていません。
+- 統合更新サイトの `subclipse-<tag>.zip` で「editroom-subclipse」を選ぶと、本体・Revision Graph・Mylyn 連携を導入します。同梱 JavaHL を使う場合は「editroom-subclipse JavaHL (Optional)」を選びます。過去の ZIP では旧表示名の `udi-subclipse` や OS 別の ZIP が使われています。
+- 同梱 JavaHL の対応環境は Linux GTK x86_64、Windows x86_64、macOS 15 以上（Apple Silicon / Intel）です。Eclipse と Java は OS・CPU に合った組み合わせを使います。Windows では Microsoft Visual C++ ランタイム（x64）、Linux では APR、Serf などの共有ライブラリが OS 側に必要です。詳細は [JavaHL の案内](releng/javahl/README.md) を参照してください。
 - `subclipse-dropins-<tag>.zip` は管理者が Eclipse の `dropins/` に展開する本体用 ZIP です。Graph、Mylyn 連携、SVN クライアントアダプターは収録しません。SVN を使う場合は対応する JavaHL アダプターとネイティブライブラリを別途導入してください。
 - ZIP に対応する `.zip.sha256` がある場合は、同じディレクトリに保存し、`sha256sum -c <ファイル名>.zip.sha256` で照合できます。
 
@@ -59,7 +57,7 @@ python3 releng/verify-site.py
 
 このリポジトリは [update it, Inc.](https://www.updateit.co.jp/) が運営しています。EPL 対象部分のソースはこのリポジトリにあり、ライセンスは [Eclipse Public License 1.0](LICENSE.md) です。同梱する第三者素材にはそれぞれの条件が適用されます。ソースファイルの著作権表示の付け方は[ライセンスヘッダーの規則](docs/license-headers.md)に従い、`releng/license-headers.py` で検査します。
 
-[配布リリース](https://github.com/updateit-co-jp/udi-subclipse/releases) の更新サイト ZIP に対応するソースは、同じタグの **Source code** から取得できます。CI の成果物は、作成した Actions 実行のコミットを参照してください。配布時の確認手順は [対応ソースの案内](docs/release-source.md) にまとめています。
+[配布リリース](https://github.com/updateit-co-jp/editroom-subclipse/releases) の更新サイト ZIP に対応するソースは、同じタグの **Source code** から取得できます。CI の成果物は、作成した Actions 実行のコミットを参照してください。配布時の確認手順は [対応ソースの案内](docs/release-source.md) にまとめています。
 
 ## EDITROOM シリーズ
 
