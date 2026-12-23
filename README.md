@@ -38,6 +38,10 @@ Eclipse 用の Subversion チームプロバイダーです。[Subclipse](https:
 
 本家 Subclipse とは別製品です。[Eclipse の製品 ID と導入時の注意](docs/fork-identity.md)を確認してください。プレリリースはアンインストールしてから入れ直す前提で、プレリリース間の更新およびインストール互換性は対象外です。検証用の Eclipse では[動作レビューのチェックリスト](docs/prerelease-review.md)を参照してください。
 
+## SVN 注釈の文字コード
+
+同梱 JavaHL で注釈を開くと、選んだ終了リビジョンの `svn:mime-type` に `charset` 指定があればその文字コードを使います（例：`text/plain; charset=windows-31j`）。指定がない場合、作業コピーを対象にした注釈は Eclipse のファイルのテキスト・エンコード、リポジトリ上のファイルは UTF-8 で読みます。選んだ文字コードで解釈できないバイトがあれば、壊れた文字を表示する代わりにエラーを示します。注釈表示はリポジトリの内容やプロパティを変更しません。
+
 ## ビルド
 
 JDK 21 に `JAVA_HOME` と `PATH` を合わせ、リポジトリのルートで次を実行します。Maven Wrapper が Maven 3.9.11 を取得します。Tycho は 5.0.3、ビルド対象は Eclipse 2025-06 のリリース時点のリポジトリに固定しています。

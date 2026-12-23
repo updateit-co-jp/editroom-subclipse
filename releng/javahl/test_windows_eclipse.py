@@ -159,7 +159,7 @@ class Runner:
                                   "-encoding", "UTF-8",
                                   "-cp", os.pathsep.join([str(api), str(eclipse / "plugins" / "*")]),
                                   "-d", str(classes), str(HERE / "EclipseWindowsSmoke.java"),
-                                  str(HERE / "RemoteJavaHistorySmoke.java")])
+                                  str(HERE / "RemoteJavaHistorySmoke.java"), str(HERE / "AnnotationEncodingSmoke.java")])
         jar = output / (PROBE + "_1.0.0.jar")
         self.run("probe-jar", [str(self.jdk_bin / "jar"), "cfm", str(jar), str(manifest),
                               "-C", str(output), plugin.name, "-C", str(classes), "."])

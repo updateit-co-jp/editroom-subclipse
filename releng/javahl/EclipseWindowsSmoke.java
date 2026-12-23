@@ -112,7 +112,7 @@ public final class EclipseWindowsSmoke implements IApplication {
     core.setSvnPromptUserPassword(prompt);
     ISVNClientAdapter client = core.getSVNClient();
     try {
-      require(client.getClass().getName().endsWith(".JhlClientAdapter"), "JavaHL was not selected");
+      require(client.getClass().getName().equals("jp.updateit.editroom.subclipse.javahl.AnnotationClient"), "JavaHL was not selected");
       inspectVersions(version);
       if (trusted) {
         exercise(client, repository, fixture.resolve("checked-out"), fixture.resolve("observer"), ORIGINAL);
@@ -143,13 +143,14 @@ public final class EclipseWindowsSmoke implements IApplication {
     try {
       client.setConfigDirectory(root.resolve("svn-config").toFile());
       String impl = client.getClass().getName();
-      require(impl.endsWith(".JhlClientAdapter"), impl);
+      require(impl.equals("jp.updateit.editroom.subclipse.javahl.AnnotationClient"), impl);
       inspectVersions(version);
       System.out.println("Actual Subclipse client: " + impl);
       seed(client, root, "fresh repo");
       exercise(client, url(root.resolve("fresh repo")),
           root.resolve("fresh wc"), root.resolve("fresh observer"), ORIGINAL);
       RemoteJavaHistorySmoke.run(root, client);
+      AnnotationEncodingSmoke.run(root, client);
     } finally {
       manager.returnSVNClient(client);
     }

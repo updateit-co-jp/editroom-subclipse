@@ -6,6 +6,7 @@
 package org.tigris.subversion.clientadapter.javahl;
 
 import java.io.IOException;
+import jp.updateit.editroom.subclipse.javahl.AnnotationClient;
 import java.net.URISyntaxException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -49,7 +50,7 @@ public final class BundledJavaHL implements ISVNClientWrapper, KeepLocalSupport 
 
   @Override
   public ISVNClientAdapter getAdapter() {
-    return isAvailable() ? new JhlClientAdapter() : null;
+    return isAvailable() ? new AnnotationClient() : null;
   }
 
   @Override
