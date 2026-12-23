@@ -125,8 +125,10 @@ public final class AnnotationClient extends JhlClientAdapter implements WorkingC
           (first, last) -> end = last,
           (line, rev, props, mergedRev, mergedProps, path, local, bytes) -> {
             // Let the existing adapter retain its exact revision, merge, author and date semantics.
+            int before = numberOfLines();
             super.singleLine(line, rev, props, mergedRev, mergedProps, path, "", local);
-            data.add(bytes);
+            // It omits uncommitted lines, so keep only the bytes of lines it retained.
+            if (numberOfLines() > before) data.add(bytes);
           });
     }
 

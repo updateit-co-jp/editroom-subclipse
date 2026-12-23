@@ -70,6 +70,11 @@ public final class AnnotationEncodingSmoke {
       if (!expected.getMessage().contains("UTF-8")) throw expected;
     }
     verify(client.annotate(fixture, rev(1), rev(2), rev(3), false, true), "日本語 CP932", 2);
+    // Uncommitted lines have no revision and are omitted without shifting the committed lines.
+    Files.writeString(file.toPath(), "未コミット\n表と文字\nfixed\n", sjis);
+    verify(support.annotateWithCharset(file, rev(1), SVNRevision.WORKING, rev(4), false, false,
+        "windows-31j"), "表と文字", 4);
+    client.revert(file, false);
     File copied = wc.resolve("copied.txt").toFile();
     client.copy(file, copied);
     verify(support.annotateWithCharset(copied, rev(1), rev(4), rev(4), false, false, "windows-31j"),
