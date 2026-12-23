@@ -39,7 +39,7 @@ public final class BundledJavaHL implements ISVNClientWrapper, KeepLocalSupport 
   private static NativeFiles preloaded;
   private static String loadError;
   private static boolean checked;
-  private String displayName = "JavaHL (udi-subclipse)";
+  private String displayName = "JavaHL (editroom-subclipse)";
 
   @Override
   public KeepLocalSupport.Prepared prepareKeepLocal(Path path) throws IOException {

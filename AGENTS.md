@@ -1,8 +1,8 @@
-# udi-subclipse 開発ルール
+# editroom-subclipse 開発ルール
 
 ## EDITROOMシリーズとJavaパッケージ名
 
-EDITROOMは、update it, Inc. がメンテナンスする独自フォークOSSなどのグループ名・共通接頭辞。udi-subclipse、MC-Chappy、Trac Moonを含む。Python製のTrac Moonには以下のJava規則を適用しない。
+EDITROOMは、update it, Inc. がメンテナンスする独自フォークOSSなどのグループ名・共通接頭辞。editroom-subclipse、MC-Chappy、Trac Moonを含む。Python製のTrac Moonには以下のJava規則を適用しない。
 
 新規の自社Javaパッケージには `jp.updateit.editroom.subclipse` またはそのサブパッケージを使う。EDITROOMシリーズのJava命名規則は `jp.updateit.editroom.<製品・機能>` とする。
 

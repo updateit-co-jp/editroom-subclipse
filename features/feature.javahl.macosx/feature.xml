@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <feature
       id="jp.updateit.subclipse.javahl.macosx"
-      label="udi-subclipse JavaHL (Optional, macOS)"
+      label="editroom-subclipse JavaHL (Optional, macOS)"
       version="5.0.0.qualifier"
       provider-name="update it, Inc."
       os="macosx"

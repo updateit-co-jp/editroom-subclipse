@@ -1,6 +1,6 @@
 Manifest-Version: 1.0
 Bundle-ManifestVersion: 2
-Bundle-Name: udi-subclipse JavaHL Native Libraries for Windows x86_64
+Bundle-Name: editroom-subclipse JavaHL Native Libraries for Windows x86_64
 Bundle-SymbolicName: jp.updateit.subclipse.javahl.win32.x86_64
 Bundle-Version: 1.15.0.qualifier
 Bundle-RequiredExecutionEnvironment: JavaSE-21

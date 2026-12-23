@@ -6,5 +6,5 @@
    <feature id="jp.updateit.subclipse.javahl.win32" version="5.0.0.qualifier">
       <category name="Subclipse"/>
    </feature>
-   <category-def name="Subclipse" label="udi-subclipse (Windows x86_64 JavaHL)"/>
+   <category-def name="Subclipse" label="editroom-subclipse (Windows x86_64 JavaHL)"/>
 </site>

@@ -6,5 +6,5 @@
    <feature id="jp.updateit.subclipse.javahl.macosx" version="5.0.0.qualifier">
       <category name="Subclipse"/>
    </feature>
-   <category-def name="Subclipse" label="udi-subclipse (macOS JavaHL)"/>
+   <category-def name="Subclipse" label="editroom-subclipse (macOS JavaHL)"/>
 </site>

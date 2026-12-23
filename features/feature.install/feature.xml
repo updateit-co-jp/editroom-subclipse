@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<feature id="jp.updateit.subclipse.install" label="udi-subclipse"
+<feature id="jp.updateit.subclipse.install" label="editroom-subclipse"
          version="5.0.0.qualifier" provider-name="update it, Inc."
          plugin="jp.updateit.subclipse.core">
    <description>Eclipse Team Provider for Subversion, including Revision Graph and Mylyn integration.</description>
