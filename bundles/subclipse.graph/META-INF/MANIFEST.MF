@@ -20,6 +20,6 @@ Require-Bundle: org.eclipse.ui,
 Bundle-ActivationPolicy: lazy
 Export-Package: jp.updateit.subclipse.graph.cache
 Bundle-ClassPath: .
-Bundle-Vendor: Subclipse
+Bundle-Vendor: update it, Inc.
 Bundle-Localization: plugin
 Bundle-RequiredExecutionEnvironment: JavaSE-21

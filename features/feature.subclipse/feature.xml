@@ -3,7 +3,7 @@
       id="jp.updateit.subclipse"
       label="udi-subclipse"
       version="5.0.0.qualifier"
-      provider-name="Update It"
+      provider-name="update it, Inc."
       plugin="jp.updateit.subclipse.core">
 
    <description>
