@@ -31,6 +31,18 @@ public final class PastedFileRecoveryTest {
       expect(other, "independent local change");
 
       try {
+        PastedFileRecovery.run(file, () -> { throw new ExceptionInInitializerError("no UI"); });
+        throw new AssertionError("expected initialization error");
+      } catch (ExceptionInInitializerError e) {
+        expect(file, "pasted working content");
+      }
+      PastedFileRecovery.run(file, () -> {
+        Files.writeString(file, "needs-lock base");
+        if (!file.toFile().setReadOnly()) throw new AssertionError("read-only fixture");
+      });
+      expect(file, "pasted working content");
+
+      try {
         PastedFileRecovery.run(file, () -> {
           Files.writeString(file, "partially restored");
           throw new IOException("SVN failed after writing");

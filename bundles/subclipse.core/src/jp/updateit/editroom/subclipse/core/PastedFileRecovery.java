@@ -7,6 +7,7 @@ package jp.updateit.editroom.subclipse.core;
 import java.io.IOException;
 import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
+import java.nio.file.LinkOption;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 
@@ -38,7 +39,8 @@ public final class PastedFileRecovery {
 
     try {
       revert.run();
-    } catch (Exception e) {
+    } catch (Throwable e) {
+      // Also restore after an Error, such as a failed class initialization.
       // A failed revert might have created a file. Do not overwrite that file either.
       try {
         Files.move(saved, file);
@@ -56,6 +58,8 @@ public final class PastedFileRecovery {
     }
 
     try {
+      // SVN restores svn:needs-lock files as read-only, and Windows refuses to replace those.
+      if (Files.isRegularFile(file, LinkOption.NOFOLLOW_LINKS)) file.toFile().setWritable(true);
       try {
         Files.move(saved, file, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
       } catch (AtomicMoveNotSupportedException e) {
