@@ -1,4 +1,14 @@
-## master
+## editroom-subclipse 5.0.0（安定版に向けた変更）
+
+正式版の公開状況は [Releases](https://github.com/updateit-co-jp/editroom-subclipse/releases) で確認してください。Pre-release 表示のある版は評価用です。
+
+- **SVN クライアントを JavaHL に一本化。** SVNKit は同梱せず、JavaHL を読み込めない場合の自動切り替えも行いません。
+- **統合更新サイトを用意。** 本体を選ぶと Revision Graph と Mylyn 連携も入ります。同じサイトの「editroom-subclipse JavaHL (Optional)」を選ぶと、Eclipse の OS・CPU に合う JavaHL を導入できます。
+- **対応環境。** Eclipse 2025-06（4.36）以降、IDE を動かす Java 21 以上が必要です。同梱 JavaHL は Linux GTK x86_64、Windows x86_64、macOS 15 以降の Apple Silicon / Intel に対応します。Windows の Visual C++ ランタイム（x64）や Linux の APR・Serf などは別途必要です。[JavaHL の依存関係](releng/javahl/README.md)
+- **本家 4.3.x からの移行。** 本家とは別製品で、上書き更新・同じ Eclipse への併設は対象外です。別の Eclipse で試すか、既存の Eclipse では本家 Subclipse をアンインストールして再起動してから導入してください。作業コピーは削除しません。以前のプレリリースからも一度アンインストールして入れ直します。[導入手順](README.md#インストール) ／ [製品 ID と注意点](docs/fork-identity.md)
+- **既知の制限。** UTF-8 以外のファイルでは SVN 注釈の表示が文字化けする場合があります。対応状況は [#331](https://github.com/updateit-co-jp/editroom-subclipse/issues/331) を参照してください。
+
+### 上流 4.3.4 の後に取り込まれた変更
 
 * SVNPluginAction delegates not notified of selection change after first instance of commit dialog [#279](https://github.com/subclipse/subclipse/pull/279)
 * UI-Deadlock during commit of multiple files [#280](https://github.com/subclipse/subclipse/pull/280)
