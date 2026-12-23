@@ -273,6 +273,24 @@ public class Cache {
     return s;
   }
 
+  /** Keep the existing readUTF-compatible format; truncate only the graph's cached preview. */
+  private static String cacheMessage(String message) {
+    final int max = 65535; // writeUTF's unsigned 16-bit length in modified UTF-8 bytes.
+    final String suffix = "...";
+    if (message.length() <= max / 3) return message; // At most three bytes per UTF-16 unit.
+    int bytes = 0;
+    int prefixEnd = 0;
+    for (int i = 0; i < message.length(); ) {
+      int cp = message.codePointAt(i);
+      // Modified UTF-8 uses two bytes for NUL and six bytes for a surrogate pair.
+      bytes += cp == 0 ? 2 : cp <= 0x7f ? 1 : cp <= 0x7ff ? 2 : cp <= 0xffff ? 3 : 6;
+      i += Character.charCount(cp);
+      if (bytes <= max - suffix.length()) prefixEnd = i;
+      if (bytes > max) return message.substring(0, prefixEnd) + suffix;
+    }
+    return message;
+  }
+
   private void writeLogMessage(ISVNLogMessage logMessage, int level, boolean writingTempFile)
       throws IOException {
     RandomAccessFile revRaf = null;
@@ -295,11 +313,7 @@ public class Cache {
     logRaf.writeLong(revision);
     logRaf.writeLong(logMessage.getDate().getTime());
     logRaf.writeUTF(notNull(logMessage.getAuthor()));
-    String message = notNull(logMessage.getMessage());
-    if (message.length() > 64000) {
-      message = message.substring(0, 64397) + "...";
-    }
-    logRaf.writeUTF(message);
+    logRaf.writeUTF(cacheMessage(notNull(logMessage.getMessage())));
 
     ISVNLogMessageChangePath[] changePaths = logMessage.getChangedPaths();
     logRaf.writeInt(changePaths.length);
