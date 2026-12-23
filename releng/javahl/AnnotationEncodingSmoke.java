@@ -59,26 +59,28 @@ public final class AnnotationEncodingSmoke {
     verify(support.annotateWithCharset(file, rev(1), rev(2), rev(3), false, false, "UTF-8"),
         "日本語 CP932", 2);
     client.propertyDel(file, "svn:mime-type", false);
-    Files.writeString(file.toPath(), "表と文字\nfixed\n", sjis);
+    Files.writeString(file.toPath(), "表と文字 keep_ASCII\nfixed\n", sjis);
     client.commit(new File[] {file}, "unlabelled local fallback", false);
     verify(support.annotateWithCharset(file, rev(1), rev(4), rev(4), false, false, "windows-31j"),
-        "表と文字", 4);
-    try {
-      client.annotate(fixture, rev(1), rev(4), rev(4), false, false);
-      throw new AssertionError("silently decoded unlabelled invalid UTF-8");
-    } catch (SVNClientException expected) {
-      if (!expected.getMessage().contains("UTF-8")) throw expected;
-    }
+        "表と文字 keep_ASCII", 4);
+    // A URL can point to an old unlabelled revision with no editable encoding. Keep its metadata
+    // and readable ASCII; do not reject the entire history because one byte is not UTF-8.
+    String readable = new String("表と文字 keep_ASCII".getBytes(sjis), StandardCharsets.UTF_8);
+    if (readable.indexOf('\ufffd') < 0 || !readable.endsWith("keep_ASCII")) throw new AssertionError();
+    verify(new RemoteFile(location, fixture, rev(4)).getAnnotations(rev(1), rev(4), false, false),
+        readable, 4);
+    requireInvalidUtf8(() -> support.annotateWithCharset(
+        file, rev(1), rev(4), rev(4), false, false, "UTF-8"));
     verify(client.annotate(fixture, rev(1), rev(2), rev(3), false, true), "日本語 CP932", 2);
     // Uncommitted lines have no revision and are omitted without shifting the committed lines.
-    Files.writeString(file.toPath(), "未コミット\n表と文字\nfixed\n", sjis);
+    Files.writeString(file.toPath(), "未コミット\n表と文字 keep_ASCII\nfixed\n", sjis);
     verify(support.annotateWithCharset(file, rev(1), SVNRevision.WORKING, rev(4), false, false,
-        "windows-31j"), "表と文字", 4);
+        "windows-31j"), "表と文字 keep_ASCII", 4);
     client.revert(file, false);
     File copied = wc.resolve("copied.txt").toFile();
     client.copy(file, copied);
     verify(support.annotateWithCharset(copied, rev(1), rev(4), rev(4), false, false, "windows-31j"),
-        "表と文字", 4);
+        "表と文字 keep_ASCII", 4);
 
     File future = wc.resolve("future.txt").toFile();
     Files.writeString(future.toPath(), "created after selected r2\n");
@@ -90,7 +92,22 @@ public final class AnnotationEncodingSmoke {
     } catch (SVNClientException expected) {
       // The path did not exist in r2.
     }
+    client.propertySet(file, "svn:mime-type", "text/plain; charset=UTF-8", false);
+    client.commit(new File[] {file}, "explicit charset disagrees with bytes", false);
+    requireInvalidUtf8(() -> client.annotate(fixture, rev(1), rev(6), rev(6), false, false));
+    // Changing the property at r6 must not affect how the unlabelled historical r4 is displayed.
+    verify(client.annotate(fixture, rev(1), rev(4), rev(6), false, false), readable, 4);
     System.out.println("PASS JavaHL historical UTF-8/CP932/Latin-1 annotations");
+  }
+
+  private static void requireInvalidUtf8(java.util.concurrent.Callable<ISVNAnnotations> action)
+      throws Exception {
+    try {
+      action.call();
+      throw new AssertionError("accepted malformed bytes with an explicit UTF-8 charset");
+    } catch (SVNClientException expected) {
+      if (!expected.getMessage().contains("not valid UTF-8")) throw expected;
+    }
   }
 
   private static SVNRevision rev(long n) { return new SVNRevision.Number(n); }

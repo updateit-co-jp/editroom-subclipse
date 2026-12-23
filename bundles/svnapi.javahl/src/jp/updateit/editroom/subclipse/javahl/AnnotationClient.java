@@ -8,6 +8,8 @@ import java.io.File;
 import java.nio.ByteBuffer;
 import java.nio.charset.CharacterCodingException;
 import java.nio.charset.Charset;
+import java.nio.charset.CharsetDecoder;
+import java.nio.charset.CodingErrorAction;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
@@ -87,7 +89,7 @@ public final class AnnotationClient extends JhlClientAdapter implements WorkingC
         // HEAD can advance while the request is running: consult the revision actually annotated.
         Revision actual = lines.end < 0 ? end : Revision.getInstance(lines.end);
         byte[] mime = svnClient.propertyGet(target, "svn:mime-type", actual, anchor);
-        lines.decode(charset(mime, fallback));
+        lines.decode(decoder(mime, fallback));
         return lines;
       } catch (ClientException e) {
         throw reported(e);
@@ -102,14 +104,19 @@ public final class AnnotationClient extends JhlClientAdapter implements WorkingC
     return result;
   }
 
-  private static Charset charset(byte[] mime, String fallback) throws SVNClientException {
-    String name = fallback == null || fallback.isBlank() ? "UTF-8" : fallback;
+  private static CharsetDecoder decoder(byte[] mime, String fallback) throws SVNClientException {
+    String name = fallback;
     if (mime != null) {
       var match = CHARSET.matcher(new String(mime, StandardCharsets.UTF_8));
       if (match.find()) name = match.group(1) == null ? match.group(2) : match.group(1);
     }
+    if (name == null || name.isBlank()) {
+      // No historical declaration or workspace fallback: retain readable text and blame metadata.
+      return StandardCharsets.UTF_8.newDecoder().onMalformedInput(CodingErrorAction.REPLACE)
+          .onUnmappableCharacter(CodingErrorAction.REPLACE);
+    }
     try {
-      return Charset.forName(name);
+      return Charset.forName(name).newDecoder();
     } catch (IllegalArgumentException e) {
       throw new SVNClientException("Unsupported annotation charset: " + name, e);
     }
@@ -132,15 +139,14 @@ public final class AnnotationClient extends JhlClientAdapter implements WorkingC
           });
     }
 
-    void decode(Charset charset) throws SVNClientException {
-      var decoder = charset.newDecoder();
+    void decode(CharsetDecoder decoder) throws SVNClientException {
       for (int i = 0; i < data.size(); i++) {
         try {
           getAnnotation(i).setLine(decoder.decode(ByteBuffer.wrap(data.get(i))).toString());
           data.set(i, null);
         } catch (CharacterCodingException e) {
-          throw new SVNClientException("Annotation line " + (i + 1) + " is not valid " + charset
-              + ". Set svn:mime-type charset on the file or its Eclipse text encoding.", e);
+          throw new SVNClientException("Annotation line " + (i + 1) + " is not valid " + decoder.charset()
+              + " as declared by svn:mime-type or the Eclipse text encoding.", e);
         }
       }
       data.clear();
