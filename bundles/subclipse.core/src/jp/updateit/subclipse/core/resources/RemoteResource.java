@@ -7,9 +7,16 @@
  * <p>Contributors: Subclipse project committers - initial API and implementation
  * ****************************************************************************
  */
+
+/**
+ * Modifications Copyright (c) 2026 update it, Inc. All rights reserved.
+ * Licensed under the Eclipse Public License v1.0.
+ */
+
 package jp.updateit.subclipse.core.resources;
 
 import java.util.Date;
+import java.util.Objects;
 import org.eclipse.core.resources.IResource;
 import org.eclipse.core.runtime.IProgressMonitor;
 import org.eclipse.team.core.TeamException;
@@ -153,15 +160,15 @@ public abstract class RemoteResource extends CachedResourceVariant implements IS
     if (!(target instanceof RemoteResource)) return false;
     RemoteResource remote = (RemoteResource) target;
     return remote.isContainer() == isContainer()
-        && remote.getUrl().equals(getUrl())
-        && remote.getRevision() == getRevision();
+        && Objects.equals(remote.getUrl(), getUrl())
+        && Objects.equals(remote.getRevision(), getRevision());
   }
 
   /* (non-Javadoc)
    * @see java.lang.Object#hashCode()
    */
   public int hashCode() {
-    return getUrl().hashCode() + getRevision().hashCode();
+    return Objects.hash(isContainer(), getUrl(), getRevision());
   }
 
   public ISVNRepositoryLocation getRepository() {
