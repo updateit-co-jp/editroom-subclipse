@@ -388,9 +388,10 @@ public final class EclipseLinuxSmoke implements IApplication {
     try {
       client.setConfigDirectory(root.resolve("svn-config").toFile());
       String impl = client.getClass().getName();
-      require(impl.endsWith(".JhlClientAdapter"), impl);
+      require(impl.equals("jp.updateit.editroom.subclipse.javahl.AnnotationClient"), impl);
       inspectVersions(version);
       System.out.println("Actual Subclipse client: " + impl);
+      AnnotationEncodingSmoke.run(root, client);
       seed(client, root, "fresh repo");
       require(HistoryFetchLimit.withLookahead(25) == 26, "lost ordinary history lookahead");
       int maxLimit = HistoryFetchLimit.withLookahead(Integer.MAX_VALUE);

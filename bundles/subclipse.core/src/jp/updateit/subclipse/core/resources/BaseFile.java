@@ -7,15 +7,24 @@
  * <p>Contributors: Subclipse project committers - initial API and implementation
  * ****************************************************************************
  */
+
+/**
+ * Modifications Copyright (c) 2026 update it, Inc. All rights reserved.
+ * Licensed under the Eclipse Public License v1.0.
+ */
+
 package jp.updateit.subclipse.core.resources;
 
 import org.eclipse.core.resources.IResource;
+import org.eclipse.core.resources.IFile;
+import org.eclipse.core.runtime.CoreException;
 import org.eclipse.core.resources.IStorage;
 import org.eclipse.core.runtime.IProgressMonitor;
 import org.eclipse.team.core.TeamException;
 import jp.updateit.subclipse.core.ISVNLocalResource;
 import jp.updateit.subclipse.core.ISVNRemoteFile;
 import jp.updateit.subclipse.core.ISVNRemoteResource;
+import org.tigris.subversion.clientadapter.WorkingCopyBlame;
 import org.tigris.subversion.svnclientadapter.ISVNAnnotations;
 import org.tigris.subversion.svnclientadapter.ISVNClientAdapter;
 import org.tigris.subversion.svnclientadapter.SVNClientException;
@@ -86,6 +95,18 @@ public class BaseFile extends BaseResource implements ISVNRemoteFile {
       ISVNLocalResource localResource = SVNWorkspaceRoot.getSVNResourceFor(resource);
       if (localResource != null) {
         pegRevision = localResource.getRevision();
+      }
+      if (svnClient instanceof WorkingCopyBlame raw) {
+        String encoding = getCharset();
+        if (encoding == null && resource instanceof IFile file && file.isAccessible()) {
+          try {
+            encoding = file.getCharset(true);
+          } catch (CoreException ignored) {
+            // Missing Eclipse metadata does not prevent repository-declared or UTF-8 annotations.
+          }
+        }
+        return raw.annotateWithCharset(localResourceStatus.getFile(), fromRevision, toRevision,
+            pegRevision, ignoreMimeType, includeMergedRevisions, encoding);
       }
       return svnClient.annotate(
           localResourceStatus.getFile(),
