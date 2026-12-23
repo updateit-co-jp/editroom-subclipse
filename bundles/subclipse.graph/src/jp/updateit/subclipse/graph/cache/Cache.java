@@ -1,8 +1,15 @@
+/**
+ * Modifications Copyright (c) 2026 update it, Inc. All rights reserved.
+ * Licensed under the Eclipse Public License v1.0.
+ */
+
 package jp.updateit.subclipse.graph.cache;
 
 import java.io.File;
 import java.io.IOException;
 import java.io.RandomAccessFile;
+import java.net.URLDecoder;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.Iterator;
@@ -11,7 +18,6 @@ import org.eclipse.core.resources.IResource;
 import org.eclipse.core.resources.ResourcesPlugin;
 import org.eclipse.core.runtime.IProgressMonitor;
 import jp.updateit.subclipse.core.SVNProviderPlugin;
-import jp.updateit.subclipse.core.util.Util;
 import jp.updateit.subclipse.graph.Activator;
 import org.tigris.subversion.svnclientadapter.ISVNClientAdapter;
 import org.tigris.subversion.svnclientadapter.ISVNInfo;
@@ -443,31 +449,22 @@ public class Cache {
    * @return a Node object just containing the path and revision properties setted
    */
   public Node findRootNode(String path, long revision, WorkListener listener) {
-    long r = revision; // r means "current revision"
-    long pr = r; // pr means "previous revision"
-    RandomAccessFile logMessages = null;
-    try {
-      /*
-       * We need to read the logMessagesFiles backwards, from the selected revision
-       * to the root revision.
-       * It is done by jumping backwards and reading a
-       * maximmun of MAX_LOG_MESSAGES number of messages inside an array
-       * that acts as a buffer.
-       */
-      logMessages = new RandomAccessFile(logMessagesFile, "r");
+    return findRootNodeForRepositoryPath(decodeUrlPath(path), revision, listener);
+  }
+
+  /** Decode an SVN URL path once. In a URI, a literal plus is not a form-encoded space. */
+  public static String decodeUrlPath(String encoded) {
+    return URLDecoder.decode(encoded.replace("+", "%2B"), StandardCharsets.UTF_8);
+  }
+
+  /** Log changed paths, copy-from paths and paths from cached nodes are already decoded. */
+  public Node findRootNodeForRepositoryPath(String path, long revision, WorkListener listener) {
+    try (RandomAccessFile logMessages = new RandomAccessFile(logMessagesFile, "r")) {
       ISVNLogMessage[] buffer = new ISVNLogMessage[MAX_LOG_MESSAGES];
-      do {
-        // We are going to jump to a previous revision.
-        // Exactly MAX_LOG_MESSAGES revisions before
-        r -= (MAX_LOG_MESSAGES) - 1;
-        if (r < 1) {
-          r = 1; // Well, we cannot jump to a revision lower than 1
-        }
-        // It moves the file pointer to the revision. Here is where it jumps backwards
-        logMessages.seek(getSeek(r));
-        // It calculates how many log messages should be read
-        int size = (int) (pr - r + 1); // this won't be higher than MAX_LOG_MESSAGES
-        if (size == 0) break;
+      for (long end = revision; end >= 1; ) {
+        long start = Math.max(1, end - MAX_LOG_MESSAGES + 1);
+        logMessages.seek(getSeek(start));
+        int size = (int) (end - start + 1);
         // It reads the log messages to the buffer
         readNext(logMessages, buffer, size);
 
@@ -494,18 +491,18 @@ public class Cache {
              */
             if (lm.getRevision().getNumber() <= revision && cp.getAction() == 'A') {
               if (cp.getCopySrcPath() != null) {
-                if (isEqualsOrParent(cp.getPath(), Util.unescape(path))) {
-                  revision = lm.getRevision().getNumber();
-                  path = cp.getCopySrcPath() + Util.unescape(path).substring(cp.getPath().length());
+                if (isEqualsOrParent(cp.getPath(), path)) {
+                  revision = cp.getCopySrcRevision().getNumber();
+                  path = cp.getCopySrcPath() + path.substring(cp.getPath().length());
                   // TODO: here I could seek to 'revision'
                   // because all other revisions in between will be ignored
                 }
               } else {
-                if (cp.getPath().equals(Util.unescape(path))) {
+                if (cp.getPath().equals(path)) {
                   revision = lm.getRevision().getNumber();
 
                   Node node = new Node();
-                  node.setPath(Util.unescape(path));
+                  node.setPath(path);
                   node.setRevision(revision);
                   return node;
                 }
@@ -515,18 +512,12 @@ public class Cache {
 
           if (listener != null) listener.worked();
         }
-        pr = r; // previous revision is the current revision
-      } while (true);
+        end = start - 1;
+      }
     } catch (IOException e) {
       throw new CacheException("Error while finding root node", e);
-    } finally {
-      closeFile(logMessages);
     }
-
-    Node n = new Node();
-    n.setPath(Util.unescape(path));
-    n.setRevision(revision);
-    return n;
+    throw new CacheException("No creation revision for " + path + " at or before r" + revision);
   }
 
   private LogMessage readNext(RandomAccessFile file, boolean nested) {
