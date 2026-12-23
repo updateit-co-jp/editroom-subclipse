@@ -4,7 +4,8 @@
  */
 package jp.updateit.subclipse.core.resourcesListeners;
 
-import java.io.File;
+import java.io.IOException;
+import jp.updateit.editroom.subclipse.core.PastedFileRecovery;
 import java.util.ArrayList;
 import java.util.List;
 import org.eclipse.core.resources.IFile;
@@ -97,31 +98,10 @@ public class RevertResourceManager implements IResourceChangeListener {
                       if (revertResources[i] instanceof ISVNLocalFile) {
                         ISVNLocalFile res = (ISVNLocalFile) revertResources[i];
 
-                        File file = res.getFile().getAbsoluteFile();
-                        // TODO a better location?
-                        File tmp = new File(res.getFile().getAbsolutePath() + ".svntmp");
-                        if (tmp.exists()) {
-                          tmp.delete();
-                        }
-                        if (file.renameTo(tmp)) {
-                          // res.revert is recursive and updates local history
-                          revert(res);
-                          if (!file.delete()) {
-                            // TODO handle this in a better way?
-                            if (file.exists()) {
-                              throw SVNException.wrapException(
-                                  new IllegalStateException("Could not remove " + file));
-                            }
-                          }
-                          if (!tmp.renameTo(file)) {
-                            // TODO handle this in a better way?
-                            throw SVNException.wrapException(
-                                new IllegalStateException(
-                                    "Could not rename " + tmp + " to " + file));
-                          }
-                        } else {
-                          throw SVNException.wrapException(
-                              new IllegalStateException("Could not rename " + file + " to " + tmp));
+                        try {
+                          PastedFileRecovery.run(res.getFile().toPath(), () -> revert(res));
+                        } catch (IOException e) {
+                          throw SVNException.wrapException(e);
                         }
                       } else {
                         revert(revertResources[i]);
