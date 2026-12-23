@@ -100,6 +100,10 @@ jobs:
           --eclipse "$eclipse" --site "$JAVAHL_PATHNAME" \
           --work "$PWD/linux-p2-test" --unified-site
 
+    - name: Run standalone Java regression tests against the installed candidate
+      if: matrix.os == 'linux'
+      run: python3 -B releng/tests/run-java-tests.py "$RUNNER_TEMP/linux-p2-test/fresh/eclipse/plugins"
+
     - name: Check JDT build output confirmation in the real Team Commit dialog
       if: matrix.os == 'linux'
       run: |
