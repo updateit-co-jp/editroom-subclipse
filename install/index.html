@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
-  <title>インストールガイド | udi-subclipse</title>
-  <meta name="description" content="udi-subclipse 安定版の導入手順。JavaHL の要件、Eclipse の更新サイトや ZIP からのインストール、本家からの乗り換えを案内します。">
+  <title>インストールガイド | editroom-subclipse</title>
+  <meta name="description" content="editroom-subclipse 安定版の導入手順。JavaHL の要件、Eclipse の更新サイトや ZIP からのインストール、本家からの乗り換えを案内します。">
   <link rel="icon" href="../mark.svg" type="image/svg+xml">
   <link rel="stylesheet" href="../style.css">
 </head>
@@ -13,20 +13,20 @@
   <a class="skip" href="#main">本文へ移動</a>
   <header>
     <div class="wrap bar">
-      <a class="brand" href="../"><img src="../mark.svg" alt="" width="32" height="32">udi-subclipse</a>
+      <a class="brand" href="../"><img src="../mark.svg" alt="" width="32" height="32">editroom-subclipse</a>
       <nav aria-label="主なページ">
         <a href="../#comparison">本家との違い</a>
         <a href="../install/">インストール</a>
-        <a href="https://github.com/updateit-co-jp/udi-subclipse">GitHub</a>
+        <a href="https://github.com/updateit-co-jp/editroom-subclipse">GitHub</a>
       </nav>
     </div>
   </header>
   <main id="main">
     <section class="hero">
       <div class="wrap guide-head">
-        <p class="crumb"><a href="../">udi-subclipse</a> / インストール</p>
+        <p class="crumb"><a href="../">editroom-subclipse</a> / インストール</p>
         <h1>インストールガイド</h1>
-        <p class="lead">udi-subclipse の安定版を Eclipse に入れる手順です。Eclipse Marketplace での検索は不要です。</p>
+        <p class="lead">editroom-subclipse の安定版を Eclipse に入れる手順です。Eclipse Marketplace での検索は不要です。</p>
         <p class="release-note"><strong>安定版はまだ公開されていません。</strong> 評価目的の方は <a href="../prerelease/">プレリリース（評価用）</a>へ進んでください。</p>
         <p class="release-note"><strong>本家 Subclipse を使っている方へ：</strong>同じ Eclipse に導入するなら、先に本家をアンインストールして Eclipse を再起動してください。<a href="#switch-from-upstream">本家からの乗り換え手順</a></p>
         <nav class="contents" aria-label="このページの目次"><a href="#before">前提</a><a href="#sources">更新サイト</a><a href="#steps">導入</a><a href="#archive">ZIP</a><a href="#check">動作確認</a></nav>
@@ -41,7 +41,7 @@
     <section class="wrap row" id="sources">
       <div><p class="kicker">02 / 配布物</p><h2>安定版の配布物を選ぶ</h2></div>
       <div>
-        <p>安定版が公開されたら、<a href="https://github.com/updateit-co-jp/udi-subclipse/releases">GitHub Releases</a> で <strong>Pre-release</strong> と表示されていない版を選びます。リリースノートで、対応 OS・CPU と JavaHL が同梱されているかを確認します。</p>
+        <p>安定版が公開されたら、<a href="https://github.com/updateit-co-jp/editroom-subclipse/releases">GitHub Releases</a> で <strong>Pre-release</strong> と表示されていない版を選びます。リリースノートで、対応 OS・CPU と JavaHL が同梱されているかを確認します。</p>
         <p>リリースに更新サイトが案内されていれば、その URL を使います。p2 ZIP が配布されていればアーカイブからも導入できます。</p>
       </div>
     </section>
@@ -49,7 +49,7 @@
       <div><p class="kicker">03 / Eclipse</p><h2>更新サイトから入れる</h2></div>
       <div><ol class="steps">
         <li>Eclipse の <strong>ヘルプ → 新規ソフトウェアのインストール</strong>（Help → Install New Software…）を開き、<strong>追加</strong>（Add…）を選びます。</li>
-        <li>名前に「udi-subclipse」などと入力し、<strong>ロケーション</strong>（Location）には選んだ安定版の更新サイト URL を貼り付けます。この説明ページや GitHub Release ページの URL ではありません。</li>
+        <li>名前に「editroom-subclipse」などと入力し、<strong>ロケーション</strong>（Location）には選んだ安定版の更新サイト URL を貼り付けます。この説明ページや GitHub Release ページの URL ではありません。</li>
         <li>登録したサイトを「作業対象」（Work with）に選びます。カテゴリーを展開し、リリースノートに記載された本体と必要な機能を選びます。JavaHL 同梱版や追加機能を使う場合も、同じリリースの案内に従ってください。</li>
         <li>依存関係・ライセンスと導入対象を確認し、インストールして Eclipse を再起動します。信頼の確認が出た場合は、配布元・内容と組織の方針を確認してください。署名が必須の環境では、要件を満たさない配布物を許可しないでください。</li>
       </ol><p class="fine"><a href="https://help.eclipse.org/latest/topic/org.eclipse.platform.doc.user/tasks/tasks-127.htm">Eclipse 公式ヘルプ：更新サイトを追加する ↗</a></p></div>
@@ -80,17 +80,17 @@
       <div><ol class="steps">
       <li>「インストール詳細」で、本体と選んだ機能が入っていることを確認します。</li>
       <li>設定の「チーム → SVN」を開き、JavaHL が使えるかを確認します。ロードできない場合は Eclipse の「エラー・ログ」と導入した版の要件を確認してください。</li>
-      <li>SVN リポジトリーの参照やチェックアウトができることを確認してください。不具合は<a href="https://github.com/updateit-co-jp/udi-subclipse/issues">このフォークの Issues</a>へ。OS・CPU、Eclipse と起動 Java の版、導入した配布物名、再現手順を添え、認証情報や社内 URL は載せないでください。</li>
+      <li>SVN リポジトリーの参照やチェックアウトができることを確認してください。不具合は<a href="https://github.com/updateit-co-jp/editroom-subclipse/issues">このフォークの Issues</a>へ。OS・CPU、Eclipse と起動 Java の版、導入した配布物名、再現手順を添え、認証情報や社内 URL は載せないでください。</li>
       </ol></div>
     </section>
   </main>
   <footer>
     <div class="wrap">
       <div class="bar">
-        <span><strong>udi-subclipse</strong> / update it, Inc.</span>
+        <span><strong>editroom-subclipse</strong> / update it, Inc.</span>
         <nav class="links" aria-label="フッター">
           <a href="https://github.com/subclipse/subclipse">本家 Subclipse</a>
-          <a href="https://github.com/updateit-co-jp/udi-subclipse/blob/master/LICENSE.md">ライセンス</a>
+          <a href="https://github.com/updateit-co-jp/editroom-subclipse/blob/master/LICENSE.md">ライセンス</a>
         </nav>
       </div>
       <nav class="footer-oss" aria-labelledby="footer-oss-title">
@@ -100,7 +100,7 @@
         </p>
         <p id="footer-oss-title">update it, Inc. がメンテナンスするOSS</p>
         <ul class="links">
-          <li><a href="https://updateit-co-jp.github.io/tracmoon/">TracMoon</a></li>
+          <li><a href="https://updateit-co-jp.github.io/editroom-tracmoon/">trac moon</a></li>
         </ul>
       </nav>
     </div>
