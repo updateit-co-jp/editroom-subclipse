@@ -189,6 +189,7 @@ public final class EclipseLinuxSmoke implements IApplication {
               if (mode.equals("fresh")) {
                 var workbenchShell = PlatformUI.getWorkbench().getActiveWorkbenchWindow().getShell();
                 CommitSelectionSmoke.run(workbenchShell);
+                if ("gtk".equals(SWT.getPlatform())) DecoratorPreferencesSmoke.run(workbenchShell);
               }
               completed.set(true);
             } catch (Throwable error) {
