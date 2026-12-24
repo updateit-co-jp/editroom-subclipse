@@ -1,3 +1,8 @@
+/**
+ * Modifications Copyright (c) 2026 update it, Inc. All rights reserved.
+ * Licensed under the Eclipse Public License v1.0.
+ */
+
 package jp.updateit.subclipse.graph.editors;
 
 import java.util.Arrays;
@@ -212,6 +217,9 @@ class CallbackUpdater implements ISVNLogMessageCallback {
         client.cancelOperation();
       } catch (SVNClientException e) {
       }
+    }
+    // The client can still deliver messages. Storing them would leave a gap for the skipped one.
+    if (canceled) {
       return;
     }
     cache.update(message);

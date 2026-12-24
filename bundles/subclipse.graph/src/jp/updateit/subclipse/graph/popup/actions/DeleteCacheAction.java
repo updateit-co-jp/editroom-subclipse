@@ -1,3 +1,7 @@
+/**
+ * Modifications Copyright (c) 2026 update it, Inc. All rights reserved.
+ * Licensed under the Eclipse Public License v1.0.
+ */
 package jp.updateit.subclipse.graph.popup.actions;
 
 import java.io.File;
@@ -59,18 +63,31 @@ public class DeleteCacheAction extends SVNAction {
         Display.getDefault().getActiveShell(),
         Policy.bind("DeleteCacheAction.title"),
         Policy.bind("DeleteCacheAction.confirm", url))) return; // $NON-NLS-1$ //$NON-NLS-2$
-    File revisionsFile = new File(f, "revisions"); // $NON-NLS-1$
-    if (!deleteFile(revisionsFile, true)) return;
-    File logMessagesFile = new File(f, "logMessages"); // $NON-NLS-1$
-    if (!deleteFile(logMessagesFile, true)) return;
+    // The cache can be in use even while the confirmation dialog is open.
+    // Refuse immediately rather than block the UI thread on a background job.
+    if (!Cache.tryLockForClear()) {
+      MessageDialog.openInformation(
+          Display.getDefault().getActiveShell(),
+          Policy.bind("DeleteCacheAction.title"),
+          Policy.bind("DeleteCacheAction.busy"));
+      return;
+    }
+    try {
+      File revisionsFile = new File(f, "revisions"); // $NON-NLS-1$
+      if (!deleteFile(revisionsFile, true)) return;
+      File logMessagesFile = new File(f, "logMessages"); // $NON-NLS-1$
+      if (!deleteFile(logMessagesFile, true)) return;
 
-    // Just in case of a failed refresh
-    File revisionsTempFile = new File(f, "revisionsTemp"); // $NON-NLS-1$
-    deleteFile(revisionsTempFile, false);
-    File logMessagesTempFile = new File(f, "logMessagesTemp"); // $NON-NLS-1$
-    deleteFile(logMessagesTempFile, false);
+      // Just in case of a failed refresh
+      File revisionsTempFile = new File(f, "revisionsTemp"); // $NON-NLS-1$
+      deleteFile(revisionsTempFile, false);
+      File logMessagesTempFile = new File(f, "logMessagesTemp"); // $NON-NLS-1$
+      deleteFile(logMessagesTempFile, false);
 
-    deleteFile(f, true);
+      deleteFile(f, true);
+    } finally {
+      Cache.unlockCaches();
+    }
   }
 
   protected boolean isEnabled() throws TeamException {
@@ -78,7 +95,7 @@ public class DeleteCacheAction extends SVNAction {
   }
 
   private boolean deleteFile(File f, boolean showErrorMessage) {
-    if (!f.delete()) {
+    if (f.exists() && !f.delete()) {
       if (showErrorMessage) {
         String[] file = {f.getPath()};
         MessageDialog.openError(
