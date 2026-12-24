@@ -22,10 +22,10 @@ public final class ExistingFolderCleanupTest {
       Path precious = Files.writeString(outside.resolve("precious"), "not in SVN");
       Path outsideFile = Files.writeString(root.resolve("outside.txt"), "linked file");
 
-      check(!ExistingFolderCleanup.directoryExists(root.resolve("missing")), "absent destination");
-      check(ExistingFolderCleanup.directoryExists(outside), "ordinary destination");
+      check(!CheckoutFolderSnapshot.capture(root.resolve("missing"), () -> false).exists(), "absent destination");
+      check(CheckoutFolderSnapshot.capture(outside, () -> false).exists(), "ordinary destination");
       try {
-        ExistingFolderCleanup.delete(outsideFile, () -> false);
+        delete(outsideFile, () -> false);
         throw new AssertionError("a regular file was accepted as a folder");
       } catch (NotDirectoryException expected) {
         expect(outsideFile, "linked file");
@@ -40,7 +40,7 @@ public final class ExistingFolderCleanupTest {
       Files.createSymbolicLink(project.resolve("file-link"), outsideFile);
       Files.createSymbolicLink(project.resolve(".svn/cycle"), project);
       Files.createSymbolicLink(project.resolve("dangling"), root.resolve("missing"));
-      ExistingFolderCleanup.delete(project, () -> false);
+      delete(project, () -> false);
       check(!exists(project), "destination was not cleared");
       expect(precious, "not in SVN");
       expect(outsideFile, "linked file");
@@ -48,7 +48,7 @@ public final class ExistingFolderCleanupTest {
       // The destination itself is a link: refuse, and leave both ends alone.
       Files.createSymbolicLink(project, root.resolve("outside"));
       try {
-        ExistingFolderCleanup.delete(project, () -> false);
+        delete(project, () -> false);
         throw new AssertionError("a linked destination was accepted");
       } catch (NotDirectoryException e) {
         check(Files.isSymbolicLink(project), "destination link was removed");
@@ -59,7 +59,7 @@ public final class ExistingFolderCleanupTest {
       Files.createDirectory(project);
       Path kept = Files.writeString(project.resolve("kept"), "local");
       try {
-        ExistingFolderCleanup.delete(project, () -> true);
+        delete(project, () -> true);
         throw new AssertionError("cancellation was ignored");
       } catch (CancellationException e) {
         expect(kept, "local");
@@ -72,7 +72,7 @@ public final class ExistingFolderCleanupTest {
       try {
         if (!Files.isReadable(locked)) { // root can read it anyway
           try {
-            ExistingFolderCleanup.delete(project, () -> false);
+            delete(project, () -> false);
             throw new AssertionError("an unreadable directory was ignored");
           } catch (IOException e) {
             check(exists(locked), "unreadable directory was removed");
@@ -87,6 +87,11 @@ public final class ExistingFolderCleanupTest {
         for (Path p : paths.sorted(Comparator.reverseOrder()).toList()) Files.delete(p);
       }
     }
+  }
+
+  private static void delete(Path path, java.util.function.BooleanSupplier canceled) throws IOException {
+    CheckoutFolderSnapshot snapshot = CheckoutFolderSnapshot.capture(path, canceled);
+    ExistingFolderCleanup.deleteConfirmed(path, snapshot, canceled);
   }
 
   private static boolean exists(Path path) {

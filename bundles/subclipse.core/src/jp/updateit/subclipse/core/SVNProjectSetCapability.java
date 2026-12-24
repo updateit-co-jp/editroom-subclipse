@@ -40,6 +40,7 @@ import jp.updateit.subclipse.core.commands.CheckoutCommand;
 import jp.updateit.subclipse.core.repo.SVNRepositoryLocation;
 import jp.updateit.subclipse.core.resources.RemoteFolder;
 import jp.updateit.subclipse.core.resources.SVNWorkspaceRoot;
+import jp.updateit.editroom.subclipse.core.CheckoutApproval;
 import org.tigris.subversion.svnclientadapter.SVNUrl;
 
 /**
@@ -102,13 +103,49 @@ public class SVNProjectSetCapability extends ProjectSetCapability {
     Map<IProject, LoadInfo> infoMap =
         new HashMap<IProject, SVNProjectSetCapability.LoadInfo>(referenceStrings.length);
     IProject[] projects = asProjects(context, referenceStrings, infoMap);
-    projects = confirmOverwrite(context, projects);
-    if (projects == null) {
+    // Use the same captured presence state for the confirmation list and the checkout.
+    // In particular, an absent folder cannot become an implicitly approved existing one.
+    Map<IProject, CheckoutApproval> approvals = new HashMap<>();
+    List<IProject> existing = new ArrayList<>();
+    List<IProject> accepted = new ArrayList<>();
+    final IProgressMonitor progress = monitor;
+    try {
+      for (IProject project : projects) {
+        if (infoMap.get(project).fromFileSystem) {
+          if (project.exists() || java.nio.file.Files.exists(CheckoutApproval.defaultPath(project),
+              java.nio.file.LinkOption.NOFOLLOW_LINKS)) existing.add(project);
+          else accepted.add(project);
+          continue;
+        }
+        CheckoutApproval approval = CheckoutApproval.capture(project, null, progress::isCanceled);
+        approvals.put(project, approval);
+        if (approval.requiresConfirmation()) existing.add(project);
+        else accepted.add(project);
+      }
+    } catch (IOException e) {
+      throw SVNException.wrapException(e);
+    } catch (java.util.concurrent.CancellationException e) {
       return new IProject[0];
     }
+    if (!existing.isEmpty()) {
+      IProject[] confirmed = context.confirmOverwrite(existing.toArray(new IProject[0]));
+      if (confirmed == null) return new IProject[0];
+      for (IProject project : confirmed) {
+        if (existing.contains(project)) accepted.add(project);
+      }
+    }
+    // Preserve the input order (and ignore anything not offered for confirmation).
+    List<IProject> ordered = new ArrayList<>();
+    for (IProject project : projects) {
+      if (accepted.contains(project)) {
+        ordered.add(project);
+        if (approvals.containsKey(project)) approvals.put(project, approvals.get(project).confirmed());
+      }
+    }
+    projects = ordered.toArray(new IProject[0]);
     // Load the projects
     try {
-      return checkout(projects, infoMap, monitor);
+      return checkout(projects, infoMap, approvals, monitor);
     } catch (MalformedURLException e) {
       throw SVNException.wrapException(e);
     }
@@ -178,7 +215,8 @@ public class SVNProjectSetCapability extends ProjectSetCapability {
    * @param monitor the progress monitor (not <code>null</code>)
    */
   private IProject[] checkout(
-      IProject[] projects, Map<IProject, LoadInfo> infoMap, IProgressMonitor monitor)
+      IProject[] projects, Map<IProject, LoadInfo> infoMap,
+      Map<IProject, CheckoutApproval> approvals, IProgressMonitor monitor)
       throws TeamException, MalformedURLException {
     if (projects == null || projects.length == 0) {
       return new IProject[0];
@@ -197,7 +235,7 @@ public class SVNProjectSetCapability extends ProjectSetCapability {
           break;
         }
         LoadInfo info = infoMap.get(project);
-        if (info != null && info.checkout(new SubProgressMonitor(monitor, 1000))) {
+        if (info != null && info.checkout(approvals.get(project), new SubProgressMonitor(monitor, 1000))) {
           result.add(project);
         }
       }
@@ -279,7 +317,7 @@ public class SVNProjectSetCapability extends ProjectSetCapability {
      * @return true if loaded, else false
      * @throws TeamException
      */
-    boolean checkout(IProgressMonitor monitor) throws TeamException, MalformedURLException {
+    boolean checkout(CheckoutApproval approval, IProgressMonitor monitor) throws TeamException, MalformedURLException {
       if (fromFileSystem) {
         return importExistingProject(monitor);
       } else {
@@ -293,6 +331,7 @@ public class SVNProjectSetCapability extends ProjectSetCapability {
                 repositoryLocation.getRootFolder().getRevision());
         CheckoutCommand command =
             new CheckoutCommand(new ISVNRemoteFolder[] {remoteFolder}, new IProject[] {project});
+        command.setCheckoutApprovals(Map.of(project, approval));
         command.run(monitor);
         return true;
       }

@@ -7,6 +7,8 @@
  * <p>Contributors: Subclipse project committers - initial API and implementation
  * ****************************************************************************
  */
+/* Modifications Copyright (c) 2026 update it, Inc. All rights reserved.
+ * Licensed under the Eclipse Public License v1.0. */
 package jp.updateit.subclipse.core.resources;
 
 import java.io.InputStream;
@@ -161,8 +163,8 @@ public class SVNWorkspaceRoot {
    * checked out into the corresponding project. You can use getProject to get a project for a given
    * remote Folder
    *
-   * <p>Resources existing in the local file system at the target project location but now known to
-   * the workbench will be overwritten.
+   * <p>This entry point accepts only new destinations. To overwrite existing contents, use a
+   * CheckoutCommand with an explicit CheckoutApproval prepared before user confirmation.
    */
   public static void checkout(
       final ISVNRemoteFolder[] resources, final IProject[] projects, final IProgressMonitor monitor)

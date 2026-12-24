@@ -17,6 +17,8 @@
 
 - プロジェクトとしてチェックアウトする際、同名の既存フォルダー内にあるリンクの先まで削除することがある問題を修正しました。リンクだけを取り除き、リンク先のファイルは残します。チェックアウト先そのものがリンクの場合や、既存フォルダーを削除しきれない場合は、チェックアウトを中止します（[#372](https://github.com/updateit-co-jp/editroom-subclipse/issues/372)）。
 
+- チェックアウトの確認後に新たなフォルダーが作成されたり、確認済みの内容が置き換わったりした場合は、削除・チェックアウトを開始せずに中止します（[#379](https://github.com/updateit-co-jp/editroom-subclipse/issues/379)）。
+
 ### 上流 4.3.4 の後に取り込まれた変更
 
 * SVNPluginAction delegates not notified of selection change after first instance of commit dialog [#279](https://github.com/subclipse/subclipse/pull/279)
