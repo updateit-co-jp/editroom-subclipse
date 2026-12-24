@@ -90,3 +90,5 @@ JavaHL は別リポジトリ [udi-javahl](https://github.com/updateit-co-jp/udi-
 版を上げるときは、udi-javahl で *Build JavaHL* を実行して Release を作成します。`javahl-release.properties` の `tag` を新しい版に変更してから `bash releng/javahl/fetch-javahl.sh --print-hashes` を実行し、出力で `sha256.*` を更新します。同じ PR で `BundledJavaHL.EXPECTED`、JavaHL のバンドルと feature、および更新サイトのバージョン指定を新しい版にそろえます。
 
 この配布の同梱版は Linux x86_64 のみです。Windows／macOS の候補は別の PR として検証中で、このビルドや公開には含みません。Linux 用のステージ処理は、同梱する libsvn を優先して読み込むよう、`patchelf` でライブラリの検索パスを設定します。
+
+Apple Silicon 実機で release CI と同じ統合 p2・JavaHL・コミット入力試験を一括実行するには、[macOS ローカル実機検証の手順](../../docs/local-macos-runtime.md)を参照してください。
