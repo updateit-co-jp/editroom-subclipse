@@ -27,7 +27,7 @@
         <p class="crumb"><a href="../">editroom-subclipse</a> / インストール</p>
         <h1>インストールガイド</h1>
         <p class="lead">editroom-subclipse の安定版を Eclipse に入れる手順です。Eclipse Marketplace での検索は不要です。</p>
-        <p class="release-note"><strong>安定版はまだ公開されていません。</strong> 評価目的の方は <a href="../prerelease/">プレリリース（評価用）</a>へ進んでください。</p>
+        <p class="release-note"><strong>最新安定版：v5.0.0.release</strong>（2026年12月24日公開）。<a href="https://github.com/updateit-co-jp/editroom-subclipse/releases/tag/v5.0.0.release">リリースノート・配布物</a> ／ <a href="../prerelease/">プレリリース（評価用）</a></p>
         <p class="release-note"><strong>本家 Subclipse を使っている方へ：</strong>同じ Eclipse に導入するなら、先に本家をアンインストールして Eclipse を再起動してください。<a href="#switch-from-upstream">本家からの乗り換え手順</a></p>
         <nav class="contents" aria-label="このページの目次"><a href="#before">前提</a><a href="#sources">更新サイト</a><a href="#steps">導入</a><a href="#archive">ZIP</a><a href="#check">動作確認</a></nav>
       </div>
@@ -36,29 +36,39 @@
       <div><p class="kicker">01 / 準備</p><h2>始める前に</h2></div>
       <div><p>現行の動作要件は <strong>Eclipse 4.36（2025-06）以降と起動 Java 21 以上</strong>です。導入する版のリリースノートで、その版の要件を確認してください。ワークスペース内のプロジェクトの Java 設定は変更不要です。</p>
       <p class="fine">このフォークは JavaHL 専用です。JavaHL が別途必要な配布物では、OS・CPU に合うネイティブライブラリと Eclipse 用アダプターを用意してください。SVNKit は使えません。</p>
-      <p class="fine">プレリリースを入れていた環境では、先にその版をアンインストールし、Eclipse を再起動してから新規導入してください。</p></div>
+      <p class="fine">プレリリースを入れていた環境では、先にその版をアンインストールし、Eclipse を再起動してから新規導入してください。評価版更新サイトは無効にし、下記の安定版 URL を登録します。</p></div>
     </section>
     <section class="wrap row" id="sources">
       <div><p class="kicker">02 / 配布物</p><h2>安定版の配布物を選ぶ</h2></div>
       <div>
-        <p>安定版が公開されたら、<a href="https://github.com/updateit-co-jp/editroom-subclipse/releases">GitHub Releases</a> で <strong>Pre-release</strong> と表示されていない版を選びます。リリースノートで、対応 OS・CPU と JavaHL が同梱されているかを確認します。</p>
-        <p>リリースに更新サイトが案内されていれば、その URL を使います。p2 ZIP が配布されていればアーカイブからも導入できます。</p>
+        <p>すべての対応 OS で、下記の安定版の共通更新サイトを使います。更新時も同じ URL を登録したままで構いません。現在の配布版は v5.0.0.release です。</p>
+        <p class="url-label"><a href="../updates/stable/">Eclipse に登録する安定版 p2 URL</a></p>
+        <code class="repo-url" id="url-stable">https://updateit-co-jp.github.io/editroom-subclipse/updates/stable/</code>
+        <p>Revision Graph と Mylyn 連携は本体に含まれます。JavaHL は任意項目であり、選択すると実行中の Eclipse に合う OS・CPU 向けのみが導入されます。</p>
+        <dl class="downloads">
+          <div><dt>Linux GTK x86_64</dt><dd>APR・APR-util・Serf などの共有ライブラリは OS 側に必要です。</dd></div>
+          <div><dt>Windows x86_64</dt><dd>Microsoft Visual C++ 再頒布可能パッケージ（x64）が別途必要です。</dd></div>
+          <div><dt>macOS 15 Sequoia 以降（Apple Silicon / Intel）</dt><dd>Eclipse と起動 Java は同じ CPU 向けを選びます。両 CPU 向けの JavaHL を同梱しています。</dd></div>
+        </dl>
+        <p class="fine">v5.0.0.release は Linux x86_64・Windows x86_64・macOS Apple Silicon の実行テストに合格しました。macOS Intel は GitHub Actions のランナー未割当のため未実施・未検証です。詳しくは<a href="https://github.com/updateit-co-jp/editroom-subclipse/releases/tag/v5.0.0.release">リリースノート</a>を確認してください。</p>
+        <p>同梱対象外の環境や JavaHL を選ばない場合、SVN 操作には対応する外部 JavaHL が必要です。</p>
       </div>
     </section>
     <section class="wrap row" id="steps">
       <div><p class="kicker">03 / Eclipse</p><h2>更新サイトから入れる</h2></div>
       <div><ol class="steps">
         <li>Eclipse の <strong>ヘルプ → 新規ソフトウェアのインストール</strong>（Help → Install New Software…）を開き、<strong>追加</strong>（Add…）を選びます。</li>
-        <li>名前に「editroom-subclipse」などと入力し、<strong>ロケーション</strong>（Location）には選んだ安定版の更新サイト URL を貼り付けます。この説明ページや GitHub Release ページの URL ではありません。</li>
-        <li>登録したサイトを「作業対象」（Work with）に選びます。カテゴリーを展開し、リリースノートに記載された本体と必要な機能を選びます。JavaHL 同梱版や追加機能を使う場合も、同じリリースの案内に従ってください。</li>
-        <li>依存関係・ライセンスと導入対象を確認し、インストールして Eclipse を再起動します。信頼の確認が出た場合は、配布元・内容と組織の方針を確認してください。署名が必須の環境では、要件を満たさない配布物を許可しないでください。</li>
+        <li>名前に「editroom-subclipse」などと入力し、<strong>ロケーション</strong>（Location）には上記の共通更新サイト URL を貼り付けます。この説明ページや GitHub Release ページの URL ではありません。</li>
+        <li>登録したサイトを「作業対象」（Work with）に選びます。「Subclipse」カテゴリーの <strong>editroom-subclipse</strong>（本体）と、同梱 JavaHL を使う場合は <strong>editroom-subclipse JavaHL (Optional)</strong> を選びます。JavaHL だけを選んでも本体が入ります。「すべて選択」でも対応する OS・CPU 向けだけが導入されます。</li>
+        <li>依存関係・ライセンスと導入対象を確認し、インストールして Eclipse を再起動します。未導入の依存機能を Eclipse 公式更新サイトから取得するため、「すべての更新サイトに接続」（Contact all update sites during install to find required software）を有効にしてください。</li>
+        <li><strong>署名について：</strong>安定版の Eclipse プラグイン JAR は署名していません。信頼確認が表示された場合は配布元・内容と組織の方針を確認してください。署名が必須の環境には導入しないでください。</li>
       </ol><p class="fine"><a href="https://help.eclipse.org/latest/topic/org.eclipse.platform.doc.user/tasks/tasks-127.htm">Eclipse 公式ヘルプ：更新サイトを追加する ↗</a></p></div>
     </section>
     <section class="wrap row" id="archive">
       <div><p class="kicker">04 / アーカイブ</p><h2>ZIP から入れる</h2></div>
       <div>
-        <p>選んだ安定版の Assets から、インストール用の p2 ZIP をダウンロードします。<strong>Source code</strong> と管理者向けの Dropins ZIP は p2 導入用ではありません。</p>
-        <p>対応する <code>.sha256</code> が付いている場合は一緒に取得し、ZIP の SHA-256 が一致することを確認します。これはファイルの一致を確かめるもので、発行者の署名とは別です。</p>
+        <p><a href="https://github.com/updateit-co-jp/editroom-subclipse/releases/download/v5.0.0.release/subclipse-v5.0.0.release.zip">v5.0.0.release の統合 p2 ZIP</a> と <a href="https://github.com/updateit-co-jp/editroom-subclipse/releases/download/v5.0.0.release/subclipse-v5.0.0.release.zip.sha256">SHA-256</a> を取得して照合します。これはファイルの一致を確かめるもので、発行者の署名とは別です。<strong>Source code</strong> と管理者向けの Dropins ZIP は p2 導入用ではありません。</p>
+        <p>ZIP から導入するときも依存する機能が未導入の場合はネット接続が必要です。</p>
         <p>Eclipse の「新規ソフトウェアのインストール → 追加 → アーカイブ」（Archive…）で、ZIP を展開せずに選びます。以降は<a href="#steps">更新サイトからの手順</a>の 3 から同じです。</p>
       </div>
     </section>
@@ -96,7 +106,7 @@
       </nav>
       <nav class="links footer-product" aria-label="editroom-subclipse">
         <a href="https://github.com/subclipse/subclipse">本家 Subclipse</a>
-        <a href="https://github.com/updateit-co-jp/editroom-subclipse/blob/master/LICENSE.md">ライセンス</a>
+        <a href="https://github.com/updateit-co-jp/editroom-subclipse/blob/v5.0.0.release/LICENSE.md">ライセンス</a>
       </nav>
     </div>
   </footer>
