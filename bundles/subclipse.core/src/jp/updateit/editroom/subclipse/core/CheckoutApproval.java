@@ -13,28 +13,32 @@ import java.nio.file.attribute.FileTime;
 import java.util.Objects;
 import java.util.function.BooleanSupplier;
 import org.eclipse.core.resources.IProject;
+import org.eclipse.core.resources.IResource;
 import org.eclipse.core.runtime.IPath;
 
 /** Binds the checkout confirmation to a particular workspace registration and disk contents. */
 public final class CheckoutApproval {
-  private record Parent(Path location, Path real, Object key, FileTime created) {
-    static Parent capture(Path target) throws IOException {
+  private record Parent(Path location, Path real, Object key, FileTime created,
+      CheckoutFolderSnapshot.AttributeReader reader) {
+    static Parent capture(Path target, CheckoutFolderSnapshot.AttributeReader reader)
+        throws IOException {
       Path location = target.getParent();
       while (location != null && Files.notExists(location, LinkOption.NOFOLLOW_LINKS)) {
         location = location.getParent();
       }
       if (location == null) throw new IOException("No checkout parent: " + target);
       Path real = location.toRealPath();
-      BasicFileAttributes attrs = CheckoutFolderSnapshot.attributes(real);
-      if (!attrs.isDirectory()) throw new IOException("Not a checkout parent: " + real);
-      return new Parent(location, real, attrs.fileKey(), attrs.creationTime());
+      BasicFileAttributes attrs = reader.read(real);
+      if (!attrs.isDirectory() || CheckoutFolderSnapshot.isLink(attrs))
+        throw new IOException("Not a checkout parent: " + real);
+      return new Parent(location, real, attrs.fileKey(), attrs.creationTime(), reader);
     }
 
     void verify(Path target) throws IOException {
       Path current = location.toRealPath();
-      BasicFileAttributes attrs = CheckoutFolderSnapshot.attributes(current);
-      if (!real.equals(current) || !attrs.isDirectory()
-          || !Objects.equals(key, attrs.fileKey()) || !created.equals(attrs.creationTime()))
+      BasicFileAttributes attrs = reader.read(current);
+      if (!real.equals(current) || !attrs.isDirectory() || CheckoutFolderSnapshot.isLink(attrs)
+          || !CheckoutFolderSnapshot.sameObject(key, created, attrs.fileKey(), attrs.creationTime()))
         throw CheckoutFolderSnapshot.changed(location);
       // A parent component absent at confirmation must not turn into a redirect.
       if (location.equals(target.getParent())) return;
@@ -42,7 +46,7 @@ public final class CheckoutApproval {
       for (Path name : location.relativize(target.getParent())) {
         candidate = candidate.resolve(name);
         if (Files.notExists(candidate, LinkOption.NOFOLLOW_LINKS)) break;
-        BasicFileAttributes intermediate = CheckoutFolderSnapshot.attributes(candidate);
+        BasicFileAttributes intermediate = reader.read(candidate);
         if (!intermediate.isDirectory() || CheckoutFolderSnapshot.isLink(intermediate))
           throw CheckoutFolderSnapshot.changed(candidate);
       }
@@ -70,11 +74,17 @@ public final class CheckoutApproval {
 
   public static CheckoutApproval capture(IProject project, IPath root, BooleanSupplier canceled)
       throws IOException {
+    return capture(project, root, canceled, CheckoutFolderSnapshot::attributes);
+  }
+
+  // A per-approval test seam for providers such as Linux/JDK21 where creationTime may be mtime.
+  static CheckoutApproval capture(IProject project, IPath root, BooleanSupplier canceled,
+      CheckoutFolderSnapshot.AttributeReader reader) throws IOException {
     boolean registered = project.exists();
     Path registeredPath = location(project);
     Path target = target(project, root);
-    Parent parent = Parent.capture(target);
-    CheckoutFolderSnapshot snapshot = CheckoutFolderSnapshot.capture(target, canceled);
+    Parent parent = Parent.capture(target, reader);
+    CheckoutFolderSnapshot snapshot = CheckoutFolderSnapshot.capture(target, canceled, reader);
     parent.verify(target);
     return new CheckoutApproval(project, registered, registeredPath, target, parent, snapshot, false);
   }
@@ -128,10 +138,51 @@ public final class CheckoutApproval {
     snapshot.verifySubtree(target, child, canceled);
   }
 
+  /** Linked contents must not be passed to Eclipse's general recursive resource deletion. */
+  public static final class LinkedContentException extends IOException {
+    private static final long serialVersionUID = 1L;
+    private final String path;
+
+    public LinkedContentException(String path) {
+      super("Linked resource cannot be safely removed during checkout: " + path);
+      this.path = path;
+    }
+
+    public String path() {
+      return path;
+    }
+  }
+
+  /** Preflight every candidate before any registered project child is removed. */
+  public void verifyChildren(Iterable<IResource> children, BooleanSupplier canceled) throws IOException {
+    for (IResource child : children) {
+      CheckoutFolderSnapshot.checkCanceled(canceled);
+      if (child.isLinked(IResource.CHECK_ANCESTORS))
+        throw new LinkedContentException(child.getFullPath().toString());
+      if (child.getLocation() == null)
+        throw new IOException("Checkout cannot verify resource path: " + child.getFullPath());
+      verifyChild(child.getLocation().toFile().toPath(), canceled);
+    }
+  }
+
   public void deleteConfirmedFolder(BooleanSupplier canceled) throws IOException {
     if (!confirmed || !snapshot.exists()) throw CheckoutFolderSnapshot.changed(target);
     parent.verify(target);
-    ExistingFolderCleanup.deleteConfirmed(target, snapshot, canceled);
+    ExistingFolderCleanup.deleteConfirmed(target, snapshot, canceled, parent.key == null);
+  }
+
+  /** Refuse registered-project removals if the filesystem cannot identify its directories. */
+  public void verifyRegisteredIdentity(BooleanSupplier canceled) throws IOException {
+    if (parent.key != null && !snapshot.needsBirthTimeProof()) return;
+    parent.verify(target);
+    CheckoutFolderSnapshot.checkCanceled(canceled);
+    Path probe = Files.createTempDirectory(target.getParent(), ".subclipse-checkout-");
+    try {
+      snapshot.verifyBirthTimeSupport(probe);
+    } finally {
+      Files.delete(probe); // Only the test directory; never recursively remove unexpected data.
+    }
+    CheckoutFolderSnapshot.checkCanceled(canceled);
   }
 
   public void verifyRoot(BooleanSupplier canceled) throws IOException {
@@ -144,7 +195,7 @@ public final class CheckoutApproval {
     parent.verify(target);
     Files.createDirectories(target.getParent());
     Files.createDirectory(target); // CREATE_NEW semantics: refuse an unexpected new directory.
-    CheckoutFolderSnapshot created = CheckoutFolderSnapshot.capture(target, canceled);
+    CheckoutFolderSnapshot created = CheckoutFolderSnapshot.capture(target, canceled, parent.reader);
     if (!created.isEmptyDirectory()) throw CheckoutFolderSnapshot.changed(target);
     return new Reservation(created);
   }

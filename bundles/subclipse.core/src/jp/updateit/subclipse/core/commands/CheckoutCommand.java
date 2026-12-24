@@ -301,16 +301,17 @@ public class CheckoutCommand implements ISVNCommand {
         // deletion delta
         // We do not want to delete the .project to avoid core
         // exceptions
-        // unmap the project from any previous repository provider
-        if (RepositoryProvider.getProvider(project) != null) RepositoryProvider.unmap(project);
+        // Determine and verify the entire deletion plan before unmapping or deleting anything.
         IResource[] children = project.members(IContainer.INCLUDE_TEAM_PRIVATE_MEMBERS);
         IProgressMonitor subMonitor = (monitor != null) ? Policy.subMonitorFor(monitor, 80) : null;
         if (subMonitor != null) {
           subMonitor.beginTask(null, children.length * 100);
         }
         ISVNClientAdapter clientSilent = null;
+        List<IResource> toDelete = new ArrayList<>();
         try {
           for (int j = 0; j < children.length; j++) {
+            if (canceled.getAsBoolean()) throw new CancellationException();
             if (!children[j].getName().equals(".project")) { // $NON-NLS-1$
               if (clientSilent == null) clientSilent = SVNProviderPlugin.getPlugin().getSVNClient();
               ISVNInfo info = null;
@@ -327,15 +328,22 @@ public class CheckoutCommand implements ISVNCommand {
                 }
               } catch (MalformedURLException e1) {
               }
-              if (info != null) {
-                if (children[j].getLocation() == null || children[j].isLinked(IResource.CHECK_ANCESTORS))
-                  throw new IOException("Checkout cannot verify linked resource: " + children[j].getFullPath());
-                approval.verifyChild(children[j].getLocation().toFile().toPath(), canceled);
-                children[j].delete(true /* force */,
-                    (subMonitor != null) ? Policy.subMonitorFor(subMonitor, 100) : null);
-              }
+              if (info != null) toDelete.add(children[j]);
             }
           }
+          approval.verifyChildren(toDelete, canceled);
+          if (!toDelete.isEmpty()) approval.verifyRegisteredIdentity(canceled);
+          if (canceled.getAsBoolean()) throw new CancellationException();
+          // The full plan is safe. Recheck every child immediately before its removal,
+          // since an external process could still change a target after preflight.
+          if (RepositoryProvider.getProvider(project) != null) RepositoryProvider.unmap(project);
+          for (IResource child : toDelete) {
+            approval.verifyChildren(List.of(child), canceled);
+            child.delete(true /* force */,
+                (subMonitor != null) ? Policy.subMonitorFor(subMonitor, 100) : null);
+          }
+        } catch (CheckoutApproval.LinkedContentException e) {
+          throw new SVNException(Policy.bind("CheckoutCommand.linkedChild", e.path()), e);
         } finally {
           if (subMonitor != null) {
             subMonitor.done();

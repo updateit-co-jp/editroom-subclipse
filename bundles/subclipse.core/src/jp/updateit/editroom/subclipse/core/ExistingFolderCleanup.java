@@ -27,6 +27,11 @@ public final class ExistingFolderCleanup {
    */
   static void deleteConfirmed(Path folder, CheckoutFolderSnapshot approved, BooleanSupplier canceled)
       throws IOException {
+    deleteConfirmed(folder, approved, canceled, false);
+  }
+
+  static void deleteConfirmed(Path folder, CheckoutFolderSnapshot approved, BooleanSupplier canceled,
+      boolean parentNeedsBirthTimeProof) throws IOException {
     CheckoutFolderSnapshot.checkCanceled(canceled);
     approved.verify(folder, canceled);
     if (!approved.exists()) throw CheckoutFolderSnapshot.changed(folder);
@@ -34,6 +39,9 @@ public final class ExistingFolderCleanup {
     Path moved = quarantine.resolve("original");
     boolean isolated = false;
     try {
+      if (parentNeedsBirthTimeProof || approved.needsBirthTimeProof())
+        approved.verifyBirthTimeSupport(quarantine);
+      CheckoutFolderSnapshot.checkCanceled(canceled);
       Files.move(folder, moved, StandardCopyOption.ATOMIC_MOVE);
       isolated = true;
       approved.verify(moved, canceled);

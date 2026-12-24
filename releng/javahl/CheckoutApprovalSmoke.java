@@ -6,6 +6,7 @@ package jp.updateit.subclipse.p2smoke;
 
 import java.nio.file.*;
 import java.util.Map;
+import java.util.Arrays;
 import jp.updateit.editroom.subclipse.core.CheckoutApproval;
 import jp.updateit.subclipse.core.*;
 import jp.updateit.subclipse.core.commands.CheckoutCommand;
@@ -14,6 +15,7 @@ import org.eclipse.core.runtime.IProgressMonitor;
 import org.eclipse.core.runtime.NullProgressMonitor;
 import org.eclipse.core.runtime.IPath;
 import org.tigris.subversion.svnclientadapter.SVNUrl;
+import org.tigris.subversion.svnclientadapter.ISVNClientAdapter;
 /** Run only in the disposable workspace and repository created by test_linux_eclipse.py. */
 final class CheckoutApprovalSmoke {
   private final Path temp;
@@ -75,6 +77,56 @@ final class CheckoutApprovalSmoke {
     checkout(registered, null, capture(registered, null));
     check(Files.isRegularFile(original.resolve(sample)) && Files.isRegularFile(original.resolve(".project")),
         "confirmed registered project checkout");
+    testRegisteredLinkedChild();
     System.out.println("PASS ALL CHECKOUT APPROVALS");
   }
+
+  /** A later linked child must prevent deletion of an earlier ordinary child. */
+  private void testRegisteredLinkedChild() throws Exception {
+    Path seed = Files.createDirectory(temp.resolve("approval-links-seed"));
+    Files.writeString(Files.createDirectory(seed.resolve("candidate-a")).resolve("file"), "repository");
+    Files.writeString(Files.createDirectory(seed.resolve("candidate-b")).resolve("file"), "repository");
+    Path repo = temp.resolve("approval-links-repo");
+    SVNUrl url = new SVNUrl(repo.toUri().toASCIIString().replaceFirst("/$", ""));
+    var manager = SVNProviderPlugin.getPlugin().getSVNClientManager();
+    var client = manager.getSVNClient();
+    try {
+      client.createRepository(repo.toFile(), ISVNClientAdapter.REPOSITORY_FSTYPE_FSFS);
+      client.doImport(seed.toFile(), url, "approval link fixture", true);
+    } finally {
+      manager.returnSVNClient(client);
+    }
+    trunk = SVNProviderPlugin.getPlugin().getRepository(url.toString()).getRootFolder();
+
+    IProject project = project("linked");
+    project.create(null);
+    project.open(null);
+    Path folder = project.getLocation().toFile().toPath();
+    Files.writeString(Files.createDirectory(folder.resolve("candidate-a")).resolve("file"), "local-a");
+    Files.writeString(Files.createDirectory(folder.resolve("candidate-b")).resolve("file"), "local-b");
+    project.refreshLocal(IResource.DEPTH_INFINITE, null);
+    // Use the actual Eclipse member order, so the ordinary candidate precedes the linked one.
+    IResource[] candidates = Arrays.stream(project.members())
+        .filter(r -> r.getName().startsWith("candidate-")).toArray(IResource[]::new);
+    check(candidates.length == 2, "registered link fixture has two cleanup candidates");
+    Path earlier = candidates[0].getLocation().toFile().toPath();
+    Path later = candidates[1].getLocation().toFile().toPath();
+    Path outside = Files.writeString(temp.resolve("approval-link-outside"), "outside");
+    Path link = Files.createSymbolicLink(later.resolve("link"), outside);
+    project.refreshLocal(IResource.DEPTH_INFINITE, null);
+    String earlierContents = Files.readString(earlier.resolve("file"));
+    String laterContents = Files.readString(later.resolve("file"));
+    try {
+      checkout(project, null, capture(project, null));
+      throw new AssertionError("checkout accepted a planned registered linked child deletion");
+    } catch (SVNException expected) {
+      check(expected.getMessage().contains(link.toString()), "checkout reports the precise linked child");
+      check(Files.readString(earlier.resolve("file")).equals(earlierContents)
+          && Files.readString(later.resolve("file")).equals(laterContents)
+          && Files.isSymbolicLink(link) && Files.readString(outside).equals("outside")
+          && !Files.exists(folder.resolve(".svn")),
+          "registered checkout detects linked child before either candidate is deleted");
+    }
+  }
+
 }

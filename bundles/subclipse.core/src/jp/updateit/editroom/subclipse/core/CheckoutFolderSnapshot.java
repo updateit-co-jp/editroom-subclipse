@@ -30,39 +30,51 @@ final class CheckoutFolderSnapshot {
 
   private static final Path ROOT = Path.of("");
   private final Map<Path, Entry> entries;
+  private final AttributeReader reader;
 
-  private CheckoutFolderSnapshot(Map<Path, Entry> entries) {
+  @FunctionalInterface
+  interface AttributeReader {
+    BasicFileAttributes read(Path path) throws IOException;
+  }
+
+  private CheckoutFolderSnapshot(Map<Path, Entry> entries, AttributeReader reader) {
     this.entries = Map.copyOf(entries);
+    this.reader = reader;
   }
 
   static CheckoutFolderSnapshot capture(Path root, BooleanSupplier canceled) throws IOException {
+    return capture(root, canceled, CheckoutFolderSnapshot::attributes);
+  }
+
+  static CheckoutFolderSnapshot capture(Path root, BooleanSupplier canceled, AttributeReader reader)
+      throws IOException {
     Map<Path, Entry> entries = new HashMap<>();
     BasicFileAttributes attrs;
     try {
-      attrs = attributes(root);
+      attrs = reader.read(root);
     } catch (NoSuchFileException e) {
-      return new CheckoutFolderSnapshot(entries);
+      return new CheckoutFolderSnapshot(entries, reader);
     }
     if (!attrs.isDirectory() || isLink(attrs)) throw new NotDirectoryException(root.toString());
-    capture(root, ROOT, attrs, entries, canceled);
-    return new CheckoutFolderSnapshot(entries);
+    capture(root, ROOT, attrs, entries, canceled, reader);
+    return new CheckoutFolderSnapshot(entries, reader);
   }
 
   private static void capture(Path root, Path relative, BasicFileAttributes attrs,
-      Map<Path, Entry> entries, BooleanSupplier canceled) throws IOException {
+      Map<Path, Entry> entries, BooleanSupplier canceled, AttributeReader reader) throws IOException {
     checkCanceled(canceled);
     Path path = root.resolve(relative);
-    Entry before = entry(path, attrs, canceled);
+    Entry before = entry(path, attrs, canceled, reader);
     entries.put(relative, before);
     if (before.directory && !before.link) {
       try (DirectoryStream<Path> children = Files.newDirectoryStream(path)) {
         for (Path child : children) {
           Path name = relative.resolve(child.getFileName());
-          capture(root, name, attributes(child), entries, canceled);
+          capture(root, name, reader.read(child), entries, canceled, reader);
         }
       }
       // An addition/removal during enumeration invalidates the confirmation snapshot.
-      if (!before.equals(entry(path, attributes(path), canceled))) throw changed(path);
+      if (!before.equals(entry(path, reader.read(path), canceled, reader))) throw changed(path);
     }
   }
 
@@ -82,12 +94,12 @@ final class CheckoutFolderSnapshot {
 
   void verifyRoot(Path root, BooleanSupplier canceled) throws IOException {
     Entry expected = entries.get(ROOT);
-    if (expected == null || !sameIdentity(expected, entry(root, attributes(root), canceled)))
+    if (expected == null || !sameIdentity(expected, entry(root, reader.read(root), canceled, reader)))
       throw changed(root);
   }
 
   void verify(Path root, BooleanSupplier canceled) throws IOException {
-    if (!entries.equals(capture(root, canceled).entries)) throw changed(root);
+    if (!entries.equals(capture(root, canceled, reader).entries)) throw changed(root);
   }
 
   void verifySubtree(Path root, Path child, BooleanSupplier canceled) throws IOException {
@@ -95,7 +107,7 @@ final class CheckoutFolderSnapshot {
     if (relative.equals(ROOT) || relative.startsWith("..") || !entries.containsKey(relative))
       throw changed(child);
     Map<Path, Entry> actual = new HashMap<>();
-    capture(root, relative, attributes(child), actual, canceled);
+    capture(root, relative, reader.read(child), actual, canceled, reader);
     Map<Path, Entry> expected = new HashMap<>();
     entries.forEach((p, e) -> {
       if (p.startsWith(relative)) expected.put(p, e);
@@ -103,7 +115,30 @@ final class CheckoutFolderSnapshot {
     if (!expected.equals(actual)) throw changed(child);
     // Registered Eclipse-resource deletion is not our no-follow filesystem walk. A linked
     // subtree is therefore not a safe candidate for that deletion path.
-    if (expected.values().stream().anyMatch(Entry::link)) throw changed(child);
+    for (Map.Entry<Path, Entry> item : expected.entrySet()) {
+      if (item.getValue().link) {
+        throw new CheckoutApproval.LinkedContentException(root.resolve(item.getKey()).toString());
+      }
+    }
+  }
+
+  boolean needsBirthTimeProof() {
+    return entries.values().stream().anyMatch(e -> e.directory && !e.link && e.key == null);
+  }
+
+  /**
+   * If no stable key is available, an apparent creation time that is really mtime is unsafe after
+   * our own removals. Check the provider on a private disposable directory on the same parent
+   * filesystem before deleting anything. If even this check is unsupported, fail closed.
+   */
+  void verifyBirthTimeSupport(Path probe) throws IOException {
+    BasicFileAttributes before = reader.read(probe);
+    long future = Math.max(before.creationTime().toMillis(), before.lastModifiedTime().toMillis()) + 60_000;
+    Files.setLastModifiedTime(probe, FileTime.fromMillis(future));
+    BasicFileAttributes after = reader.read(probe);
+    if (!before.creationTime().equals(after.creationTime())
+        || before.lastModifiedTime().equals(after.lastModifiedTime()))
+      throw new IOException("Cannot verify stable directory identity (no file key or creation time)");
   }
 
   /** Only delete paths named in the confirmed snapshot, even during cleanup. */
@@ -116,7 +151,7 @@ final class CheckoutFolderSnapshot {
     Path path = root.resolve(relative);
     Entry expected = entries.get(relative);
     if (expected == null) throw changed(path);
-    Entry current = entry(path, attributes(path), canceled);
+    Entry current = entry(path, reader.read(path), canceled, reader);
     if (!expected.equals(current)) throw changed(path);
     if (expected.directory && !expected.link) {
       try (DirectoryStream<Path> children = Files.newDirectoryStream(path)) {
@@ -124,7 +159,7 @@ final class CheckoutFolderSnapshot {
       }
       // Our own child deletions change mtime/size. Check identity and type, and let
       // Files.delete refuse a nonempty directory should another entry have appeared.
-      current = entry(path, attributes(path), canceled);
+      current = entry(path, reader.read(path), canceled, reader);
       if (!sameIdentity(expected, current)) throw changed(path);
     }
     ExistingFolderCleanup.unlink(path, expected.link);
@@ -134,12 +169,23 @@ final class CheckoutFolderSnapshot {
   // A provider without file keys is checked using creation time and type, with content and
   // attributes independently verified before we start removing any approved entries.
   private static boolean sameIdentity(Entry a, Entry b) {
-    return java.util.Objects.equals(a.key, b.key) && a.created.equals(b.created)
+    return sameObject(a.key, a.created, b.key, b.created)
         && a.directory == b.directory && a.link == b.link;
   }
 
-  private static Entry entry(Path path, BasicFileAttributes attrs, BooleanSupplier canceled)
-      throws IOException {
+  /**
+   * BasicFileAttributes.creationTime may return mtime on filesystems without birth time.
+   * A stable key must take precedence when comparing identity after changing our own directory.
+   * If either read supplies a key, never silently downgrade to timestamps.
+   */
+  static boolean sameObject(Object firstKey, FileTime firstCreated, Object secondKey, FileTime secondCreated) {
+    if (firstKey != null || secondKey != null)
+      return firstKey != null && firstKey.equals(secondKey);
+    return firstCreated.equals(secondCreated);
+  }
+
+  private static Entry entry(Path path, BasicFileAttributes attrs, BooleanSupplier canceled,
+      AttributeReader reader) throws IOException {
     boolean link = isLink(attrs);
     if (!attrs.isDirectory() && !attrs.isSymbolicLink() && !attrs.isRegularFile())
       throw new IOException("Cannot verify special file: " + path);
@@ -159,7 +205,7 @@ final class CheckoutFolderSnapshot {
       } catch (NoSuchAlgorithmException e) {
         throw new IOException(e);
       }
-      BasicFileAttributes after = attributes(path);
+      BasicFileAttributes after = reader.read(path);
       if (!after.isRegularFile() || !java.util.Objects.equals(attrs.fileKey(), after.fileKey())
           || !attrs.creationTime().equals(after.creationTime())
           || !attrs.lastModifiedTime().equals(after.lastModifiedTime())
