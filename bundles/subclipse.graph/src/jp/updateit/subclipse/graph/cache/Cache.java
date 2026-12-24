@@ -5,9 +5,11 @@
 
 package jp.updateit.subclipse.graph.cache;
 
+import java.io.EOFException;
 import java.io.File;
 import java.io.IOException;
 import java.io.RandomAccessFile;
+import java.io.UTFDataFormatException;
 import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.AtomicMoveNotSupportedException;
@@ -44,10 +46,15 @@ public class Cache {
   private List children = new ArrayList();
   private int level;
   private long refreshRevision;
+  private long recordStart;
 
   // used in updates
   private RandomAccessFile revisionsRaf = null;
   private RandomAccessFile logMessagesRaf = null;
+  // ends of the last complete record while appending; -1 when not appending
+  private long completeRevisions = -1;
+  private long completeLogMessages = -1;
+  private RuntimeException updateFailure;
 
   // used in refresh
   private File revisionsTempFile;
@@ -293,8 +300,57 @@ public class Cache {
     closeFile(logMessagesRaf);
   }
 
+  /**
+   * Remove an unfinished record left at the end by a crash or by an earlier version. Its revision
+   * is then fetched again. Normally only the last indexed record is read.
+   * Must not run while another task appends to this cache.
+   */
+  public void discardIncompleteTail() {
+    if (!revisionsFile.exists() && !logMessagesFile.exists()) return;
+    try (RandomAccessFile revisions = new RandomAccessFile(revisionsFile, "rw");
+        RandomAccessFile messages = new RandomAccessFile(logMessagesFile, "rw")) {
+      long records = revisions.length() / Long.BYTES;
+      long end = 0;
+      long next = -1; // start of the entry dropped before this one
+      for (; records > 0; records--) {
+        revisions.seek((records - 1) * Long.BYTES);
+        long start = revisions.readLong();
+        if (start >= 0 && start < messages.length()) {
+          end = endOfRecord(messages, start);
+          // An unindexed body can follow the last entry. Before a dropped entry, a complete record
+          // ends there or, where earlier versions also indexed its merged children, at the end of
+          // the file. Anything else is one of those children, not a record of its own.
+          if (end >= 0 && (next < 0 || end == next || end == messages.length())) break;
+          next = start;
+        }
+        end = 0;
+      }
+      if (revisions.length() != records * Long.BYTES) revisions.setLength(records * Long.BYTES);
+      if (messages.length() != end) messages.setLength(end);
+    } catch (IOException e) {
+      throw new CacheException("Error while repairing the revision graph cache", e);
+    }
+  }
+
+  /** The end of the record, or -1 if it is unfinished. Other read errors are not repairable. */
+  private long endOfRecord(RandomAccessFile messages, long start) throws IOException {
+    messages.seek(start);
+    try {
+      readNext(messages, true);
+      return messages.getFilePointer();
+    } catch (CacheException e) {
+      if (e.getCause() instanceof EOFException || e.getCause() instanceof UTFDataFormatException) {
+        return -1;
+      }
+      throw e;
+    }
+  }
+
   public void startUpdate() {
     level = 0;
+    children.clear();
+    writtenChildren.clear();
+    updateFailure = null;
     try {
       revisionsRaf = new RandomAccessFile(revisionsFile, "rw");
       logMessagesRaf = new RandomAccessFile(logMessagesFile, "rw");
@@ -302,6 +358,8 @@ public class Cache {
       if (refreshRevision == 0) {
         revisionsRaf.seek(revisionsRaf.length());
         logMessagesRaf.seek(logMessagesRaf.length());
+        completeRevisions = revisionsRaf.length();
+        completeLogMessages = logMessagesRaf.length();
       }
     } catch (IOException e) {
       throw new CacheException("Error while opening file", e);
@@ -363,7 +421,8 @@ public class Cache {
     // "+revisionsRaf.getFilePointer());
     // Nested merge history is stored inside the enclosing record, not in the
     // revision index (which has exactly one offset per repository revision).
-    if (level == 0) revRaf.writeLong(fp);
+    // The offset is written last, by completeRecord, once the whole record exists.
+    if (level == 0) recordStart = fp;
     logRaf.writeLong(revision);
     logRaf.writeLong(logMessage.getDate().getTime());
     logRaf.writeUTF(notNull(logMessage.getAuthor()));
@@ -406,11 +465,49 @@ public class Cache {
     }
   }
 
+  /** Index a record only after its body, including merged children, has been written. */
+  private void completeRecord(boolean writingTempFile) throws IOException {
+    (writingTempFile ? revisionsTempRaf : revisionsRaf).writeLong(recordStart);
+    if (!writingTempFile && completeRevisions >= 0) {
+      completeRevisions = revisionsRaf.getFilePointer();
+      completeLogMessages = logMessagesRaf.getFilePointer();
+    }
+  }
+
+  /**
+   * End an update, dropping a record that was interrupted. Complete records are kept.
+   *
+   * @throws CacheException also if an earlier call to update failed
+   */
   public void finishUpdate() {
-    closeFile(revisionsRaf);
-    closeFile(logMessagesRaf);
-    revisionsRaf = null;
-    logMessagesRaf = null;
+    try {
+      if (completeRevisions >= 0) {
+        // Attempt both, so that a failure on one file leaves less for the next repair.
+        try {
+          revisionsRaf.setLength(completeRevisions);
+        } finally {
+          logMessagesRaf.setLength(completeLogMessages);
+        }
+      }
+    } catch (IOException e) {
+      throw new CacheException("Error while discarding an interrupted log message", e);
+    } finally {
+      completeRevisions = -1;
+      completeLogMessages = -1;
+      try {
+        closeFile(revisionsRaf);
+      } finally {
+        revisionsRaf = null;
+        try {
+          closeFile(logMessagesRaf);
+        } finally {
+          logMessagesRaf = null;
+        }
+      }
+    }
+    if (updateFailure != null) {
+      throw new CacheException("Error while saving log message", updateFailure);
+    }
   }
 
   public void finishTempUpdate() {
@@ -427,7 +524,16 @@ public class Cache {
   }
 
   public void update(ISVNLogMessage logMessage) {
-    update(logMessage, false);
+    // A client might not stop at an exception from its callback. Never continue after a gap.
+    if (updateFailure != null) {
+      throw new CacheException("Error while saving log message", updateFailure);
+    }
+    try {
+      update(logMessage, false);
+    } catch (RuntimeException e) {
+      updateFailure = e;
+      throw e;
+    }
   }
 
   public void update(ISVNLogMessage logMessage, boolean writingTempFile) {
@@ -436,6 +542,7 @@ public class Cache {
         if (level == 1) {
           writeChildren(level, writingTempFile);
           children.clear();
+          completeRecord(writingTempFile);
         }
         level--;
       } else {
@@ -444,6 +551,7 @@ public class Cache {
           //					dump(logMessage, level);
         } else if (level == 0) {
           writeLogMessage(logMessage, level, writingTempFile);
+          if (!logMessage.hasChildren()) completeRecord(writingTempFile);
           //					dump(logMessage, level);
         }
 

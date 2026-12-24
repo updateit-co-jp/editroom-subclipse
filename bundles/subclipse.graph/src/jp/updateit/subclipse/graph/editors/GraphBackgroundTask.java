@@ -8,8 +8,11 @@ package jp.updateit.subclipse.graph.editors;
 import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.locks.ReentrantLock;
 import org.eclipse.core.resources.IResource;
 import org.eclipse.core.runtime.IProgressMonitor;
+import org.eclipse.core.runtime.OperationCanceledException;
 import org.eclipse.gef.GraphicalViewer;
 import org.eclipse.swt.widgets.Display;
 import org.eclipse.ui.IWorkbenchPage;
@@ -43,6 +46,8 @@ public class GraphBackgroundTask extends SVNOperation {
   private boolean getNewRevisions = true;
   private Graph graph;
 
+  private static final ReentrantLock CACHE_LOCK = new ReentrantLock();
+
   private static final int TOTAL_STEPS = Integer.MAX_VALUE;
   private static final int SHORT_TASK_STEPS = TOTAL_STEPS / 50; // 2%
   private static final int VERY_LONG_TASK = TOTAL_STEPS / 2; // 50%
@@ -74,8 +79,19 @@ public class GraphBackgroundTask extends SVNOperation {
     this.getNewRevisions = getNewRevisions;
   }
 
+  /**
+   * Graphs of the same repository share a cache and run as concurrent jobs. Without this lock,
+   * one job could append to, or repair, a record that another job is still writing.
+   */
+  private static void lockCaches(IProgressMonitor monitor) throws InterruptedException {
+    while (!CACHE_LOCK.tryLock(200, TimeUnit.MILLISECONDS)) {
+      if (monitor.isCanceled()) throw new OperationCanceledException();
+    }
+  }
+
   protected void execute(IProgressMonitor monitor) throws SVNException, InterruptedException {
     boolean error = false;
+    boolean locked = false;
     Cache cache = null;
     monitor.beginTask("Calculating graph information", TOTAL_STEPS);
     monitor.worked(SHORT_TASK_STEPS);
@@ -104,6 +120,9 @@ public class GraphBackgroundTask extends SVNOperation {
       monitor.worked(SHORT_TASK_STEPS);
 
       // update the cache
+      lockCaches(monitor);
+      locked = true;
+      cache.discardIncompleteTail();
       long latestRevisionStored = cache.getLatestRevision();
       monitor.setTaskName("Connecting to the repository");
       // TODO: try-catch this line and make it work off-line
@@ -151,33 +170,42 @@ public class GraphBackgroundTask extends SVNOperation {
       } else {
         monitor.worked(VERY_LONG_TASK);
       }
+      CACHE_LOCK.unlock();
+      locked = false;
       if (editor != null) {
         if (error == true || monitor.isCanceled()) {
-          if (refreshRevision == null && refreshRevisions == null) {
-            Display.getDefault()
-                .syncExec(
-                    new Runnable() {
-                      public void run() {
-                        IWorkbenchWindow window = editor.getEditorSite().getWorkbenchWindow();
-                        IWorkbenchPage page = window.getActivePage();
-                        page.activate(editor);
-                        page.closeEditor(editor, false);
-                      }
-                    });
-          }
+          closeInitialEditor();
         } else {
           updateView(monitor, cache, path, revision);
         }
       }
       monitor.done();
+    } catch (OperationCanceledException e) {
+      closeInitialEditor(); // canceled while waiting for another graph
     } catch (Exception e) {
       Activator.handleError(e);
       Activator.showErrorDialog("Calculate Revision Graph Information", e, false);
       return;
     } finally {
+      if (locked) CACHE_LOCK.unlock();
       if (cache != null) cache.close();
       SVNProviderPlugin.getPlugin().getSVNClientManager().returnSVNClient(client);
     }
+  }
+
+  /** Without a loaded graph there is nothing to show. A failed refresh keeps the current one. */
+  private void closeInitialEditor() {
+    if (editor == null || refreshRevision != null || refreshRevisions != null) return;
+    Display.getDefault()
+        .syncExec(
+            new Runnable() {
+              public void run() {
+                IWorkbenchWindow window = editor.getEditorSite().getWorkbenchWindow();
+                IWorkbenchPage page = window.getActivePage();
+                page.activate(editor);
+                page.closeEditor(editor, false);
+              }
+            });
   }
 
   /**
@@ -199,19 +227,33 @@ public class GraphBackgroundTask extends SVNOperation {
       end = SVNRevision.HEAD;
     }
     CallbackUpdater callbackUpdater = new CallbackUpdater(cache, monitor, unitWork, client);
-    cache.startUpdate();
-    client.getLogMessages(
-        repository,
-        start,
-        start,
-        end,
-        false,
-        true,
-        0,
-        includeMergedRevisions,
-        ISVNClientAdapter.DEFAULT_LOG_PROPERTIES,
-        callbackUpdater);
-    cache.finishUpdate();
+    Throwable failure = null;
+    try {
+      cache.startUpdate();
+      client.getLogMessages(
+          repository,
+          start,
+          start,
+          end,
+          false,
+          true,
+          0,
+          includeMergedRevisions,
+          ISVNClientAdapter.DEFAULT_LOG_PROPERTIES,
+          callbackUpdater);
+    } catch (Throwable e) {
+      failure = e;
+      throw e;
+    } finally {
+      // Also after a cancellation or an error: keep complete records and drop an unfinished one,
+      // so that the next attempt continues from there.
+      try {
+        cache.finishUpdate();
+      } catch (RuntimeException e) {
+        if (failure == null) throw e;
+        if (failure != e) failure.addSuppressed(e);
+      }
+    }
   }
 
   //	private void serialize(Graph graph) {
