@@ -13,7 +13,9 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.Iterator;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import org.eclipse.core.resources.IResource;
 import org.eclipse.core.resources.ResourcesPlugin;
 import org.eclipse.core.runtime.IProgressMonitor;
@@ -487,39 +489,24 @@ public class Cache {
           ISVNLogMessage lm = buffer[k];
           //					System.out.println("revision: "+lm.getRevision().getNumber());
 
-          // It iterates over all changed paths
-          ISVNLogMessageChangePath[] changedPaths = lm.getChangedPaths();
-          for (int n = 0; n < changedPaths.length; n++) {
-            ISVNLogMessageChangePath cp = changedPaths[n];
-
-            /*
-             * It is only interested on 'A' actions.
-             * If copySrcPath is not null it compares the paths to know
-             * if the changedPath is equals or parent to the current path.
-             * For example if it is finding the root node for /branches/a/foo.txt
-             * "A /branches/a from /trunk"
-             * In this case /branches/a is parent of /branches/a/foo.txt
-             * so now we know that /branches/a/foo.txt was copied from /trunk/foo.txt
-             * If copySrcPath is null and the changed path is equal to the path
-             * we are looking for then we have found the root node.
-             */
-            if (lm.getRevision().getNumber() <= revision && cp.getAction() == 'A') {
+          if (lm.getRevision().getNumber() <= revision) {
+            // A replacement starts a new lineage, just like an addition. When a
+            // directory was copied and a child replaced in the same commit, the
+            // most specific change determines that child's history.
+            ISVNLogMessageChangePath cp = structuralChange(lm.getChangedPaths(), path);
+            if (cp != null && cp.getAction() != 'D') {
               if (cp.getCopySrcPath() != null) {
-                if (isEqualsOrParent(cp.getPath(), path)) {
-                  revision = cp.getCopySrcRevision().getNumber();
-                  path = cp.getCopySrcPath() + path.substring(cp.getPath().length());
-                  // TODO: here I could seek to 'revision'
-                  // because all other revisions in between will be ignored
-                }
+                revision = cp.getCopySrcRevision().getNumber();
+                path = cp.getCopySrcPath() + path.substring(cp.getPath().length());
+              } else if (cp.getPath().equals(path)) {
+                Node node = new Node();
+                node.setPath(path);
+                node.setRevision(lm.getRevision().getNumber());
+                return node;
               } else {
-                if (cp.getPath().equals(path)) {
-                  revision = lm.getRevision().getNumber();
-
-                  Node node = new Node();
-                  node.setPath(path);
-                  node.setRevision(revision);
-                  return node;
-                }
+                // An unrelated directory creation cannot inherit its old children.
+                throw new CacheException("No creation revision for " + path + " at r"
+                    + lm.getRevision().getNumber());
               }
             }
           }
@@ -599,6 +586,21 @@ public class Cache {
     }
   }
 
+  /** The deepest structural change determines a path's lineage in this revision. */
+  private static ISVNLogMessageChangePath structuralChange(
+      ISVNLogMessageChangePath[] changes, String path) {
+    ISVNLogMessageChangePath closest = null;
+    for (ISVNLogMessageChangePath cp : changes) {
+      char action = cp.getAction();
+      if ((action == 'A' || action == 'R' || action == 'D')
+          && isEqualsOrParent(cp.getPath(), path)
+          && (closest == null || closest.getPath().length() < cp.getPath().length())) {
+        closest = cp;
+      }
+    }
+    return closest;
+  }
+
   public Graph createGraph(String rootPath, long revision, WorkListener listener) {
     //		System.out.println("create graph");
     Graph graph = new Graph(rootPath);
@@ -618,54 +620,75 @@ public class Cache {
         ISVNLogMessageChangePath[] changedPaths = lm.getChangedPaths();
         String[] pa = graph.getPathsAsArray();
         Node node = null;
-        for (int n = 0; n < changedPaths.length; n++) {
-          ISVNLogMessageChangePath cp = changedPaths[n];
 
-          String nodePath = cp.getPath();
+        // Resolve all copied destinations against the branches as they existed
+        // before this revision. Copy-from revisions always precede this commit.
+        // Do this before ending replaced destinations, independently of log order.
+        Map<String, Node> copies = new LinkedHashMap<>();
+        Map<ISVNLogMessageChangePath, Node> lastByChange = new LinkedHashMap<>();
+        for (ISVNLogMessageChangePath cp : changedPaths) {
           String copySrcPath = cp.getCopySrcPath();
-
-          for (int i = 0; i < pa.length; i++) {
-            String branchPath = pa[i];
-
-            //					System.out.println();
-            //					System.out.println(node.getRevision());
-            //					System.out.println("cpsrc: "+copySrcPath);
-            //					System.out.println("nodep: "+nodePath);
-            //					System.out.println("brnch: "+branchPath);
-
-            if (copySrcPath == null) {
-              if ((cp.getAction() == 'A' && nodePath.equals(branchPath))
-                  || (cp.getAction() == 'D' && isEqualsOrParent(nodePath, branchPath))
-                  || (cp.getAction() == 'M' && nodePath.equals(branchPath))) {
-
-                Branch branch = graph.getBranch(branchPath);
-                if (branch.isEnded()) {
-                  // the branch was ended with a D action
-                  continue;
-                }
-                node = toNode(lm, cp);
-                node.setParent(branch.getLastNode());
-                branch.addNode(node);
-                if (node.getAction() == 'D') {
-                  branch.end();
-                }
-              }
-            } else if (copySrcPath != null && isEqualsOrParent(copySrcPath, branchPath)) {
-              Branch branch = graph.getBranch(branchPath);
-              Node source = branch.getSource(cp.getCopySrcRevision().getNumber());
-              if (source == null) continue;
-              node = toNode(lm, cp);
-              node.setSource(source);
-              String path = nodePath + branchPath.substring(copySrcPath.length());
-              Branch newBranch = graph.getBranch(path);
-              if (newBranch == null) {
-                newBranch = graph.addBranch(path);
-              }
-              newBranch.addNode(node);
-            }
+          if (copySrcPath == null) continue;
+          for (String branchPath : pa) {
+            if (!isEqualsOrParent(copySrcPath, branchPath)) continue;
+            String path = cp.getPath() + branchPath.substring(copySrcPath.length());
+            // Explicit child changes override a copy of an ancestor directory.
+            if (structuralChange(changedPaths, path) != cp) continue;
+            Node source = graph.getBranch(branchPath).getSource(cp.getCopySrcRevision().getNumber());
+            if (source == null || source.getAction() == 'D') continue;
+            node = toNode(lm, cp);
+            node.setSource(source);
+            copies.put(path, node);
+            lastByChange.put(cp, node);
           }
         }
 
+        for (String branchPath : pa) {
+          Branch branch = graph.getBranch(branchPath);
+          if (copies.containsKey(branchPath) || branch.isEnded()) continue;
+          ISVNLogMessageChangePath cp = structuralChange(changedPaths, branchPath);
+          if (cp == null) {
+            for (ISVNLogMessageChangePath change : changedPaths) {
+              if (change.getAction() == 'M' && change.getPath().equals(branchPath)) {
+                cp = change;
+                break;
+              }
+            }
+          }
+          if (cp == null) continue;
+          char action = cp.getAction();
+          if (action == 'R' && !branch.getNodes().isEmpty()) {
+            // The new node is unrelated to the graph's lineage. Represent the
+            // removal of the old item; do not follow edits to its replacement.
+            node = toNode(lm, new LogMessageChangePath('D', cp.getPath(), null, 0));
+          } else if (cp.getCopySrcPath() == null
+              && (action == 'D' || cp.getPath().equals(branchPath))) {
+            node = toNode(lm, cp);
+          } else {
+            continue;
+          }
+          node.setParent(branch.getLastNode());
+          branch.addNode(node);
+          lastByChange.put(cp, node);
+          if (node.getAction() == 'D') branch.end();
+        }
+
+        for (Map.Entry<String, Node> copy : copies.entrySet()) {
+          Branch branch = graph.getBranch(copy.getKey());
+          if (branch == null) branch = graph.addBranch(copy.getKey());
+          node = copy.getValue();
+          // The copy source, not the previous occupant of this path, is the
+          // predecessor. A replacement of an existing branch has no parent edge.
+          branch.addNode(node);
+        }
+
+        // Preserve the existing merged-revision target selection by changed-path
+        // order, rather than accidentally preferring a copy just because it was
+        // installed after the other branch updates.
+        node = null;
+        for (ISVNLogMessageChangePath cp : changedPaths) {
+          if (lastByChange.containsKey(cp)) node = lastByChange.get(cp);
+        }
         if (node != null && lm.hasChildren()) {
           ISVNLogMessage[] cm = lm.getChildMessages();
           for (int i = 0; i < cm.length; i++) {
