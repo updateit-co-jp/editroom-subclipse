@@ -14,11 +14,16 @@ import java.util.Arrays;
 import java.util.Comparator;
 import java.util.Date;
 import java.util.List;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 import jp.updateit.subclipse.graph.cache.Cache;
 import jp.updateit.subclipse.graph.cache.CacheException;
 import jp.updateit.subclipse.graph.cache.LogMessage;
 import jp.updateit.subclipse.graph.cache.LogMessageChangePath;
 import org.eclipse.core.runtime.NullProgressMonitor;
+import org.eclipse.core.runtime.OperationCanceledException;
 import org.tigris.subversion.svnclientadapter.ISVNClientAdapter;
 import org.tigris.subversion.svnclientadapter.ISVNLogMessage;
 import org.tigris.subversion.svnclientadapter.ISVNLogMessageCallback;
@@ -49,6 +54,7 @@ public final class GraphHistoryInterruptionTest {
         crashes(complete, merged);
       }
       legacyIndex();
+      concurrentGraphAccess();
     } finally {
       try (var paths = Files.walk(temp)) {
         for (Path p : paths.sorted(Comparator.reverseOrder()).toList()) Files.delete(p);
@@ -157,6 +163,85 @@ public final class GraphHistoryInterruptionTest {
         "legacy record was cut");
     check(Arrays.equals(index, Files.readAllBytes(complete.resolve("revisions"))),
         "legacy index was not repaired");
+  }
+
+  /** A reader cannot see the body of an in-flight append, and UI cache clearing never waits. */
+  private static void concurrentGraphAccess() throws Exception {
+    Path repo = newCache();
+    Cache writer = cache(repo);
+    writer.startUpdate();
+    writer.update(log(1, false));
+    writer.finishUpdate();
+    var pool = Executors.newSingleThreadExecutor();
+    CountDownLatch waiting = new CountDownLatch(1);
+    Cache.lockCaches(new NullProgressMonitor());
+    try {
+      writer.startUpdate();
+      writer.update(log(2, true)); // partial record: no merged child count written yet
+
+      var reader = pool.submit(() -> {
+        check(!Cache.tryLockForClear(), "UI cleared a cache during graph update");
+        waiting.countDown();
+        Cache.lockCaches(new NullProgressMonitor());
+        try {
+          Cache cache = cache(repo);
+          cache.discardIncompleteTail();
+          var root = cache.findRootNodeForRepositoryPath("/T", 2, null);
+          check(cache.createGraph(root.getPath(), root.getRevision(), null).getNodes().length == 2,
+              "reader saw a partial record");
+        } finally {
+          Cache.unlockCaches();
+        }
+        return null;
+      });
+      check(waiting.await(5, TimeUnit.SECONDS), "reader did not start");
+      try {
+        reader.get(300, TimeUnit.MILLISECONDS);
+        throw new AssertionError("reader ran during cache update");
+      } catch (TimeoutException expected) {
+        // It must wait for the final child and index entry.
+      }
+      writer.update(log(1, false));
+      writer.update(null);
+      writer.finishUpdate();
+      Cache.unlockCaches();
+      try {
+        reader.get(5, TimeUnit.SECONDS);
+      } finally {
+        Cache.lockCaches(new NullProgressMonitor());
+      }
+
+      CountDownLatch checkingCancel = new CountDownLatch(1);
+      NullProgressMonitor canceled = new NullProgressMonitor() {
+        @Override
+        public boolean isCanceled() {
+          checkingCancel.countDown();
+          return super.isCanceled();
+        }
+      };
+      var cancelledWaiter = pool.submit(() -> {
+        try {
+          Cache.lockCaches(canceled);
+          try {
+            throw new AssertionError("cancelled waiter acquired the lock");
+          } finally {
+            Cache.unlockCaches();
+          }
+        } catch (OperationCanceledException expected) {
+          return null;
+        }
+      });
+      check(checkingCancel.await(5, TimeUnit.SECONDS), "cancelled waiter did not start");
+      canceled.setCanceled(true);
+      cancelledWaiter.get(5, TimeUnit.SECONDS);
+    } finally {
+      writer.close();
+      Cache.unlockCaches();
+      pool.shutdownNow();
+      check(pool.awaitTermination(5, TimeUnit.SECONDS), "reader did not terminate");
+    }
+    check(Cache.tryLockForClear(), "cache remains locked after completing graph operations");
+    Cache.unlockCaches();
   }
 
   private static Path newCache() throws Exception {

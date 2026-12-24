@@ -21,9 +21,12 @@ import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.locks.ReentrantLock;
 import org.eclipse.core.resources.IResource;
 import org.eclipse.core.resources.ResourcesPlugin;
 import org.eclipse.core.runtime.IProgressMonitor;
+import org.eclipse.core.runtime.OperationCanceledException;
 import jp.updateit.subclipse.core.SVNProviderPlugin;
 import jp.updateit.subclipse.graph.Activator;
 import org.tigris.subversion.svnclientadapter.ISVNClientAdapter;
@@ -37,6 +40,31 @@ import org.tigris.subversion.svnclientadapter.SVNUrl;
 public class Cache {
 
   private static final int MAX_LOG_MESSAGES = 1024;
+
+  // All graph jobs and the cache-clear action share this lock. A graph must
+  // read the same pair of files it just updated; even an unindexed partial
+  // append is visible to a reader that scans logMessages to EOF.
+  private static final ReentrantLock CACHE_LOCK = new ReentrantLock();
+
+  public static void lockCaches(IProgressMonitor monitor) throws InterruptedException {
+    while (!monitor.isCanceled()) {
+      if (CACHE_LOCK.tryLock(200, TimeUnit.MILLISECONDS)) {
+        if (!monitor.isCanceled()) return;
+        CACHE_LOCK.unlock();
+        break;
+      }
+    }
+    throw new OperationCanceledException();
+  }
+
+  /** The UI must not wait for a graph job that may itself need the UI thread. */
+  public static boolean tryLockForClear() {
+    return !CACHE_LOCK.isHeldByCurrentThread() && CACHE_LOCK.tryLock();
+  }
+
+  public static void unlockCaches() {
+    CACHE_LOCK.unlock();
+  }
 
   private File revisionsFile;
   private File logMessagesFile;

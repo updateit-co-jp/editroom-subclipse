@@ -8,8 +8,6 @@ package jp.updateit.subclipse.graph.editors;
 import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.concurrent.TimeUnit;
-import java.util.concurrent.locks.ReentrantLock;
 import org.eclipse.core.resources.IResource;
 import org.eclipse.core.runtime.IProgressMonitor;
 import org.eclipse.core.runtime.OperationCanceledException;
@@ -46,8 +44,6 @@ public class GraphBackgroundTask extends SVNOperation {
   private boolean getNewRevisions = true;
   private Graph graph;
 
-  private static final ReentrantLock CACHE_LOCK = new ReentrantLock();
-
   private static final int TOTAL_STEPS = Integer.MAX_VALUE;
   private static final int SHORT_TASK_STEPS = TOTAL_STEPS / 50; // 2%
   private static final int VERY_LONG_TASK = TOTAL_STEPS / 2; // 50%
@@ -79,18 +75,8 @@ public class GraphBackgroundTask extends SVNOperation {
     this.getNewRevisions = getNewRevisions;
   }
 
-  /**
-   * Graphs of the same repository share a cache and run as concurrent jobs. Without this lock,
-   * one job could append to, or repair, a record that another job is still writing.
-   */
-  private static void lockCaches(IProgressMonitor monitor) throws InterruptedException {
-    while (!CACHE_LOCK.tryLock(200, TimeUnit.MILLISECONDS)) {
-      if (monitor.isCanceled()) throw new OperationCanceledException();
-    }
-  }
-
   protected void execute(IProgressMonitor monitor) throws SVNException, InterruptedException {
-    boolean error = false;
+    Exception updateError = null;
     boolean locked = false;
     Cache cache = null;
     monitor.beginTask("Calculating graph information", TOTAL_STEPS);
@@ -116,12 +102,13 @@ public class GraphBackgroundTask extends SVNOperation {
           info.getUrl().toString().substring(info.getRepository().toString().length()));
 
       monitor.setTaskName("Initializating cache");
+      // Hold the lock from cache initialization through the last file read.
+      Cache.lockCaches(monitor);
+      locked = true;
       cache = getCache(info.getUuid());
       monitor.worked(SHORT_TASK_STEPS);
 
       // update the cache
-      lockCaches(monitor);
-      locked = true;
       cache.discardIncompleteTail();
       long latestRevisionStored = cache.getLatestRevision();
       monitor.setTaskName("Connecting to the repository");
@@ -163,31 +150,45 @@ public class GraphBackgroundTask extends SVNOperation {
                 refreshRevision, monitor, unitWork, includeMergedRevisions);
           }
         } catch (Exception e) {
-          Activator.handleError(e);
-          error = true;
-          Activator.showErrorDialog("Calculate Revision Graph Information", e, false);
+          updateError = e;
         }
       } else {
         monitor.worked(VERY_LONG_TASK);
       }
-      CACHE_LOCK.unlock();
+      if (editor != null && updateError == null && !monitor.isCanceled()) {
+        calculateGraph(monitor, cache, path, revision);
+      }
+      // Do not hold the cache while synchronously calling the UI thread.
+      Cache.unlockCaches();
       locked = false;
+      if (updateError != null) {
+        Activator.handleError(updateError);
+        Activator.showErrorDialog("Calculate Revision Graph Information", updateError, false);
+      }
       if (editor != null) {
-        if (error == true || monitor.isCanceled()) {
+        if (updateError != null || monitor.isCanceled()) {
           closeInitialEditor();
         } else {
-          updateView(monitor, cache, path, revision);
+          updateView(monitor);
         }
       }
       monitor.done();
     } catch (OperationCanceledException e) {
+      if (locked) {
+        Cache.unlockCaches();
+        locked = false;
+      }
       closeInitialEditor(); // canceled while waiting for another graph
     } catch (Exception e) {
+      if (locked) {
+        Cache.unlockCaches();
+        locked = false;
+      }
       Activator.handleError(e);
       Activator.showErrorDialog("Calculate Revision Graph Information", e, false);
       return;
     } finally {
-      if (locked) CACHE_LOCK.unlock();
+      if (locked) Cache.unlockCaches();
       if (cache != null) cache.close();
       SVNProviderPlugin.getPlugin().getSVNClientManager().returnSVNClient(client);
     }
@@ -268,7 +269,7 @@ public class GraphBackgroundTask extends SVNOperation {
   //		}
   //	}
 
-  private void updateView(IProgressMonitor monitor, Cache cache, String path, long revision) {
+  private void calculateGraph(IProgressMonitor monitor, Cache cache, String path, long revision) {
     monitor.setTaskName("Finding root node");
 
     int unitWork = TASK_STEPS / (int) (revision);
@@ -285,6 +286,9 @@ public class GraphBackgroundTask extends SVNOperation {
             root.getPath(), root.getRevision(), new WorkMonitorListener(monitor, unitWork));
     graph.setSelectedPath(path);
     graph.setSelectedRevision(revision);
+  }
+
+  private void updateView(IProgressMonitor monitor) {
     monitor.setTaskName("Drawing graph");
 
     Display.getDefault()
