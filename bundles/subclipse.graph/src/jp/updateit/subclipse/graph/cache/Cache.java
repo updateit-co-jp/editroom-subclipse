@@ -10,6 +10,9 @@ import java.io.IOException;
 import java.io.RandomAccessFile;
 import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.AtomicMoveNotSupportedException;
+import java.nio.file.Files;
+import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.Iterator;
@@ -71,153 +74,198 @@ public class Cache {
 
   public void refresh(
       List refreshedNodes, ISVNInfo info, IProgressMonitor monitor, int unitWorked) {
-    ISVNLogMessageCallback callback =
-        new ISVNLogMessageCallback() {
-          public void singleMessage(ISVNLogMessage message) {
-            update(message, true);
-          }
-        };
-
-    revisionsTempFile = new File(root, "revisionsTemp");
-    logMessagesTempFile = new File(root, "logMessagesTemp");
-    revisionsTempFile.delete();
-    logMessagesTempFile.delete();
-    try {
-      revisionsTempFile.createNewFile();
-      logMessagesTempFile.createNewFile();
-    } catch (IOException e) {
-      Activator.handleError(e);
-    }
-
-    List revisions = new ArrayList();
-    Iterator iter = refreshedNodes.iterator();
-    while (iter.hasNext()) {
-      Node node = (Node) iter.next();
-      revisions.add(Long.toString(node.getRevision()));
-    }
-
-    startTempUpdate();
-    RandomAccessFile file = null;
+    if (monitor.isCanceled()) return;
     ISVNClientAdapter client = null;
     try {
       client = SVNProviderPlugin.getPlugin().getSVNClient();
-      file = new RandomAccessFile(logMessagesFile, "r");
-      int revInt = new Long(getLatestRevision()).intValue();
-      while (file.getFilePointer() < file.length()) {
-        ISVNLogMessage lm = readNext(file, true);
-
-        level = 0;
-
-        int index = revisions.indexOf(lm.getRevision().toString());
-        if (index == -1) {
-          update(lm, true);
-          if (lm.hasChildren() && lm.getChildMessages() != null) {
-            updateChildren(lm, true);
-          }
-          monitor.worked(unitWorked / revInt);
-        } else {
-          Node updateNode = (Node) refreshedNodes.get(index);
-          SVNRevision updateRevision = new SVNRevision.Number(updateNode.getRevision());
-          client.getLogMessages(
-              new SVNUrl(info.getRepository() + updateNode.getPath()),
-              updateRevision,
-              updateRevision,
-              updateRevision,
-              false,
-              true,
-              0,
-              true,
-              ISVNClientAdapter.DEFAULT_LOG_PROPERTIES,
-              callback);
-          monitor.worked(unitWorked);
-          //					updateRevision = (ISVNLogMessage)refreshedMessages.get(index);
-          //					monitor.worked(unitWorked);
-        }
-        if (monitor.isCanceled()) {
-          break;
-        }
-      }
+      refresh(refreshedNodes, info, monitor, unitWorked, client);
+    } catch (CacheException e) {
+      throw e;
     } catch (Exception e) {
-
+      throw new CacheException("Could not refresh the revision graph cache", e);
     } finally {
-      closeFile(file);
-      SVNProviderPlugin.getPlugin().getSVNClientManager().returnSVNClient(client);
+      if (client != null) SVNProviderPlugin.getPlugin().getSVNClientManager().returnSVNClient(client);
     }
-    finishTempUpdate();
-    if (monitor.isCanceled()) {
-      revisionsTempFile.delete();
-      logMessagesTempFile.delete();
-      return;
+  }
+
+  // Accept the client separately so the same refresh logic can be tested with
+  // failures at the SVN boundary, without activating the Eclipse workbench.
+  void refresh(
+      List refreshedNodes, ISVNInfo info, IProgressMonitor monitor, int unitWorked,
+      ISVNClientAdapter client) {
+    List<String> revisions = new ArrayList<>();
+    for (Object item : refreshedNodes) {
+      revisions.add(Long.toString(((Node) item).getRevision()));
     }
-    revisionsFile.delete();
-    logMessagesFile.delete();
-    revisionsTempFile.renameTo(revisionsFile);
-    logMessagesTempFile.renameTo(logMessagesFile);
+    refreshRecords(revisions, monitor, unitWorked, (original, index) -> {
+      Node updateNode = (Node) refreshedNodes.get(index);
+      SVNRevision updateRevision = new SVNRevision.Number(updateNode.getRevision());
+      ISVNLogMessageCallback callback = message -> {
+        if (message != null && level == 0
+            && message.getRevision().getNumber() != original.getRevision().getNumber()) {
+          throw new CacheException("SVN returned a different revision while refreshing the graph");
+        }
+        update(message, true);
+      };
+      client.getLogMessages(
+          new SVNUrl(info.getRepository() + updateNode.getPath()),
+          updateRevision,
+          updateRevision,
+          updateRevision,
+          false,
+          true,
+          0,
+          true,
+          ISVNClientAdapter.DEFAULT_LOG_PROPERTIES,
+          callback);
+    });
   }
 
   public void refresh(List refreshedMessages, IProgressMonitor monitor, int unitWorked) {
-    revisionsTempFile = new File(root, "revisionsTemp");
-    logMessagesTempFile = new File(root, "logMessagesTemp");
-    revisionsTempFile.delete();
-    logMessagesTempFile.delete();
-    try {
-      revisionsTempFile.createNewFile();
-      logMessagesTempFile.createNewFile();
-    } catch (IOException e) {
-      Activator.handleError(e);
+    List<String> revisions = new ArrayList<>();
+    for (Object item : refreshedMessages) {
+      revisions.add(((ISVNLogMessage) item).getRevision().toString());
     }
+    refreshRecords(revisions, monitor, unitWorked,
+        (original, index) -> writeTempMessage((ISVNLogMessage) refreshedMessages.get(index)));
+  }
 
-    List revisions = new ArrayList();
-    Iterator iter = refreshedMessages.iterator();
-    while (iter.hasNext()) {
-      ISVNLogMessage message = (ISVNLogMessage) iter.next();
-      revisions.add(message.getRevision().toString());
+  @FunctionalInterface
+  private interface RefreshWriter {
+    void write(ISVNLogMessage original, int index) throws Exception;
+  }
+
+  private void writeTempMessage(ISVNLogMessage message) {
+    update(message, true);
+    if (message.hasChildren() && message.getChildMessages() != null) {
+      updateChildren(message, true);
     }
+  }
 
-    startTempUpdate();
-    RandomAccessFile file = null;
+  /**
+   * Stage both files, without touching the last usable cache. Failure to fetch,
+   * write or close either temporary file must not replace existing history.
+   */
+  private void refreshRecords(
+      List<String> revisions, IProgressMonitor monitor, int unitWorked, RefreshWriter writer) {
+    if (monitor.isCanceled() || revisions.isEmpty()) return;
+    java.nio.file.Path temp = null;
     try {
-      file = new RandomAccessFile(logMessagesFile, "r");
-      int revInt = new Long(getLatestRevision()).intValue();
-      while (file.getFilePointer() < file.length()) {
-        ISVNLogMessage lm = readNext(file, true);
-
-        level = 0;
-
-        ISVNLogMessage updateRevision = null;
-        int index = revisions.indexOf(lm.getRevision().toString());
-        if (index == -1) {
-          updateRevision = lm;
-          monitor.worked(unitWorked / revInt);
-        } else {
-          updateRevision = (ISVNLogMessage) refreshedMessages.get(index);
-          monitor.worked(unitWorked);
-          //					System.out.println("Update: " + updateRevision.getRevision() + " (level =" + level
-          // + ")");
+      temp = Files.createTempDirectory(root.toPath(), "refresh-");
+      revisionsTempFile = temp.resolve("revisions").toFile();
+      logMessagesTempFile = temp.resolve("logMessages").toFile();
+      final long latestRevision = getLatestRevision();
+      try {
+        startTempUpdate();
+        try (RandomAccessFile file = new RandomAccessFile(logMessagesFile, "r")) {
+          long records = 0;
+          long nested = 0;
+          while (!monitor.isCanceled() && file.getFilePointer() < file.length()) {
+            ISVNLogMessage lm = readNext(file, true);
+            if (lm.hasChildren()) nested += lm.getChildMessages().length;
+            level = 0;
+            children.clear();
+            long oldSize = revisionsTempRaf.length();
+            int index = revisions.indexOf(lm.getRevision().toString());
+            if (index == -1) {
+              writeTempMessage(lm);
+              monitor.worked((int) (unitWorked / Math.max(1L, latestRevision)));
+            } else {
+              writer.write(lm, index);
+              monitor.worked(unitWorked);
+            }
+            if (monitor.isCanceled()) break;
+            // A successful call can still return no messages (e.g. an inaccessible
+            // path), too many records, or an incomplete merge-history callback.
+            if (revisionsTempRaf.length() != oldSize + Long.BYTES || level > 0) {
+              throw new CacheException("Incomplete SVN log for revision " + lm.getRevision());
+            }
+            records++;
+          }
+          // Earlier versions also indexed nested merge history. The log itself is
+          // intact, so accept exactly that surplus; this refresh rebuilds the index.
+          if (!monitor.isCanceled() && records != latestRevision
+              && records + nested != latestRevision) {
+            throw new CacheException("Revision graph cache contains an incomplete index");
+          }
         }
-        update(updateRevision, true);
-        if (updateRevision.hasChildren() && updateRevision.getChildMessages() != null) {
-          updateChildren(updateRevision, true);
-        }
-        if (monitor.isCanceled()) {
-          break;
+      } finally {
+        finishTempUpdate();
+      }
+      if (!monitor.isCanceled()) replaceCacheFiles(temp);
+    } catch (CacheException e) {
+      throw e;
+    } catch (Exception e) {
+      throw new CacheException("Could not refresh the revision graph cache", e);
+    } finally {
+      if (temp != null) {
+        cleanupRefreshFile(temp.resolve("revisions"));
+        cleanupRefreshFile(temp.resolve("logMessages"));
+        // On a rollback failure, keep the remaining backup and its directory.
+        if (!Files.exists(temp.resolve("revisions.backup"))
+            && !Files.exists(temp.resolve("logMessages.backup"))) {
+          cleanupRefreshFile(temp);
         }
       }
-    } catch (Exception e) {
+    }
+  }
 
+  private void replaceCacheFiles(java.nio.file.Path temp) throws IOException {
+    java.nio.file.Path revisions = revisionsFile.toPath();
+    java.nio.file.Path messages = logMessagesFile.toPath();
+    java.nio.file.Path revisionsBackup = temp.resolve("revisions.backup");
+    java.nio.file.Path messagesBackup = temp.resolve("logMessages.backup");
+    boolean preserveBackup = false;
+    try {
+      // Prepare both recovery copies before changing either original.
+      Files.copy(revisions, revisionsBackup);
+      Files.copy(messages, messagesBackup);
+      try {
+        replaceCacheFile(revisionsTempFile.toPath(), revisions);
+        replaceCacheFile(logMessagesTempFile.toPath(), messages);
+      } catch (IOException | RuntimeException failure) {
+        // Even if the second move fails, the first file must not remain from the
+        // new generation. Roll back both; preserve a backup if restoration fails.
+        for (java.nio.file.Path[] pair : new java.nio.file.Path[][] {
+          {revisionsBackup, revisions}, {messagesBackup, messages}
+        }) {
+          try {
+            replaceCacheFile(pair[0], pair[1]);
+          } catch (IOException | RuntimeException rollback) {
+            preserveBackup = true;
+            failure.addSuppressed(rollback);
+          }
+        }
+        if (preserveBackup) {
+          throw new CacheException("Could not restore revision graph cache; backup retained in " + temp,
+              failure);
+        }
+        throw failure;
+      }
     } finally {
-      closeFile(file);
+      if (!preserveBackup) {
+        cleanupRefreshFile(revisionsBackup);
+        cleanupRefreshFile(messagesBackup);
+      }
     }
-    finishTempUpdate();
-    if (monitor.isCanceled()) {
-      revisionsTempFile.delete();
-      logMessagesTempFile.delete();
-      return;
+  }
+
+  // A single file replacement is atomic where the filesystem supports it.
+  // Both cache files are restored from backups if either replacement fails.
+  void replaceCacheFile(java.nio.file.Path source, java.nio.file.Path target) throws IOException {
+    try {
+      Files.move(source, target, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+    } catch (AtomicMoveNotSupportedException e) {
+      Files.move(source, target, StandardCopyOption.REPLACE_EXISTING);
     }
-    revisionsFile.delete();
-    logMessagesFile.delete();
-    revisionsTempFile.renameTo(revisionsFile);
-    logMessagesTempFile.renameTo(logMessagesFile);
+  }
+
+  private void cleanupRefreshFile(java.nio.file.Path path) {
+    try {
+      Files.deleteIfExists(path);
+    } catch (IOException | RuntimeException e) {
+      Activator.handleError(e);
+    }
   }
 
   private void updateChildren(ISVNLogMessage logMessage, boolean writingTempFile) {
@@ -262,6 +310,8 @@ public class Cache {
 
   public void startTempUpdate() {
     level = 0;
+    children.clear();
+    writtenChildren.clear();
     try {
       revisionsTempRaf = new RandomAccessFile(revisionsTempFile, "rw");
       logMessagesTempRaf = new RandomAccessFile(logMessagesTempFile, "rw");
@@ -311,7 +361,9 @@ public class Cache {
     // "+revisionsTempRaf.getFilePointer());
     //		else System.out.println("writing rev "+revision+" at "+fp+"
     // "+revisionsRaf.getFilePointer());
-    revRaf.writeLong(fp);
+    // Nested merge history is stored inside the enclosing record, not in the
+    // revision index (which has exactly one offset per repository revision).
+    if (level == 0) revRaf.writeLong(fp);
     logRaf.writeLong(revision);
     logRaf.writeLong(logMessage.getDate().getTime());
     logRaf.writeUTF(notNull(logMessage.getAuthor()));
@@ -362,10 +414,16 @@ public class Cache {
   }
 
   public void finishTempUpdate() {
-    closeFile(revisionsTempRaf);
-    closeFile(logMessagesTempRaf);
-    revisionsTempRaf = null;
-    logMessagesTempRaf = null;
+    try {
+      closeFile(revisionsTempRaf);
+    } finally {
+      revisionsTempRaf = null;
+      try {
+        closeFile(logMessagesTempRaf);
+      } finally {
+        logMessagesTempRaf = null;
+      }
+    }
   }
 
   public void update(ISVNLogMessage logMessage) {

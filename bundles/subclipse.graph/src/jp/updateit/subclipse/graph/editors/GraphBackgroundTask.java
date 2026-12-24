@@ -149,7 +149,8 @@ public class GraphBackgroundTask extends SVNOperation {
             refreshedNodes.add(refreshNode);
             cache.refresh(refreshedNodes, info, monitor, unitWork);
           }
-          if (getNewRevisions) {
+          // Do not return here: a cancelled initial load must still close its editor.
+          if (getNewRevisions && !monitor.isCanceled()) {
             CallbackUpdater callbackUpdater = new CallbackUpdater(cache, monitor, unitWork, client);
             cache.startUpdate();
             client.getLogMessages(
