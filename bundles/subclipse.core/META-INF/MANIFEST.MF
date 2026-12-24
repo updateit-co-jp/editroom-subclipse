@@ -16,7 +16,8 @@ Import-Package: org.eclipse.core.commands.operations;resolution:=optional,
  org.eclipse.ltk.core.refactoring;resolution:=optional,
  org.eclipse.ltk.core.refactoring.history;resolution:=optional
 Bundle-ActivationPolicy: lazy
-Export-Package: jp.updateit.subclipse.core,
+Export-Package: jp.updateit.editroom.subclipse.core;x-friends:="jp.updateit.subclipse.ui",
+ jp.updateit.subclipse.core,
  jp.updateit.subclipse.core.client,
  jp.updateit.subclipse.core.commands,
  jp.updateit.subclipse.core.history,
