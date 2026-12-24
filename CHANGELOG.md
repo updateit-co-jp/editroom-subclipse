@@ -8,6 +8,8 @@
 - **本家 4.3.x からの移行。** 本家とは別製品で、上書き更新・同じ Eclipse への併設は対象外です。別の Eclipse で試すか、既存の Eclipse では本家 Subclipse をアンインストールして再起動してから導入してください。作業コピーは削除しません。以前のプレリリースからも一度アンインストールして入れ直します。[導入手順](README.md#インストール) ／ [製品 ID と注意点](docs/fork-identity.md)
 - **SVN 注釈の文字コード。** 同梱 JavaHL は、選んだ終了リビジョンの `svn:mime-type` にある `charset` を優先します。指定がなければ、作業コピーでは Eclipse のファイルのテキスト・エンコードを使い、リポジトリ履歴は UTF-8 で読みます。その履歴で読めない箇所だけが置換文字になり、各行の著者とリビジョンは残ります。プロパティや作業コピーの設定と内容が一致しない場合はエラーを示します。[注釈の文字コード](README.md#svn-注釈の文字コード)
 
+- **Revision Graph の両方の更新。** 最新リビジョンまで取得済みの場合は履歴を重複して追加せず、その後のコミットも表示します。以前の版で重複が生じた場合は、SVN リポジトリー・ビューで対象リポジトリーを右クリックして「リビジョングラフのキャッシュを消去」を実行し、グラフを開き直してください。SVN のリポジトリーや作業コピーは削除しません。
+
 ### 上流 4.3.4 の後に取り込まれた変更
 
 * SVNPluginAction delegates not notified of selection change after first instance of commit dialog [#279](https://github.com/subclipse/subclipse/pull/279)
