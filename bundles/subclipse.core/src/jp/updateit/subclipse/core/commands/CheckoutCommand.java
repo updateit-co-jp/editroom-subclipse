@@ -32,6 +32,7 @@ import org.eclipse.core.runtime.IPath;
 import org.eclipse.core.runtime.IProgressMonitor;
 import org.eclipse.team.core.RepositoryProvider;
 import org.eclipse.team.core.TeamException;
+import jp.updateit.editroom.subclipse.core.ExistingFolderCleanup;
 import jp.updateit.subclipse.core.ISVNCoreConstants;
 import jp.updateit.subclipse.core.ISVNRemoteFolder;
 import jp.updateit.subclipse.core.ISVNRunnable;
@@ -54,7 +55,8 @@ import jp.updateit.editroom.subclipse.core.CheckoutApproval;
  * out into the corresponding project. You can use getProject to get a project for a given remote
  * Folder
  *
- * <p>Existing target contents are only overwritten with an explicit CheckoutApproval.
+ * <p>Existing target contents are only overwritten with an explicit CheckoutApproval;
+ * unregistered folders are isolated and cleaned by {@link ExistingFolderCleanup}.
  *
  * @author cedric chabanois (cchab at tigris.org)
  */
