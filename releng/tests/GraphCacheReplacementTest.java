@@ -19,6 +19,8 @@ public final class GraphCacheReplacementTest {
       replacedDirectory(temp, false);
       replacedDirectory(temp, true);
       replacementFromSameLineage(temp);
+      childAddedToReplacedDirectory(temp, false);
+      childAddedToReplacedDirectory(temp, true);
     } finally {
       try (var paths = Files.walk(temp)) {
         for (Path p : paths.sorted(Comparator.reverseOrder()).toList()) Files.delete(p);
@@ -114,6 +116,29 @@ public final class GraphCacheReplacementTest {
       check(ns.get(2).getSource() == ns.get(0) && ns.get(2).getParent() == null,
           "same-path replacement must connect to specified predecessor, not last edit");
       check(ns.get(3).getParent() == ns.get(2), "subsequent edit should follow replacement");
+    } finally {
+      cache.close();
+    }
+  }
+
+  /** SVN logs "R /dir" and "A /dir/f" when a replaced directory gets a new child f. */
+  private static void childAddedToReplacedDirectory(Path temp, boolean copied) {
+    Cache cache = new Cache(temp.toFile(), "child-" + copied);
+    try {
+      cache.startUpdate();
+      add(cache, 1, change('A', "/dir"), change('A', "/dir/f"), change('A', "/other"));
+      add(cache, 2, change('M', "/dir/f"));
+      add(cache, 3, change('R', "/dir"),
+          copied ? copy('A', "/dir/f", "/other", 1) : change('A', "/dir/f"));
+      add(cache, 4, change('M', "/dir/f"));
+      cache.finishUpdate();
+
+      List<Node> old = nodes(graph(cache, "/dir/f", 2, "/dir/f", 1), "/dir/f");
+      revisions(old, 1, 2, 3);
+      check(old.get(2).getAction() == 'D', "old child must end with its replaced directory");
+      Graph current = copied ? graph(cache, "/dir/f", 4, "/other", 1)
+          : graph(cache, "/dir/f", 4, "/dir/f", 3);
+      revisions(nodes(current, "/dir/f"), 3, 4);
     } finally {
       cache.close();
     }

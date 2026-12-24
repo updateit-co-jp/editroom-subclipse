@@ -657,9 +657,11 @@ public class Cache {
           }
           if (cp == null) continue;
           char action = cp.getAction();
-          if (action == 'R' && !branch.getNodes().isEmpty()) {
+          if ((action == 'R' || action == 'A') && !branch.getNodes().isEmpty()) {
             // The new node is unrelated to the graph's lineage. Represent the
             // removal of the old item; do not follow edits to its replacement.
+            // SVN logs a child re-added below a replaced directory as 'A', so an
+            // addition over a live branch also means that the old item is gone.
             node = toNode(lm, new LogMessageChangePath('D', cp.getPath(), null, 0));
           } else if (cp.getCopySrcPath() == null
               && (action == 'D' || cp.getPath().equals(branchPath))) {
