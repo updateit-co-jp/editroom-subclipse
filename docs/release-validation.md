@@ -4,7 +4,7 @@
 
 ## タグを切る前
 
-「Subclipse Build」の「Run workflow」でブランチを選び、既存タグ欄 `tag` は空欄にします。統合配布のリハーサルには `preview_tag` に予定のタグ名を指定します。安定版を検証するときは接尾辞なしの `v5.0.0` などを指定します。これはタグや Release を作成・更新せず、Actions の成果物とテスト結果だけを作ります。
+「Subclipse Build」の「Run workflow」でブランチを選び、既存タグ欄 `tag` は空欄にします。統合配布のリハーサルには `preview_tag` に予定のタグ名を指定します。安定版を検証するときは`v5.0.0.release` などを指定します。これはタグや Release を作成・更新せず、Actions の成果物とテスト結果だけを作ります。
 
 旧 `v5.0.0-dev1`〜`v5.0.0-dev10` の Git タグと既存の公開物は変更しません。旧形式のタグは、現在のリリースワークフローで新たにビルド・公開する対象ではありません。
 
@@ -21,7 +21,7 @@
 
 ## Eclipse のバージョン
 
-タグの数値部分はリポジトリの製品バージョンと一致させます。開発版の番号は3桁のゼロ埋めとし、`v5.0.0-dev901` の本体・Graph/Mylyn・Merge・同梱版の導入用 feature は `5.0.0.dev901` にそろえます。Eclipse p2 は qualifier を文字列で比較するため、`dev009` < `dev010` < `dev011`、`dev099` < `dev100` にそろいます。`dev000`、桁不足、4桁以上は受け付けません。安定版 `v5.0.0` はタイムスタンプや空の qualifier を使わず `5.0.0.release` とします。その他のプレリリースは従来どおりタグの接尾辞を使い、ドットをアンダースコアに置き換えます。
+タグの数値部分はリポジトリの製品バージョンと一致させます。開発版の番号は3桁のゼロ埋めとし、`v5.0.0-dev901` の本体・Graph/Mylyn・Merge・同梱版の導入用 feature は `5.0.0.dev901` にそろえます。Eclipse p2 は qualifier を文字列で比較するため、`dev009` < `dev010` < `dev011`、`dev099` < `dev100` にそろいます。`dev000`、桁不足、4桁以上は受け付けません。安定版 `v5.0.0.release` はタイムスタンプや空の qualifier を使わず `5.0.0.release` とします。その他のプレリリースは従来どおりタグの接尾辞を使い、ドットをアンダースコアに置き換えます。
 
 初回の新形式は `dev901` です。文字列比較では `dev901` は旧形式の `dev8` や `dev10` より新しく、以後は `dev902` 以降へ進めれば版番号順を維持できます。`dev011` のように小さい番号へ戻すと、Eclipse は旧版と判断します。版番号の順序と、実際の導入や設定の引き継ぎは別です。上書きできない場合は、本体と JavaHL の任意項目をアンインストールし、Eclipse を再起動して新規導入してください。ワークスペースの削除は不要です。
 
@@ -41,10 +41,10 @@ JavaHL 自体は Apache Subversion 1.15.0 のままです。Eclipse の JavaHL �
 
 ### 安定版の下書きと公開前の確認
 
-1. 接尾辞なしの正式タグに対応するコミットの統合 p2 ZIP を、Linux、Windows、macOS Apple Silicon／Intel の4環境で検証します。同じコミットと同じ ZIP の全実行が成功した場合だけ、次に進みます。Linux 専用の ZIP やマージ後のテスト結果は代用しません。
+1. `vX.Y.Z.release` 形式の正式タグに対応するコミットの統合 p2 ZIP を、Linux、Windows、macOS Apple Silicon／Intel の4環境で検証します。同じコミットと同じ ZIP の全実行が成功した場合だけ、次に進みます。Linux 専用の ZIP やマージ後のテスト結果は代用しません。
 2. 統合 p2 は、[`udi-javahl` の公開ビルド](https://github.com/updateit-co-jp/udi-javahl/releases)を `releng/javahl/javahl-release.properties` のタグと OS／CPU ごとの SHA-256 で固定します。ビルドで元 ZIP と同梱内容のハッシュ、ネイティブ依存、各フラグメントに収録された `LICENSE`、`NOTICE`、`PROVENANCE.md` を確認します。JavaHL（Apache Subversion）は [Apache License 2.0 §2・§4](https://www.apache.org/licenses/LICENSE-2.0) の条件に従い再配布できます。同梱する依存ライブラリにはそれぞれのライセンスが適用されます。元の入力を更新する PR では、来歴、追加・変更されたライブラリ、ライセンスと表示する通知も確認してください。個別の許諾を要する入力は、許諾を確認できるまで収録しません。別の Issue コメントに承認を書いて、その URL を CI に記入する作業は不要です。
 3. Actions は署名や公開をせず、検証済みの統合 p2 と Dropins と各 SHA-256 を GitHub Release の下書きとして引き渡します。既存の安定版の下書きは上書きしません。製品の JAR 署名を公開の前提とはしません。OS 向けネイティブ署名などは、この JAR 署名とは別です。
-4. 担当者が下書きで、タグと検証済みコミット、ZIP と各 SHA-256、4環境の結果、同梱ライセンスと通知、リリースノートを確認します。`python3 -B releng/verify-release-version.py subclipse-v5.0.0.zip 5.0.0.release unified` と `python3 -B releng/javahl/verify_unified_preview.py subclipse-v5.0.0.zip` を公開予定のファイルに対して実行できます。通常は検証済み ZIP を変更せず、担当者が手動で公開します。
+4. 担当者が下書きで、タグと検証済みコミット、ZIP と各 SHA-256、4環境の結果、同梱ライセンスと通知、リリースノートを確認します。`python3 -B releng/verify-release-version.py subclipse-v5.0.0.release.zip 5.0.0.release unified` と `python3 -B releng/javahl/verify_unified_preview.py subclipse-v5.0.0.release.zip` を公開予定のファイルに対して実行できます。通常は検証済み ZIP を変更せず、担当者が手動で公開します。
 5. 例外的に何らかの理由で ZIP や内包するファイルを変更する場合は、対応する最終 ZIP の SHA-256 を更新します。p2 内の JAR を変更した場合は p2 のアーティファクトメタデータのサイズとチェックサムを再生成し、`artifacts.jar` と、配布する場合は `artifacts.xml`／`artifacts.xml.xz` を一致させます。フラグメント内のネイティブファイルを変更する場合は元配布物の来歴・ハッシュを保持し、`native/SHA256SUMS` を最終実体に揃えます。変更した配布物は同じ検証に加えて対応環境で導入・動作確認をやり直し、変更前の結果を代用しません。
 
 ## 共通の p2 更新サイトの検証
