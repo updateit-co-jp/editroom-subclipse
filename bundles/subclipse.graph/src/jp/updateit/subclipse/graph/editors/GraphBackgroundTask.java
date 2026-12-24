@@ -149,6 +149,7 @@ public class GraphBackgroundTask extends SVNOperation {
             refreshedNodes.add(refreshNode);
             cache.refresh(refreshedNodes, info, monitor, unitWork);
           }
+          if (monitor.isCanceled()) return;
           if (getNewRevisions) {
             CallbackUpdater callbackUpdater = new CallbackUpdater(cache, monitor, unitWork, client);
             cache.startUpdate();
