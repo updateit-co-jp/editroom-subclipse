@@ -22,6 +22,15 @@ public final class ExistingFolderCleanupTest {
       Path precious = Files.writeString(outside.resolve("precious"), "not in SVN");
       Path outsideFile = Files.writeString(root.resolve("outside.txt"), "linked file");
 
+      check(!ExistingFolderCleanup.directoryExists(root.resolve("missing")), "absent destination");
+      check(ExistingFolderCleanup.directoryExists(outside), "ordinary destination");
+      try {
+        ExistingFolderCleanup.delete(outsideFile, () -> false);
+        throw new AssertionError("a regular file was accepted as a folder");
+      } catch (NotDirectoryException expected) {
+        expect(outsideFile, "linked file");
+      }
+
       // Ordinary content, plus links to a directory, a file, a parent (cycle) and nothing.
       Path project = Files.createDirectories(root.resolve("ws/project"));
       Path pristine = Files.createDirectories(project.resolve(".svn/pristine")).resolve("base");

@@ -7,6 +7,8 @@
  * <p>Contributors: Subclipse project committers - initial API and implementation
  * ****************************************************************************
  */
+/* Modifications Copyright (c) 2026 update it, Inc. All rights reserved.
+ * Licensed under the Eclipse Public License v1.0. */
 package jp.updateit.subclipse.ui.actions;
 
 import java.lang.reflect.InvocationTargetException;
@@ -164,7 +166,7 @@ public class CheckoutIntoAction extends CheckoutAsProjectAction {
                   new PromptingDialog(
                       getShell(),
                       projects,
-                      getOverwriteLocalAndFileSystemPrompt(),
+                      getOverwriteLocalAndFileSystemPrompt(intoDir.toFile()),
                       Policy.bind("ReplaceWithAction.confirmOverwrite")); // $NON-NLS-1$
               projects = prompt.promptForMultiple();
 

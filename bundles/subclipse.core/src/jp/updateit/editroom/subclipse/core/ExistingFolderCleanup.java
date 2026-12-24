@@ -11,6 +11,7 @@ import java.nio.file.DirectoryIteratorException;
 import java.nio.file.DirectoryStream;
 import java.nio.file.Files;
 import java.nio.file.LinkOption;
+import java.nio.file.NoSuchFileException;
 import java.nio.file.NotDirectoryException;
 import java.nio.file.Path;
 import java.nio.file.attribute.BasicFileAttributes;
@@ -21,15 +22,27 @@ import java.util.function.BooleanSupplier;
 public final class ExistingFolderCleanup {
   private ExistingFolderCleanup() {}
 
+  /** Inspect the selected destination without following its last component or modifying it. */
+  public static boolean directoryExists(Path folder) throws IOException {
+    BasicFileAttributes attrs;
+    try {
+      attrs = attributes(folder);
+    } catch (NoSuchFileException e) {
+      return false;
+    }
+    if (!attrs.isDirectory() || isLink(attrs)) throw new NotDirectoryException(folder.toString());
+    return true;
+  }
+
   /**
    * Delete the folder. Links below it are removed themselves; their targets are not touched.
    *
-   * @throws NotDirectoryException if the folder itself is a link. Nothing is deleted.
+   * @throws NotDirectoryException if the folder itself is a link or not a directory. Nothing is deleted.
    * @throws CancellationException if canceled. Entries deleted so far are not restored.
    * @throws IOException at the first entry that cannot be read or deleted
    */
   public static void delete(Path folder, BooleanSupplier canceled) throws IOException {
-    if (isLink(attributes(folder))) throw new NotDirectoryException(folder.toString());
+    if (!directoryExists(folder)) throw new NoSuchFileException(folder.toString());
     deleteTree(folder, canceled);
   }
 
