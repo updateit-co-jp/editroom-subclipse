@@ -21,6 +21,7 @@ import java.util.List;
 import java.util.Map;
 import org.eclipse.core.resources.IProject;
 import org.eclipse.core.resources.IResource;
+import org.eclipse.core.runtime.IPath;
 import org.eclipse.core.runtime.IProgressMonitor;
 import org.eclipse.jface.action.IAction;
 import org.eclipse.jface.dialogs.MessageDialog;
@@ -237,6 +238,19 @@ public class CheckoutAsProjectAction extends WorkspaceAction {
     return getOverwriteLocalAndFileSystemPrompt(null);
   }
 
+  /**
+   * CheckoutCommand empties the target when it is the registered project, or the default folder of
+   * an unregistered one. The wizard can select that folder as a custom location too.
+   */
+  protected static boolean deletesExistingFolder(IResource project, File selectedRoot) {
+    IPath folder =
+        project.exists()
+            ? project.getLocation()
+            : project.getParent().getLocation().append(project.getName());
+    File target = new File(selectedRoot, project.getName());
+    return folder != null && folder.toFile().getAbsoluteFile().equals(target.getAbsoluteFile());
+  }
+
   protected static IPromptCondition getOverwriteLocalAndFileSystemPrompt(File selectedRoot) {
     return new IPromptCondition() {
       // prompt if resource in workspace exists or exists in local file system
@@ -246,7 +260,7 @@ public class CheckoutAsProjectAction extends WorkspaceAction {
       }
 
       public String promptMessage(IResource resource) {
-        if (selectedRoot != null)
+        if (selectedRoot != null && !deletesExistingFolder(resource, selectedRoot))
           return Policy.bind(
               "AddToWorkspaceAction.confirmCheckoutTarget", getFileLocation(resource).getAbsolutePath()); // $NON-NLS-1$
         if (resource.exists()) {
