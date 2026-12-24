@@ -7,6 +7,8 @@
  * <p>Contributors: Subclipse project committers - initial API and implementation
  * ****************************************************************************
  */
+/* Modifications Copyright (c) 2026 update it, Inc. All rights reserved.
+ * Licensed under the Eclipse Public License v1.0. */
 package jp.updateit.subclipse.ui.operations;
 
 import java.lang.reflect.Method;
@@ -31,6 +33,7 @@ import org.eclipse.ui.IWorkbenchPart;
 import org.eclipse.ui.IWorkingSet;
 import org.eclipse.ui.IWorkingSetManager;
 import org.eclipse.ui.PlatformUI;
+import jp.updateit.editroom.subclipse.core.CheckoutTargetNames;
 import jp.updateit.subclipse.core.ISVNCoreConstants;
 import jp.updateit.subclipse.core.ISVNRemoteFolder;
 import jp.updateit.subclipse.core.SVNException;
@@ -131,6 +134,7 @@ public class CheckoutAsProjectOperation extends SVNOperation {
   }
 
   public void execute(IProgressMonitor monitor) throws SVNException, InterruptedException {
+    CheckoutTargetNames.validate(localFolders);
     // First checkout all projects, then bring them into workspace.
     //    	List failedProjects = new ArrayList();
     monitor.beginTask(null, remoteFolders.length * 1000);

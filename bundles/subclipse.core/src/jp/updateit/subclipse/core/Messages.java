@@ -10,6 +10,7 @@ import org.eclipse.osgi.util.NLS;
 public class Messages extends NLS {
   private static final String BUNDLE_NAME =
       "jp.updateit.subclipse.core.messages"; //$NON-NLS-1$
+  public static String CheckoutCommand_duplicateProjectName;
   public static String SVNTeamProviderType_0;
   public static String SVNTeamProviderType_1;
   public static String SVNTeamProviderType_upgrade;

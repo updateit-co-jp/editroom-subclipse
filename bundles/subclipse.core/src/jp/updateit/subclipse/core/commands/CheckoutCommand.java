@@ -33,6 +33,7 @@ import org.eclipse.core.runtime.IProgressMonitor;
 import org.eclipse.core.runtime.Path;
 import org.eclipse.team.core.RepositoryProvider;
 import org.eclipse.team.core.TeamException;
+import jp.updateit.editroom.subclipse.core.CheckoutTargetNames;
 import jp.updateit.editroom.subclipse.core.ExistingFolderCleanup;
 import jp.updateit.subclipse.core.ISVNCoreConstants;
 import jp.updateit.subclipse.core.ISVNLocalFolder;
@@ -220,6 +221,7 @@ public class CheckoutCommand implements ISVNCommand {
    * @see jp.updateit.subclipse.core.commands.ISVNCommand#run(org.eclipse.core.runtime.IProgressMonitor)
    */
   public void run(IProgressMonitor monitor) throws SVNException {
+    CheckoutTargetNames.validate(projects);
     try {
       for (int i = 0; i < resources.length; i++) {
         final IProject project = projects[i];
