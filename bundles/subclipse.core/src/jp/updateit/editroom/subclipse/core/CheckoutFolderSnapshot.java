@@ -115,8 +115,9 @@ final class CheckoutFolderSnapshot {
     checkCanceled(canceled);
     Path path = root.resolve(relative);
     Entry expected = entries.get(relative);
+    if (expected == null) throw changed(path);
     Entry current = entry(path, attributes(path), canceled);
-    if (expected == null || !expected.equals(current)) throw changed(path);
+    if (!expected.equals(current)) throw changed(path);
     if (expected.directory && !expected.link) {
       try (DirectoryStream<Path> children = Files.newDirectoryStream(path)) {
         for (Path child : children) delete(root, relative.resolve(child.getFileName()), canceled);

@@ -7,14 +7,10 @@ package jp.updateit.editroom.subclipse.core;
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.AccessDeniedException;
-
-
 import java.nio.file.Files;
 import java.nio.file.StandardCopyOption;
 import java.nio.file.LinkOption;
 import java.nio.file.attribute.DosFileAttributeView;
-
-
 import java.nio.file.Path;
 
 
