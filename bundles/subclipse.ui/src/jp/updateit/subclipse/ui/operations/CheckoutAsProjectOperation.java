@@ -7,12 +7,15 @@
  * <p>Contributors: Subclipse project committers - initial API and implementation
  * ****************************************************************************
  */
+/* Modifications Copyright (c) 2026 update it, Inc. All rights reserved.
+ * Licensed under the Eclipse Public License v1.0. */
 package jp.updateit.subclipse.ui.operations;
 
 import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import org.eclipse.core.resources.IProject;
 import org.eclipse.core.resources.IProjectDescription;
 import org.eclipse.core.resources.IResource;
@@ -38,12 +41,14 @@ import jp.updateit.subclipse.core.SVNProviderPlugin;
 import jp.updateit.subclipse.core.SVNTeamProvider;
 import jp.updateit.subclipse.core.commands.CheckoutCommand;
 import jp.updateit.subclipse.ui.Policy;
+import jp.updateit.editroom.subclipse.core.CheckoutApproval;
 import org.tigris.subversion.svnclientadapter.SVNRevision;
 
 public class CheckoutAsProjectOperation extends SVNOperation {
   private ISVNRemoteFolder[] remoteFolders;
   private IProject[] localFolders;
   private IPath projectRoot;
+  private Map<IProject, CheckoutApproval> checkoutApprovals = Map.of();
   private SVNRevision svnRevision = SVNRevision.HEAD;
   private int depth = ISVNCoreConstants.DEPTH_INFINITY;
   private boolean ignoreExternals = false;
@@ -66,6 +71,10 @@ public class CheckoutAsProjectOperation extends SVNOperation {
     this.remoteFolders = remoteFolders;
     this.localFolders = localFolders;
     this.projectRoot = projectRoot;
+  }
+
+  public void setCheckoutApprovals(Map<IProject, CheckoutApproval> approvals) {
+    checkoutApprovals = Map.copyOf(approvals);
   }
 
   public void setWorkingSets(IWorkingSet[] workingSets) {
@@ -134,6 +143,21 @@ public class CheckoutAsProjectOperation extends SVNOperation {
     // First checkout all projects, then bring them into workspace.
     //    	List failedProjects = new ArrayList();
     monitor.beginTask(null, remoteFolders.length * 1000);
+    if (checkoutApprovals.isEmpty()) {
+      Map<IProject, CheckoutApproval> snapshots = new java.util.HashMap<>();
+      try {
+        for (IProject project : localFolders) {
+          CheckoutApproval approval = CheckoutApproval.capture(project, projectRoot, monitor::isCanceled);
+          approval.verify(project, projectRoot, monitor::isCanceled);
+          snapshots.put(project, approval);
+        }
+      } catch (java.io.IOException e) {
+        throw new SVNException(Policy.bind("CheckoutAsProjectOperation.approvalChanged", e.toString()), e);
+      } catch (java.util.concurrent.CancellationException e) {
+        throw new InterruptedException();
+      }
+      checkoutApprovals = Map.copyOf(snapshots);
+    }
     for (int i = 0; i < remoteFolders.length; i++) {
       IProgressMonitor subMonitor = new SubProgressMonitor(monitor, 1000);
       try {
@@ -143,8 +167,8 @@ public class CheckoutAsProjectOperation extends SVNOperation {
         local[0] = localFolders[i];
         ISVNRemoteFolder[] remote = new ISVNRemoteFolder[1];
         remote[0] = remoteFolders[i];
-        execute(remote, local, subMonitor);
-        if (monitor.isCanceled()) {
+        boolean succeeded = execute(remote, local, subMonitor);
+        if (!succeeded || monitor.isCanceled()) {
           break;
         }
       } finally {
@@ -173,6 +197,7 @@ public class CheckoutAsProjectOperation extends SVNOperation {
       } else {
         command = new CheckoutCommand(remote, local, projectRoot);
       }
+      command.setCheckoutApprovals(checkoutApprovals);
       command.setSvnRevision(svnRevision);
       command.setDepth(depth);
       command.setIgnoreExternals(ignoreExternals);

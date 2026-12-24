@@ -7,6 +7,8 @@
  * <p>Contributors: Subclipse project committers - initial API and implementation
  * ****************************************************************************
  */
+/* Modifications Copyright (c) 2026 update it, Inc. All rights reserved.
+ * Licensed under the Eclipse Public License v1.0. */
 package jp.updateit.subclipse.ui.actions;
 
 import java.io.File;
@@ -27,6 +29,7 @@ import org.eclipse.team.core.TeamException;
 import org.eclipse.ui.PlatformUI;
 import org.eclipse.ui.actions.NewProjectAction;
 import org.eclipse.ui.actions.WorkspaceModifyOperation;
+import jp.updateit.editroom.subclipse.ui.CheckoutConfirmation;
 import jp.updateit.subclipse.core.ISVNCoreConstants;
 import jp.updateit.subclipse.core.ISVNRemoteFolder;
 import jp.updateit.subclipse.core.SVNException;
@@ -34,7 +37,6 @@ import jp.updateit.subclipse.ui.Policy;
 import jp.updateit.subclipse.ui.WorkspacePathValidator;
 import jp.updateit.subclipse.ui.operations.CheckoutAsProjectOperation;
 import jp.updateit.subclipse.ui.util.IPromptCondition;
-import jp.updateit.subclipse.ui.util.PromptingDialog;
 import org.tigris.subversion.svnclientadapter.SVNRevision;
 
 /**
@@ -140,6 +142,16 @@ public class CheckoutUsingProjectWizardAction extends SVNAction {
     CheckoutAsProjectOperation checkoutAsProjectOperation =
         new CheckoutAsProjectOperation(
             getTargetPart(), new ISVNRemoteFolder[] {remoteFolder}, new IProject[] {project});
+    // The new-project wizard may have populated files. Capture their exact state and
+    // explicitly confirm any preexisting content before handing it to the core operation.
+    try {
+      CheckoutConfirmation.Selection approved =
+          CheckoutConfirmation.confirmNewProject(getShell(), project);
+      if (approved.projects().length == 0) return;
+      checkoutAsProjectOperation.setCheckoutApprovals(approved.approvals());
+    } catch (java.io.IOException e) {
+      throw new InvocationTargetException(e);
+    }
     checkoutAsProjectOperation.setSvnRevision(svnRevision);
     checkoutAsProjectOperation.setDepth(depth);
     checkoutAsProjectOperation.setIgnoreExternals(ignoreExternals);
@@ -186,31 +198,7 @@ public class CheckoutUsingProjectWizardAction extends SVNAction {
         .addResourceChangeListener(listener, IResourceChangeEvent.POST_CHANGE);
     (new NewProjectAction(PlatformUI.getWorkbench().getActiveWorkbenchWindow())).run();
     ResourcesPlugin.getWorkspace().removeResourceChangeListener(listener);
-    // Ensure that the project only has a single member which is the .project file
-    IProject project = listener.getNewProject();
-    if (project == null) return null;
-    try {
-      IResource[] members = project.members();
-      if ((members.length == 0)
-          || (members.length == 1 && members[0].getName().equals(".project"))) { // $NON-NLS-1$
-        return project;
-      } else {
-        // prompt to overwrite
-        PromptingDialog prompt =
-            new PromptingDialog(
-                getShell(),
-                new IProject[] {project},
-                CheckoutUsingProjectWizardAction.getOverwriteLocalAndFileSystemPrompt(),
-                Policy.bind("ReplaceWithAction.confirmOverwrite")); // $NON-NLS-1$
-        try {
-          if (prompt.promptForMultiple().length == 1) return project;
-        } catch (InterruptedException e) {
-        }
-      }
-    } catch (CoreException e) {
-      handle(e);
-    }
-    return null;
+    return listener.getNewProject();
   }
 
   /** Listener used to get the project by NewProjectAction */

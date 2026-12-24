@@ -407,6 +407,7 @@ public final class EclipseLinuxSmoke implements IApplication {
     } finally {
       manager.returnSVNClient(client);
     }
+    CheckoutApprovalSmoke.run(root, url(root.resolve("fresh repo")), SAMPLE);
   }
 
   private static void testCleanupCancellation(ISVNClientAdapter client, SVNUrl repo) throws Exception {

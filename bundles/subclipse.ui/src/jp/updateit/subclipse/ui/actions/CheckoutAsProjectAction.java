@@ -36,7 +36,8 @@ import jp.updateit.subclipse.ui.Policy;
 import jp.updateit.subclipse.ui.WorkspacePathValidator;
 import jp.updateit.subclipse.ui.operations.CheckoutAsProjectOperation;
 import jp.updateit.subclipse.ui.util.IPromptCondition;
-import jp.updateit.subclipse.ui.util.PromptingDialog;
+import jp.updateit.editroom.subclipse.core.CheckoutApproval;
+import jp.updateit.editroom.subclipse.ui.CheckoutConfirmation;
 import org.tigris.subversion.svnclientadapter.SVNRevision;
 
 /**
@@ -48,6 +49,7 @@ public class CheckoutAsProjectAction extends WorkspaceAction {
   protected ISVNRemoteFolder[] remoteFolders;
   protected IResource[] projects;
   protected boolean proceed;
+  protected Map<IProject, CheckoutApproval> checkoutApprovals = Map.of();
   private ISVNRemoteFolder[] selectedFolders;
   private String projectName;
   private String projectNamePrefix;
@@ -161,13 +163,10 @@ public class CheckoutAsProjectAction extends WorkspaceAction {
 
               // if a project with the same name already exist, we ask the user if he want to
               // overwrite it
-              PromptingDialog prompt =
-                  new PromptingDialog(
-                      getShell(),
-                      projects,
-                      getOverwriteLocalAndFileSystemPrompt(),
-                      Policy.bind("ReplaceWithAction.confirmOverwrite")); // $NON-NLS-1$
-              projects = prompt.promptForMultiple();
+              CheckoutConfirmation.Selection confirmed = CheckoutConfirmation.confirm(
+                  getShell(), projects, null, monitor);
+              projects = confirmed.projects();
+              checkoutApprovals = confirmed.approvals();
 
               if (projects.length != 0) {
                 localFolders = new IProject[projects.length];
@@ -189,6 +188,7 @@ public class CheckoutAsProjectAction extends WorkspaceAction {
     if (proceed) {
       CheckoutAsProjectOperation checkoutAsProjectOperation =
           new CheckoutAsProjectOperation(getTargetPart(), remoteFolders, localFolders);
+      checkoutAsProjectOperation.setCheckoutApprovals(checkoutApprovals);
       checkoutAsProjectOperation.setSvnRevision(svnRevision);
       checkoutAsProjectOperation.setDepth(depth);
       checkoutAsProjectOperation.setIgnoreExternals(ignoreExternals);

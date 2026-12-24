@@ -18,24 +18,21 @@ package jp.updateit.subclipse.core.commands;
 import java.io.File;
 import java.io.IOException;
 import java.net.MalformedURLException;
-import java.nio.file.NotDirectoryException;
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.function.BooleanSupplier;
 import java.util.List;
 import java.util.concurrent.CancellationException;
 import org.eclipse.core.resources.IContainer;
 import org.eclipse.core.resources.IProject;
-import org.eclipse.core.resources.IProjectDescription;
 import org.eclipse.core.resources.IResource;
-import org.eclipse.core.resources.ResourcesPlugin;
 import org.eclipse.core.runtime.CoreException;
 import org.eclipse.core.runtime.IPath;
 import org.eclipse.core.runtime.IProgressMonitor;
-import org.eclipse.core.runtime.Path;
 import org.eclipse.team.core.RepositoryProvider;
 import org.eclipse.team.core.TeamException;
-import jp.updateit.editroom.subclipse.core.ExistingFolderCleanup;
 import jp.updateit.subclipse.core.ISVNCoreConstants;
-import jp.updateit.subclipse.core.ISVNLocalFolder;
 import jp.updateit.subclipse.core.ISVNRemoteFolder;
 import jp.updateit.subclipse.core.ISVNRunnable;
 import jp.updateit.subclipse.core.Policy;
@@ -50,14 +47,14 @@ import org.tigris.subversion.svnclientadapter.ISVNInfo;
 import org.tigris.subversion.svnclientadapter.SVNClientException;
 import org.tigris.subversion.svnclientadapter.SVNRevision;
 import org.tigris.subversion.svnclientadapter.SVNUrl;
+import jp.updateit.editroom.subclipse.core.CheckoutApproval;
 
 /**
  * Checkout the remote resources into the local workspace as projects. Each resource will be checked
  * out into the corresponding project. You can use getProject to get a project for a given remote
  * Folder
  *
- * <p>Resources existing in the local file system at the target project location but now known to
- * the workbench will be overwritten.
+ * <p>Existing target contents are only overwritten with an explicit CheckoutApproval.
  *
  * @author cedric chabanois (cchab at tigris.org)
  */
@@ -68,6 +65,7 @@ public class CheckoutCommand implements ISVNCommand {
   private IProject[] projects;
 
   private IPath projectRoot;
+  private Map<IProject, CheckoutApproval> approvals = Map.of();
 
   private SVNRevision svnRevision = SVNRevision.HEAD;
 
@@ -90,10 +88,16 @@ public class CheckoutCommand implements ISVNCommand {
     this.projectRoot = root;
   }
 
+  public void setCheckoutApprovals(Map<IProject, CheckoutApproval> approvals) {
+    this.approvals = Map.copyOf(approvals);
+  }
+
   protected void basicRun(
       final IProject project, ISVNRemoteFolder resource, final IProgressMonitor pm)
       throws SVNException {
     ISVNClientAdapter svnClient = null;
+    boolean operationStarted = false;
+    Throwable pending = null;
     if (pm != null) {
       pm.beginTask(null, 1000);
     }
@@ -103,53 +107,42 @@ public class CheckoutCommand implements ISVNCommand {
 
       boolean createProject = false;
 
+      CheckoutApproval approval = approvals.get(project);
+      if (approval == null) throw new SVNException(Policy.bind("CheckoutCommand.approvalMissing", project.getName()));
+      BooleanSupplier canceled = () -> pm != null && pm.isCanceled();
+      approval.verify(project, projectRoot, canceled);
       svnClient = resource.getRepository().getSVNClient();
       OperationManager.getInstance()
           .beginOperation(svnClient, new OperationProgressNotifyListener(pm, svnClient));
+      operationStarted = true;
+      boolean cleared = scrubProject(resource, project, approval,
+          (pm != null) ? Policy.subMonitorFor(pm, 100) : null);
+      File destPath = approval.path().toFile();
+      createProject = project.getLocation() == null;
 
-      // Prepare the target projects to receive resources
-      scrubProject(resource, project, (pm != null) ? Policy.subMonitorFor(pm, 100) : null);
-
-      File destPath;
-      if (project.getLocation() == null) {
-        // project.getLocation is null if the project does
-        // not exist in the workspace
-        if (projectRoot == null) {
-          ISVNLocalFolder root =
-              SVNWorkspaceRoot.getSVNFolderFor(ResourcesPlugin.getWorkspace().getRoot());
-          destPath = new File(root.getIResource().getLocation().toFile(), project.getName());
-        } else {
-          destPath = new File(projectRoot.toFile(), project.getName());
-        }
-        if (!destPath.exists()) {
-          destPath.mkdirs();
-        }
-        createProject = true;
-      } else {
-        if (projectRoot != null) {
-          try {
-            destPath = new File(projectRoot.toFile(), project.getName());
-            setProjectToRoot(project, destPath);
-          } catch (CoreException e) {
-            throw new SVNException("Cannot create project to checkout to", e);
-          }
-
-        } else {
-          destPath = project.getLocation().toFile();
-        }
+      CheckoutApproval.Reservation reservation = null;
+      if (cleared || !approval.existed()) {
+        reservation = approval.reserveEmptyFolder(canceled);
       }
-
       if (createProject) {
         createProjectList.add(project);
       }
 
-      checkoutProject(pm, resource, svnClient, destPath);
+      checkoutProject(pm, resource, svnClient, destPath, approval, reservation, createProject);
 
       SVNWorkspaceRoot.setManagedBySubclipse(project);
       if (refreshProjects) {
         try {
-          project.create(null);
-          project.open(null);
+          if (!project.exists()) {
+            if (projectRoot == null) project.create(null);
+            else {
+              org.eclipse.core.resources.IProjectDescription description =
+                  project.getWorkspace().newProjectDescription(project.getName());
+              description.setLocation(org.eclipse.core.runtime.Path.fromOSString(destPath.getAbsolutePath()));
+              project.create(description, null);
+            }
+          }
+          if (!project.isOpen()) project.open(null);
         } catch (CoreException e1) {
           throw new SVNException("Cannot create project to checkout to", e1);
         }
@@ -157,10 +150,28 @@ public class CheckoutCommand implements ISVNCommand {
       } else {
         manageProjectList.add(project);
       }
+    } catch (CancellationException e) {
+      SVNException error = new SVNException(Policy.bind("CheckoutCommand.cleanupCanceled"), true);
+      pending = error;
+      throw error;
+    } catch (IOException e) {
+      SVNException error = new SVNException(Policy.bind("CheckoutCommand.approvalChanged", project.getName(), e.toString()), e);
+      pending = error;
+      throw error;
+    } catch (SVNException | RuntimeException | Error e) {
+      pending = e;
+      throw e;
     } finally {
-      resource.getRepository().returnSVNClient(svnClient);
-      if (pm != null) {
-        pm.done();
+      try {
+        // Match each begin, and do not release an operation lock when approval failed before
+        // the client was acquired. Refresh before returning the client to the pool.
+        if (operationStarted) OperationManager.getInstance().endOperation();
+      } catch (SVNException | RuntimeException e) {
+        if (pending != null) pending.addSuppressed(e);
+        else throw e;
+      } finally {
+        if (svnClient != null) resource.getRepository().returnSVNClient(svnClient);
+        if (pm != null) pm.done();
       }
     }
   }
@@ -174,12 +185,6 @@ public class CheckoutCommand implements ISVNCommand {
     return manageProjectList;
   }
 
-  private void setProjectToRoot(final IProject project, File destPath) throws CoreException {
-    IProjectDescription description = project.getDescription();
-    description.setLocation(new Path(destPath.getAbsolutePath()));
-    project.move(description, true, null);
-  }
-
   /**
    * @param pm
    * @param resource
@@ -191,8 +196,9 @@ public class CheckoutCommand implements ISVNCommand {
       final IProgressMonitor pm,
       ISVNRemoteFolder resource,
       ISVNClientAdapter svnClient,
-      File destPath)
-      throws SVNException {
+      File destPath, CheckoutApproval approval, CheckoutApproval.Reservation reservation,
+      boolean createProject)
+      throws SVNException, IOException {
     final IProgressMonitor subPm = Policy.infiniteSubMonitorFor(pm, 800);
     try {
       subPm.beginTask("", Policy.INFINITE_PM_GUESS_FOR_CHECKOUT);
@@ -206,7 +212,13 @@ public class CheckoutCommand implements ISVNCommand {
         url = resource.getUrl();
       }
 
-      svnClient.checkout(url, destPath, svnRevision, depth, ignoreExternals, force);
+      BooleanSupplier canceled = () -> pm != null && pm.isCanceled();
+      if (canceled.getAsBoolean()) throw new CancellationException();
+      if (reservation != null) reservation.verify(canceled);
+      else if (createProject) approval.verifyContents(canceled);
+      else approval.verifyRoot(canceled);
+      // A newly reserved folder was empty at confirmation; don't allow new obstructions.
+      svnClient.checkout(url, destPath, svnRevision, depth, ignoreExternals, force && reservation == null);
     } catch (SVNClientException e) {
       throw new SVNException("cannot checkout", e.operationInterrupted());
     } finally {
@@ -221,6 +233,17 @@ public class CheckoutCommand implements ISVNCommand {
    */
   public void run(IProgressMonitor monitor) throws SVNException {
     try {
+      // Even direct API callers without a UI approval must establish absence for all targets
+      // before starting the first checkout. A caller cannot implicitly approve deletion.
+      Map<IProject, CheckoutApproval> checked = new HashMap<>();
+      for (IProject project : projects) {
+        CheckoutApproval approval = approvals.get(project);
+        if (approval == null) approval = CheckoutApproval.capture(project, projectRoot,
+            () -> monitor != null && monitor.isCanceled());
+        approval.verify(project, projectRoot, () -> monitor != null && monitor.isCanceled());
+        checked.put(project, approval);
+      }
+      approvals = Map.copyOf(checked);
       for (int i = 0; i < resources.length; i++) {
         final IProject project = projects[i];
         final ISVNRemoteFolder resource = resources[i];
@@ -233,8 +256,10 @@ public class CheckoutCommand implements ISVNCommand {
             projects[i],
             Policy.monitorFor(monitor));
       }
-    } finally {
-      OperationManager.getInstance().endOperation();
+    } catch (IOException e) {
+      throw new SVNException(Policy.bind("CheckoutCommand.approvalChanged", "", e.toString()), e);
+    } catch (CancellationException e) {
+      throw new SVNException(Policy.bind("CheckoutCommand.cleanupCanceled"), true);
     }
   }
 
@@ -242,13 +267,13 @@ public class CheckoutCommand implements ISVNCommand {
    * Delete the target projects before checking out
    * @param monitor - may be null !
    */
-  private void scrubProject(ISVNRemoteFolder resource, IProject project, IProgressMonitor monitor)
-      throws SVNException {
+  private boolean scrubProject(ISVNRemoteFolder resource, IProject project, CheckoutApproval approval,
+      IProgressMonitor monitor) throws SVNException, IOException {
     if (project == null) {
       if (monitor != null) {
         monitor.done();
       }
-      return;
+      return false;
     }
     if (monitor != null) {
       monitor.beginTask("", 100);
@@ -256,22 +281,13 @@ public class CheckoutCommand implements ISVNCommand {
           Policy.bind("SVNProvider.Scrubbing_local_project_1", project.getName())); // $NON-NLS-1$
     }
     try {
-      File destPath = null;
-      if (projectRoot != null) {
-        destPath = new File(projectRoot.toFile(), project.getName());
-      }
-      File workspaceFolder = new File(project.getParent().getLocation().toFile(), project.getName());
-      File registered = project.getLocation() == null ? null : project.getLocation().toFile();
-      File target = destPath != null ? destPath : registered != null ? registered : workspaceFolder;
-      // Check the actual destination before changing any project or local file, also when
-      // checking out to a custom location that does not go through default-folder cleanup.
-      boolean targetExists = checkDestination(target);
-      if (monitor != null && monitor.isCanceled())
-        throw new SVNException(Policy.bind("CheckoutCommand.cleanupCanceled"), true); // $NON-NLS-1$
-      // A different target must never cause the original project contents to be scrubbed or moved.
-      if (destPath != null && project.exists()
-          && (!targetExists || registered == null
-              || !registered.getAbsoluteFile().equals(target.getAbsoluteFile()))) {
+      BooleanSupplier canceled = () -> monitor != null && monitor.isCanceled();
+      approval.verify(project, projectRoot, canceled);
+      boolean targetExists = approval.existed();
+      if (canceled.getAsBoolean()) throw new CancellationException();
+      // A different target must never scrub or move the original registered project's contents.
+      if (projectRoot != null && project.exists()
+          && (!targetExists || !approval.path().equals(approval.registeredPath()))) {
         project.delete(IResource.NEVER_DELETE_PROJECT_CONTENT, monitor);
         project = null;
       }
@@ -309,10 +325,13 @@ public class CheckoutCommand implements ISVNCommand {
                 }
               } catch (MalformedURLException e1) {
               }
-              if (info != null)
-                children[j].delete(
-                    true /* force */,
+              if (info != null) {
+                if (children[j].getLocation() == null || children[j].isLinked(IResource.CHECK_ANCESTORS))
+                  throw new IOException("Checkout cannot verify linked resource: " + children[j].getFullPath());
+                approval.verifyChild(children[j].getLocation().toFile().toPath(), canceled);
+                children[j].delete(true /* force */,
                     (subMonitor != null) ? Policy.subMonitorFor(subMonitor, 100) : null);
+              }
             }
           }
         } finally {
@@ -321,12 +340,17 @@ public class CheckoutCommand implements ISVNCommand {
           }
           SVNProviderPlugin.getPlugin().getSVNClientManager().returnSVNClient(clientSilent);
         }
-      } else if (project != null) {
-        // Make sure there is no directory in the local file system.
-        if (targetExists && target.getAbsoluteFile().equals(workspaceFolder.getAbsoluteFile())) {
-          deleteExistingFolder(target, monitor);
+      } else if (project != null && targetExists
+          && approval.path().equals(CheckoutApproval.defaultPath(project))) {
+        try {
+          approval.deleteConfirmedFolder(canceled);
+        } catch (IOException e) {
+          throw new SVNException(Policy.bind("CheckoutCommand.cleanupFailed",
+              approval.path().toString(), e.toString()), e);
         }
+        return true;
       }
+      return false;
     } catch (SVNException e) {
       throw e; // Wrapping it again would lose the cancellation flag.
     } catch (CoreException e) {
@@ -336,35 +360,6 @@ public class CheckoutCommand implements ISVNCommand {
         monitor.subTask(" ");
         monitor.done();
       }
-    }
-  }
-
-  private static boolean checkDestination(File target) throws SVNException {
-    try {
-      return ExistingFolderCleanup.directoryExists(target.toPath());
-    } catch (IOException e) {
-      throw new SVNException(
-          Policy.bind("CheckoutCommand.invalidDestination", target.getPath(), e.toString()), e); // $NON-NLS-1$
-    }
-  }
-
-  /*
-   * Delete the existing folder, but not the targets of links. Stop the checkout on failure.
-   */
-  private void deleteExistingFolder(File location, IProgressMonitor monitor) throws SVNException {
-    try {
-      ExistingFolderCleanup.delete(
-          location.toPath(), () -> monitor != null && monitor.isCanceled());
-    } catch (CancellationException e) {
-      throw new SVNException(Policy.bind("CheckoutCommand.cleanupCanceled"), true); // $NON-NLS-1$
-    } catch (NotDirectoryException e) {
-      throw new SVNException(
-          Policy.bind("CheckoutCommand.invalidDestination", location.getPath(), e.toString()), e); // $NON-NLS-1$
-    } catch (IOException e) {
-      throw new SVNException(
-          Policy.bind(
-              "CheckoutCommand.cleanupFailed", location.getPath(), e.toString()), // $NON-NLS-1$
-          e);
     }
   }
 
