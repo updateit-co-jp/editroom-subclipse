@@ -13,6 +13,7 @@ import java.nio.file.Files;
 import java.nio.file.LinkOption;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.nio.file.StandardOpenOption;
 import java.nio.file.attribute.PosixFileAttributeView;
 import java.nio.file.attribute.PosixFilePermission;
 import java.util.Arrays;
@@ -95,7 +96,9 @@ public final class MergedFileRecovery {
         local = svn.properties();
         Files.createDirectory(values);
         for (Map.Entry<String, byte[]> property : local.entrySet()) {
-          Files.write(value(values, property.getKey()), property.getValue());
+          // Do not silently overwrite another property's backup on a case-insensitive filesystem.
+          Files.write(
+              value(values, property.getKey()), property.getValue(), StandardOpenOption.CREATE_NEW);
         }
       }
       if (canceled.getAsBoolean()) {
@@ -135,23 +138,30 @@ public final class MergedFileRecovery {
 
   private static void restoreContent(Path file, Path content, boolean writable, WorkingCopy svn)
       throws Exception {
-    if (!Files.exists(file, LinkOption.NOFOLLOW_LINKS)) {
-      Files.move(content, file); // Fails if something else creates the file meanwhile.
+    boolean exists = Files.exists(file, LinkOption.NOFOLLOW_LINKS);
+    if (exists && same(file, content)) return;
+    // Keep the original backup until property restoration has also succeeded. Moving the only
+    // copy out of the backup makes a subsequent property failure's recovery instructions wrong.
+    Path stage = Files.createTempDirectory(content.getParent(), ".restore-");
+    Path replacement = stage.resolve(content.getFileName());
+    Files.copy(content, replacement, LinkOption.NOFOLLOW_LINKS);
+    if (!exists) {
+      Files.move(replacement, file); // Fails if something else creates the file meanwhile.
       return;
     }
-    if (same(file, content)) return;
-    // SVN leaves its own version behind. Anything else was written by somebody else.
+    // Check after copying the content to narrow the interval in which another program
+    // could edit the working file before it is restored.
     if (!svn.isUnmodified()) throw new IOException("The file was changed by another program");
     if (Files.isRegularFile(file, LinkOption.NOFOLLOW_LINKS)) {
-      copyPermissions(file, content, writable);
+      copyPermissions(file, replacement, writable);
       // SVN makes svn:needs-lock files read-only, and Windows refuses to replace those.
       if (writable) file.toFile().setWritable(true);
     }
     try {
       Files.move(
-          content, file, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+          replacement, file, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
     } catch (AtomicMoveNotSupportedException e) {
-      Files.move(content, file, StandardCopyOption.REPLACE_EXISTING);
+      Files.move(replacement, file, StandardCopyOption.REPLACE_EXISTING);
     }
   }
 

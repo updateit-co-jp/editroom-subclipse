@@ -103,14 +103,23 @@ public class MarkMergedSynchronizeOperation extends SVNSynchronizeOperation {
   static boolean markMerged(IResource resource, Update update, BooleanSupplier canceled)
       throws Exception {
     ISVNLocalResource svnResource = SVNWorkspaceRoot.getSVNResourceFor(resource);
+    Throwable failure = null;
     try {
       return MergedFileRecovery.run(
           resource.getLocation().toFile().toPath(),
           new MergedWorkingCopy(svnResource, update),
           canceled);
+    } catch (Exception | Error e) {
+      failure = e;
+      throw e;
     } finally {
-      // The file is put back outside the workspace API. Also show a remaining backup.
-      resource.getParent().refreshLocal(IResource.DEPTH_ONE, null);
+      // Do not let a workspace refresh failure hide a recovery path the user needs.
+      try {
+        resource.getParent().refreshLocal(IResource.DEPTH_ONE, null);
+      } catch (CoreException | RuntimeException e) {
+        if (failure != null) failure.addSuppressed(e);
+        else throw e;
+      }
     }
   }
 

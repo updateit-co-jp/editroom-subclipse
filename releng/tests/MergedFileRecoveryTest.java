@@ -94,6 +94,16 @@ public final class MergedFileRecoveryTest {
       backup = property.fail();
       check(Files.readString(property.file).equals("merged"), "content must be restored first");
       check(Files.readString(backup.resolve("properties/new")).equals("mine"), "property backup");
+      check(Files.readString(backup.resolve("note")).equals("merged"),
+          "original merged content must remain available if properties fail");
+
+      // A failed property restore must also preserve a file which was removed by the update.
+      Fake deletedWithProperties = new Fake();
+      deletedWithProperties.onUpdate = () -> Files.delete(deletedWithProperties.file);
+      deletedWithProperties.propertyFailure = true;
+      backup = deletedWithProperties.fail();
+      check(Files.readString(deletedWithProperties.file).equals("merged"), "removed file restored");
+      check(Files.readString(backup.resolve("note")).equals("merged"), "removed file backup kept");
 
       // Deleted in the repository: the merged file stays, as before.
       Fake deleted = new Fake();
