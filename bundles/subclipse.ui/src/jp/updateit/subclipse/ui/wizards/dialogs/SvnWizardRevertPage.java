@@ -137,7 +137,7 @@ public class SvnWizardRevertPage extends SvnWizardDialogPage {
             toolbarControlCreator,
             null); //$NON-NLS-1$
     if (!resourceSelectionTree.showIncludeUnversionedButton())
-      includeUnversionedButton.setVisible(false);
+      ResourceSelectionTree.hideToolbarControl(includeUnversionedButton);
 
     resourceSelectionTree.setBulkCheckListener(this::updateSelection);
     ((CheckboxTreeViewer) resourceSelectionTree.getTreeViewer())

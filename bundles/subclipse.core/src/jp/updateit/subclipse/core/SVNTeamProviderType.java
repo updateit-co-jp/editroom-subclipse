@@ -30,6 +30,7 @@ import org.eclipse.core.runtime.Status;
 import org.eclipse.core.runtime.jobs.IJobChangeEvent;
 import org.eclipse.core.runtime.jobs.Job;
 import org.eclipse.core.runtime.jobs.JobChangeAdapter;
+import org.eclipse.osgi.util.NLS;
 import org.eclipse.team.core.ProjectSetCapability;
 import org.eclipse.team.core.RepositoryProvider;
 import org.eclipse.team.core.RepositoryProviderType;
@@ -50,7 +51,7 @@ public class SVNTeamProviderType extends RepositoryProviderType {
     List<IProject> projectsToShare = new ArrayList<IProject>();
 
     AutoShareJob() {
-      super("Auto-sharing imported subversion projects");
+      super(Messages.SVNTeamProviderType_0);
     }
 
     public boolean isQueueEmpty() {
@@ -140,11 +141,8 @@ public class SVNTeamProviderType extends RepositoryProviderType {
               monitor,
               () ->
                   SVNProviderPlugin.handleQuestion(
-                      "Upgrade Working Copy",
-                      project.getName()
-                          + " appears to be managed by Subversion, but the working copy needs to be"
-                          + " upgraded.  Do you want to upgrade the working copy now?\n\nWarning:"
-                          + "  This operation cannot be undone."))) {
+                      Messages.SVNTeamProviderType_1,
+                      NLS.bind(Messages.SVNTeamProviderType_upgrade, project.getName())))) {
             return;
           }
           SVNWorkspaceRoot.upgradeWorkingCopy(project, monitor);
@@ -243,14 +241,8 @@ public class SVNTeamProviderType extends RepositoryProviderType {
         if (!plugin
             .getSimpleDialogsHelper()
             .promptYesNo(
-                "Auto-add " + project.getName() + " to source control", // $NON-NLS-1$
-                "The new project \""
-                    + project.getName()
-                    + "\" was created in a subversion "
-                    + //$NON-NLS-1$
-                    "controlled directory.\n\n"
-                    + //$NON-NLS-1$
-                    "Would you like to automatically add it to source control?",
+                NLS.bind(Messages.SVNTeamProviderType_addTitle, project.getName()),
+                NLS.bind(Messages.SVNTeamProviderType_addQuestion, project.getName()),
                 true)) { //$NON-NLS-1$
 
           return Status.OK_STATUS;

@@ -242,7 +242,7 @@ public class SVNPropertyPage extends PropertyPage {
           GridData gd = new GridData();
           gd.widthHint = 500;
           srcLeftVersionValue.setLayoutData(gd);
-          srcLeftVersionValue.setText("Source  left: " + srcLeftVersion.toString()); // $NON-NLS-1$
+          srcLeftVersionValue.setText(Policy.bind("SVNPropertyPage.sourceLeft", srcLeftVersion.toString())); // $NON-NLS-1$
           srcLeftVersionValue.setBackground(composite.getBackground());
         }
         SVNConflictVersion srcRightVersion =
@@ -254,7 +254,7 @@ public class SVNPropertyPage extends PropertyPage {
           gd.widthHint = 500;
           srcRightVersionValue.setLayoutData(gd);
           srcRightVersionValue.setText(
-              "Source right: " + srcRightVersion.toString()); // $NON-NLS-1$
+              Policy.bind("SVNPropertyPage.sourceRight", srcRightVersion.toString())); // $NON-NLS-1$
           srcRightVersionValue.setBackground(composite.getBackground());
         }
       }

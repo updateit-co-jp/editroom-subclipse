@@ -122,7 +122,7 @@ public class QuestionDialog extends SubclipseTrayDialog {
           new SelectionAdapter() {
             public void widgetSelected(SelectionEvent e) {
               FileDialog fileDialog = new FileDialog(getShell(), SWT.OPEN);
-              fileDialog.setText("Select Client Certificate File");
+              fileDialog.setText(Policy.bind("QuestionDialog.selectClientCertificate"));
               String returnFile = fileDialog.open();
               if (returnFile != null) answerText.setText(returnFile);
             }

@@ -25,7 +25,6 @@ public class Messages extends NLS {
   public static String ConflictHandlingWizardPage_12;
   public static String ConflictHandlingWizardPage_13;
   public static String ConflictHandlingWizardPage_14;
-  public static String ConflictHandlingWizardPage_15;
   public static String ConflictHandlingWizardPage_16;
   public static String ConflictHandlingWizardPage_17;
   public static String ConflictHandlingWizardPage_18;
@@ -39,6 +38,9 @@ public class Messages extends NLS {
   public static String ConflictHandlingWizardPage_7;
   public static String ConflictHandlingWizardPage_8;
   public static String ConflictHandlingWizardPage_9;
+  public static String ConflictHandlingWizardPage_cannotMergeFile;
+  public static String ConflictHandlingWizardPage_cannotMergeProperty;
+  public static String ConflictHandlingWizardPage_treeConflict;
   public static String ConflictWizardDialog_0;
   public static String ConflictWizardDialog_1;
   public static String ConflictWizardDialog_2;

@@ -1,3 +1,8 @@
+/**
+ * Modifications Copyright (c) 2026 update it, Inc. All rights reserved.
+ * Licensed under the Eclipse Public License v1.0.
+ */
+
 package jp.updateit.subclipse.ui.dialogs;
 
 import java.io.File;
@@ -400,7 +405,7 @@ public class ShowRevisionsDialog extends SubclipseTrayDialog {
               IStructuredSelection ss = (IStructuredSelection) selection;
               ILogEntry currentSelection = (ILogEntry) ss.getFirstElement();
               FileDialog dialog = new FileDialog(getShell(), SWT.SAVE);
-              dialog.setText("Select Unified Diff Output File");
+              dialog.setText(Policy.bind("ShowRevisionsDialog.selectDiffFile"));
               dialog.setFileName(
                   "revision" + currentSelection.getRevision().getNumber() + ".diff"); // $NON-NLS-1$
               String outFile = dialog.open();

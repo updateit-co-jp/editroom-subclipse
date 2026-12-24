@@ -202,14 +202,14 @@ public class CommitCommentArea extends DialogArea {
               if (fTextField.getSelectionText() != null
                   && fTextField.getSelectionText().length() > 0) {
                 Action cutAction =
-                    new Action("Cut") {
+                    new Action(Policy.bind("CommitCommentArea.cut")) {
                       public void run() {
                         fTextField.cut();
                       }
                     };
                 manager.add(cutAction);
                 Action copyAction =
-                    new Action("Copy") {
+                    new Action(Policy.bind("CommitCommentArea.copy")) {
                       public void run() {
                         fTextField.copy();
                       }
@@ -221,7 +221,7 @@ public class CommitCommentArea extends DialogArea {
               final Object contents = clipboard.getContents(textTransfer);
               if (contents instanceof String && ((String) contents).length() > 0) {
                 Action pasteAction =
-                    new Action("Paste") {
+                    new Action(Policy.bind("CommitCommentArea.paste")) {
                       public void run() {
                         fTextField.insert((String) contents);
                       }

@@ -431,7 +431,7 @@ public class SvnWizardCommitPage extends SvnWizardDialogPage {
             syncInfoSet,
             rules.isEmpty() ? null : (resource, status) -> rules.initiallyUnchecked(resource, status, syncInfoSet));
     if (!resourceSelectionTree.showIncludeUnversionedButton())
-      includeUnversionedButton.setVisible(false);
+      ResourceSelectionTree.hideToolbarControl(includeUnversionedButton);
 
     resourceSelectionTree.setCustomOptions(getCustomOptions());
 

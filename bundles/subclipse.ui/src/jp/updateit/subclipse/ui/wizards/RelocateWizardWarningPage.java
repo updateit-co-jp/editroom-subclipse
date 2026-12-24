@@ -7,6 +7,12 @@
  * <p>Contributors: Subclipse project committers - initial API and implementation
  * ****************************************************************************
  */
+
+/**
+ * Modifications Copyright (c) 2026 update it, Inc. All rights reserved.
+ * Licensed under the Eclipse Public License v1.0.
+ */
+
 package jp.updateit.subclipse.ui.wizards;
 
 import org.eclipse.core.resources.IProject;
@@ -42,7 +48,7 @@ public class RelocateWizardWarningPage extends WizardPage {
 
   private ColumnLayoutData columnLayouts[] = {new ColumnWeightData(100, 100, true)};
 
-  private String columnHeaders[] = {"Project"};
+  private String columnHeaders[] = {Policy.bind("RelocateWizard.project")};
 
   public RelocateWizardWarningPage(String pageName, String title, ImageDescriptor titleImage) {
     super(pageName, title, titleImage);
