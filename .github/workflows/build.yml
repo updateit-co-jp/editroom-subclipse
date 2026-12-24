@@ -142,8 +142,10 @@ jobs:
         python3 -B releng/tests/test_license_headers.py
         python3 -B releng/license-headers.py --preserve-from "$LICENSE_BASE"
 
-    - name: Test release-image inventory
-      run: python3 -B releng/tests/test_site_images.py
+    - name: Test release-image inventory and Stable runner evidence gate
+      run: |
+        python3 -B releng/tests/test_site_images.py
+        python3 -B releng/tests/test_stable_runtime_gate.py
 
     - name: Build with Maven
       env:
@@ -372,8 +374,9 @@ jobs:
       product: ${{ needs.build.outputs.product-version }}
       runtime: false
 
-  # Run the exact same archive inline for Stable and RC. Keeping this as a direct
-  # dependency of the Draft job makes a skipped or unassigned matrix fail closed.
+  # Run the exact same archive inline for Stable and RC. RC still requires each
+  # matrix job to pass. Stable's separate evidence gate permits only confirmed
+  # zero-step hosted-runner acquisition failures and verifies every successful job.
   unified-release-runtime:
     if: needs.build.outputs.unified-p2 == 'true' && needs.build.outputs.dev-release == 'false'
     needs: [build, unified-p2]
@@ -385,6 +388,52 @@ jobs:
       source: ${{ needs.build.outputs.verified-source }}
       archive-id: ${{ needs.unified-p2.outputs.archive-id }}
       archive-run: ${{ github.run_id }}
+      archive-sha: ${{ needs.unified-p2.outputs.archive-sha }}
+      record-stable-evidence: ${{ needs.build.outputs.prerelease == 'false' }}
+
+  # Independently assess the completed matrix. A cancelled matrix job itself
+  # stays cancelled in GitHub's UI; only the evidenced unassigned case is
+  # considered SKIP for the Stable Draft decision.
+  stable-runtime-gate:
+    if: >-
+      always() && !cancelled() &&
+      needs.build.result == 'success' && needs.build.outputs.prerelease == 'false' &&
+      needs.build.outputs.unified-p2 == 'true' &&
+      needs.build.outputs.verified-source != '' &&
+      needs.unified-p2.result == 'success' &&
+      needs.unified-p2.outputs.archive-id != '' && needs.unified-p2.outputs.archive-sha != '' &&
+      needs.unified-release-runtime.result != 'skipped'
+    needs: [build, unified-p2, unified-release-runtime]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+      checks: read
+    outputs:
+      approved: ${{ steps.evidence.outputs.approved }}
+      report: ${{ steps.evidence.outputs.report }}
+    steps:
+    - uses: actions/checkout@v5
+      with:
+        ref: ${{ needs.build.outputs.verified-source }}
+        persist-credentials: false
+    - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+      with:
+        artifact-ids: ${{ needs.unified-p2.outputs.archive-id }}
+        merge-multiple: true
+        path: stable-candidate
+    - name: Assess the exact Stable runtime evidence
+      id: evidence
+      env:
+        GH_TOKEN: ${{ github.token }}
+        SOURCE: ${{ needs.build.outputs.verified-source }}
+        ARCHIVE_ID: ${{ needs.unified-p2.outputs.archive-id }}
+        ARCHIVE_SHA: ${{ needs.unified-p2.outputs.archive-sha }}
+      run: |
+        python3 -B releng/stable-runtime-gate.py assess \
+          --source "$SOURCE" --sha256 "$ARCHIVE_SHA" \
+          --archive-id "$ARCHIVE_ID" --archive-run "$GITHUB_RUN_ID" \
+          --candidate stable-candidate
 
   # A separate run on the very same archive. Nothing here depends on it, so neither a slow or
   # missing runner nor a failed test holds back the draft of a development pre-release.
@@ -411,12 +460,18 @@ jobs:
 
   attach-release:
     if: >-
-      !cancelled() && needs.build.result == 'success' &&
+      always() && !cancelled() && needs.build.result == 'success' &&
       needs.build.outputs.verified-source != '' &&
       needs.build.outputs.unified-p2 == 'true' &&
       needs.unified-p2.result == 'success' &&
       needs.unified-p2.outputs.archive-id != '' && needs.unified-p2.outputs.archive-sha != '' &&
-      (needs.build.outputs.dev-release == 'true' || needs.unified-release-runtime.result == 'success') &&
+      (needs.build.outputs.dev-release == 'true' ||
+       (needs.build.outputs.prerelease == 'false' &&
+         needs.stable-runtime-gate.result == 'success' &&
+         needs.stable-runtime-gate.outputs.approved == 'true' &&
+         needs.stable-runtime-gate.outputs.report != '') ||
+       (needs.build.outputs.prerelease == 'true' &&
+         needs.unified-release-runtime.result == 'success')) &&
       (needs.build.outputs.native-previews != 'true' ||
         (needs.native-previews.result == 'success' &&
           ((needs.build.outputs.native-test-waived == 'true' && needs.native-preview-runtime.result == 'skipped') ||
@@ -424,7 +479,7 @@ jobs:
       needs.build.outputs.prerelease != '' &&
       ((github.event_name == 'push' && github.ref_type == 'tag') ||
        (github.event_name == 'workflow_dispatch' && inputs.tag != ''))
-    needs: [build, native-previews, native-preview-runtime, unified-p2, unified-release-runtime]
+    needs: [build, native-previews, native-preview-runtime, unified-p2, unified-release-runtime, stable-runtime-gate]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -527,6 +582,7 @@ jobs:
         GH_TOKEN: ${{ github.token }}
         RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
         PRERELEASE: ${{ needs.build.outputs.prerelease }}
+        STABLE_RUNTIME_REPORT: ${{ needs.stable-runtime-gate.outputs.report }}
         JAVAHL_SITE_ID: ${{ needs.build.outputs.javahl-site-id }}
         DROPINS_ID: ${{ needs.build.outputs.dropins-id }}
         NATIVE_PREVIEWS: ${{ needs.build.outputs.native-previews }}
@@ -602,6 +658,14 @@ jobs:
             done
           fi
         else
+          notes=()
+          if [[ "$PRERELEASE" == false ]]; then
+            if [[ -z "$STABLE_RUNTIME_REPORT" ]]; then
+              echo '::error::Stable runtime evidence report missing; no Draft created'
+              exit 1
+            fi
+            notes=(--notes "$STABLE_RUNTIME_REPORT")
+          fi
           gh release create "$RELEASE_TAG" "${assets[@]}" --repo "$GITHUB_REPOSITORY" \
-            --verify-tag --generate-notes --draft --prerelease="$PRERELEASE"
+            --verify-tag --generate-notes --draft --prerelease="$PRERELEASE" "${notes[@]}"
         fi
