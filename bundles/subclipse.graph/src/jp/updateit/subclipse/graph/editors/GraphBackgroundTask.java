@@ -25,7 +25,9 @@ import jp.updateit.subclipse.graph.cache.Node;
 import jp.updateit.subclipse.ui.operations.SVNOperation;
 import org.tigris.subversion.svnclientadapter.ISVNClientAdapter;
 import org.tigris.subversion.svnclientadapter.ISVNInfo;
+import org.tigris.subversion.svnclientadapter.SVNClientException;
 import org.tigris.subversion.svnclientadapter.SVNRevision;
+import org.tigris.subversion.svnclientadapter.SVNUrl;
 
 public class GraphBackgroundTask extends SVNOperation {
 
@@ -103,8 +105,6 @@ public class GraphBackgroundTask extends SVNOperation {
 
       // update the cache
       long latestRevisionStored = cache.getLatestRevision();
-      SVNRevision latest = null;
-      SVNRevision endRevision = null;
       monitor.setTaskName("Connecting to the repository");
       // TODO: try-catch this line and make it work off-line
       long latestRevisionInRepository =
@@ -114,17 +114,6 @@ public class GraphBackgroundTask extends SVNOperation {
       if (refreshRevision != null
           || refreshRevisions != null
           || latestRevisionInRepository > latestRevisionStored) {
-        if (refreshRevision == null) {
-          if (latestRevisionStored >= latestRevisionInRepository)
-            latest = new SVNRevision.Number(latestRevisionInRepository);
-          else latest = new SVNRevision.Number(latestRevisionStored + 1);
-        } else {
-          latest = refreshRevision;
-        }
-
-        if (refreshRevision == null) endRevision = SVNRevision.HEAD;
-        else endRevision = refreshRevision;
-
         try {
           monitor.setTaskName("Retrieving revision history");
           int unitWork;
@@ -150,21 +139,9 @@ public class GraphBackgroundTask extends SVNOperation {
             cache.refresh(refreshedNodes, info, monitor, unitWork);
           }
           // Do not return here: a cancelled initial load must still close its editor.
-          if (getNewRevisions && !monitor.isCanceled()) {
-            CallbackUpdater callbackUpdater = new CallbackUpdater(cache, monitor, unitWork, client);
-            cache.startUpdate();
-            client.getLogMessages(
-                info.getRepository(),
-                latest,
-                latest,
-                endRevision,
-                false,
-                true,
-                0,
-                includeMergedRevisions,
-                ISVNClientAdapter.DEFAULT_LOG_PROPERTIES,
-                callbackUpdater);
-            cache.finishUpdate();
+          if (getNewRevisions) {
+            retrieveHistory(cache, client, info.getRepository(), latestRevisionInRepository,
+                refreshRevision, monitor, unitWork, includeMergedRevisions);
           }
         } catch (Exception e) {
           Activator.handleError(e);
@@ -201,6 +178,40 @@ public class GraphBackgroundTask extends SVNOperation {
       if (cache != null) cache.close();
       SVNProviderPlugin.getPlugin().getSVNClientManager().returnSVNClient(client);
     }
+  }
+
+  /**
+   * A node refresh can have work to do even when the repository has no new
+   * revisions. Append only the range after the actual cache end, re-reading
+   * it after the node refresh (which may have repaired its index).
+   */
+  static void retrieveHistory(
+      Cache cache, ISVNClientAdapter client, SVNUrl repository, long repositoryHead,
+      SVNRevision refreshRevision, IProgressMonitor monitor, int unitWork,
+      boolean includeMergedRevisions) throws SVNClientException {
+    if (monitor.isCanceled()) return;
+    SVNRevision start = refreshRevision;
+    SVNRevision end = refreshRevision;
+    if (refreshRevision == null) {
+      long cachedHead = cache.getLatestRevision();
+      if (cachedHead >= repositoryHead) return;
+      start = new SVNRevision.Number(cachedHead + 1);
+      end = SVNRevision.HEAD;
+    }
+    CallbackUpdater callbackUpdater = new CallbackUpdater(cache, monitor, unitWork, client);
+    cache.startUpdate();
+    client.getLogMessages(
+        repository,
+        start,
+        start,
+        end,
+        false,
+        true,
+        0,
+        includeMergedRevisions,
+        ISVNClientAdapter.DEFAULT_LOG_PROPERTIES,
+        callbackUpdater);
+    cache.finishUpdate();
   }
 
   //	private void serialize(Graph graph) {
