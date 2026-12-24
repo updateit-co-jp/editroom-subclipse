@@ -233,7 +233,14 @@ code { font-family:ui-monospace,monospace; }
 .ring { display: block; width: 116%; }
 .home h2 { font-size: clamp(1.6rem, 3vw, 2.1rem); letter-spacing: -.02em; }
 .home .section { border-bottom: 0; padding-block: clamp(3rem, 7vw, 5.5rem); }
-.home .diff-table { margin-top: 1.75rem; }
+.home .section-lead {
+  max-width: 44rem;
+  margin-top: 1rem;
+  font-size: clamp(1rem, 1.5vw, 1.125rem);
+  word-break: auto-phrase;
+  text-wrap: balance;
+}
+.home .diff-table { margin-top: clamp(2rem, 4vw, 2.75rem); }
 .home .diff-table :is(th, td) { border-width: 0 0 1px; padding-block: 1.1rem; }
 .home .diff-table thead th { background: none; border-bottom: 2px solid var(--ink); }
 .home .diff-table tr > :first-child { padding-left: 0; }
