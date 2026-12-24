@@ -106,6 +106,24 @@ public final class GraphCacheRefreshTest {
       readback(cache, repo, 4, "updated 4", false);
       readback(cache, repo, 5, "original 5", false);
       noTemporaryFiles(repo);
+
+      // Earlier versions appended an index entry for each nested log as well.
+      // Such a cache must be repaired by a refresh, not rejected forever.
+      byte[] index = Files.readAllBytes(repo.resolve("revisions"));
+      Files.write(repo.resolve("revisions"), Arrays.copyOf(index, index.length + Long.BYTES));
+      cache.refresh(List.of(log(5, "updated 5")), new NullProgressMonitor(), 10);
+      check(cache.getLatestRevision() == 5, "legacy index was not rebuilt");
+      readback(cache, repo, 3, "success", true);
+      readback(cache, repo, 5, "updated 5", false);
+
+      // Any other mismatch means that the stored history is incomplete.
+      index = Files.readAllBytes(repo.resolve("revisions"));
+      byte[] surplus = Arrays.copyOf(index, index.length + 2 * Long.BYTES);
+      Files.write(repo.resolve("revisions"), surplus);
+      expectFailure(() -> cache.refresh(List.of(log(5, "rejected")), new NullProgressMonitor(), 10));
+      check(Arrays.equals(surplus, Files.readAllBytes(repo.resolve("revisions"))), "index replaced");
+      readback(cache, repo, 5, "updated 5", false);
+      noTemporaryFiles(repo);
     } finally {
       cache.close();
       try (var paths = Files.walk(temp)) {

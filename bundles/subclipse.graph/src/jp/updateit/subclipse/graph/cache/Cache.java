@@ -157,8 +157,10 @@ public class Cache {
         startTempUpdate();
         try (RandomAccessFile file = new RandomAccessFile(logMessagesFile, "r")) {
           long records = 0;
+          long nested = 0;
           while (!monitor.isCanceled() && file.getFilePointer() < file.length()) {
             ISVNLogMessage lm = readNext(file, true);
+            if (lm.hasChildren()) nested += lm.getChildMessages().length;
             level = 0;
             children.clear();
             long oldSize = revisionsTempRaf.length();
@@ -178,7 +180,10 @@ public class Cache {
             }
             records++;
           }
-          if (!monitor.isCanceled() && records != latestRevision) {
+          // Earlier versions also indexed nested merge history. The log itself is
+          // intact, so accept exactly that surplus; this refresh rebuilds the index.
+          if (!monitor.isCanceled() && records != latestRevision
+              && records + nested != latestRevision) {
             throw new CacheException("Revision graph cache contains an incomplete index");
           }
         }
