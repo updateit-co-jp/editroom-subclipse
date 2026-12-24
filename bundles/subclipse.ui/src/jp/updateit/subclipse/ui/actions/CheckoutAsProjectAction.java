@@ -7,16 +7,21 @@
  * <p>Contributors: Subclipse project committers - initial API and implementation
  * ****************************************************************************
  */
+/* Modifications Copyright (c) 2026 update it, Inc. All rights reserved.
+ * Licensed under the Eclipse Public License v1.0. */
 package jp.updateit.subclipse.ui.actions;
 
 import java.io.File;
 import java.lang.reflect.InvocationTargetException;
+import java.nio.file.Files;
+import java.nio.file.LinkOption;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import org.eclipse.core.resources.IProject;
 import org.eclipse.core.resources.IResource;
+import org.eclipse.core.runtime.IPath;
 import org.eclipse.core.runtime.IProgressMonitor;
 import org.eclipse.jface.action.IAction;
 import org.eclipse.jface.dialogs.MessageDialog;
@@ -230,18 +235,34 @@ public class CheckoutAsProjectAction extends WorkspaceAction {
 
   /** get an IPromptCondition */
   public static IPromptCondition getOverwriteLocalAndFileSystemPrompt() {
+    return getOverwriteLocalAndFileSystemPrompt(null);
+  }
+
+  /**
+   * CheckoutCommand empties the target when it is the registered project, or the default folder of
+   * an unregistered one. The wizard can select that folder as a custom location too.
+   */
+  protected static boolean deletesExistingFolder(IResource project, File selectedRoot) {
+    IPath folder =
+        project.exists()
+            ? project.getLocation()
+            : project.getParent().getLocation().append(project.getName());
+    File target = new File(selectedRoot, project.getName());
+    return folder != null && folder.toFile().getAbsoluteFile().equals(target.getAbsoluteFile());
+  }
+
+  protected static IPromptCondition getOverwriteLocalAndFileSystemPrompt(File selectedRoot) {
     return new IPromptCondition() {
       // prompt if resource in workspace exists or exists in local file system
       public boolean needsPrompt(IResource resource) {
         File localLocation = getFileLocation(resource);
-        if (resource.exists() || localLocation.exists()) {
-          return true;
-        }
-        return false;
+        return resource.exists() || !Files.notExists(localLocation.toPath(), LinkOption.NOFOLLOW_LINKS);
       }
 
       public String promptMessage(IResource resource) {
-        getFileLocation(resource);
+        if (selectedRoot != null && !deletesExistingFolder(resource, selectedRoot))
+          return Policy.bind(
+              "AddToWorkspaceAction.confirmCheckoutTarget", getFileLocation(resource).getAbsolutePath()); // $NON-NLS-1$
         if (resource.exists()) {
           return Policy.bind(
               "AddToWorkspaceAction.thisResourceExists", resource.getName()); // $NON-NLS-1$
@@ -252,7 +273,9 @@ public class CheckoutAsProjectAction extends WorkspaceAction {
       }
 
       private File getFileLocation(IResource resource) {
-        return new File(resource.getParent().getLocation().toFile(), resource.getName());
+        return new File(
+            selectedRoot != null ? selectedRoot : resource.getParent().getLocation().toFile(),
+            resource.getName());
       }
     };
   }

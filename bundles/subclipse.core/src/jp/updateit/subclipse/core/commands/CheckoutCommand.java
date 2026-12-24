@@ -7,12 +7,21 @@
  * <p>Contributors: Subclipse project committers - initial API and implementation
  * ****************************************************************************
  */
+
+/**
+ * Modifications Copyright (c) 2026 update it, Inc. All rights reserved.
+ * Licensed under the Eclipse Public License v1.0.
+ */
+
 package jp.updateit.subclipse.core.commands;
 
 import java.io.File;
+import java.io.IOException;
 import java.net.MalformedURLException;
+import java.nio.file.NotDirectoryException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.CancellationException;
 import org.eclipse.core.resources.IContainer;
 import org.eclipse.core.resources.IProject;
 import org.eclipse.core.resources.IProjectDescription;
@@ -24,6 +33,7 @@ import org.eclipse.core.runtime.IProgressMonitor;
 import org.eclipse.core.runtime.Path;
 import org.eclipse.team.core.RepositoryProvider;
 import org.eclipse.team.core.TeamException;
+import jp.updateit.editroom.subclipse.core.ExistingFolderCleanup;
 import jp.updateit.subclipse.core.ISVNCoreConstants;
 import jp.updateit.subclipse.core.ISVNLocalFolder;
 import jp.updateit.subclipse.core.ISVNRemoteFolder;
@@ -250,12 +260,22 @@ public class CheckoutCommand implements ISVNCommand {
       if (projectRoot != null) {
         destPath = new File(projectRoot.toFile(), project.getName());
       }
-      // New location, just delete the project but not the content.
-      if (destPath != null && !destPath.exists() && project != null && project.exists()) {
+      File workspaceFolder = new File(project.getParent().getLocation().toFile(), project.getName());
+      File registered = project.getLocation() == null ? null : project.getLocation().toFile();
+      File target = destPath != null ? destPath : registered != null ? registered : workspaceFolder;
+      // Check the actual destination before changing any project or local file, also when
+      // checking out to a custom location that does not go through default-folder cleanup.
+      boolean targetExists = checkDestination(target);
+      if (monitor != null && monitor.isCanceled())
+        throw new SVNException(Policy.bind("CheckoutCommand.cleanupCanceled"), true); // $NON-NLS-1$
+      // A different target must never cause the original project contents to be scrubbed or moved.
+      if (destPath != null && project.exists()
+          && (!targetExists || registered == null
+              || !registered.getAbsoluteFile().equals(target.getAbsoluteFile()))) {
         project.delete(IResource.NEVER_DELETE_PROJECT_CONTENT, monitor);
         project = null;
       }
-      if (project != null && project.exists() && (destPath == null || destPath.exists())) {
+      if (project != null && project.exists()) {
         if (!project.isOpen()) {
           project.open((monitor != null) ? Policy.subMonitorFor(monitor, 10) : null);
         }
@@ -303,11 +323,12 @@ public class CheckoutCommand implements ISVNCommand {
         }
       } else if (project != null) {
         // Make sure there is no directory in the local file system.
-        File location = new File(project.getParent().getLocation().toFile(), project.getName());
-        if (location.exists()) {
-          deepDelete(location);
+        if (targetExists && target.getAbsoluteFile().equals(workspaceFolder.getAbsoluteFile())) {
+          deleteExistingFolder(target, monitor);
         }
       }
+    } catch (SVNException e) {
+      throw e; // Wrapping it again would lose the cancellation flag.
     } catch (CoreException e) {
       throw SVNException.wrapException(e);
     } finally {
@@ -318,17 +339,33 @@ public class CheckoutCommand implements ISVNCommand {
     }
   }
 
-  /*
-   * delete a folder recursively
-   */
-  private void deepDelete(File resource) {
-    if (resource.isDirectory()) {
-      File[] fileList = resource.listFiles();
-      for (int i = 0; i < fileList.length; i++) {
-        deepDelete(fileList[i]);
-      }
+  private static boolean checkDestination(File target) throws SVNException {
+    try {
+      return ExistingFolderCleanup.directoryExists(target.toPath());
+    } catch (IOException e) {
+      throw new SVNException(
+          Policy.bind("CheckoutCommand.invalidDestination", target.getPath(), e.toString()), e); // $NON-NLS-1$
     }
-    resource.delete();
+  }
+
+  /*
+   * Delete the existing folder, but not the targets of links. Stop the checkout on failure.
+   */
+  private void deleteExistingFolder(File location, IProgressMonitor monitor) throws SVNException {
+    try {
+      ExistingFolderCleanup.delete(
+          location.toPath(), () -> monitor != null && monitor.isCanceled());
+    } catch (CancellationException e) {
+      throw new SVNException(Policy.bind("CheckoutCommand.cleanupCanceled"), true); // $NON-NLS-1$
+    } catch (NotDirectoryException e) {
+      throw new SVNException(
+          Policy.bind("CheckoutCommand.invalidDestination", location.getPath(), e.toString()), e); // $NON-NLS-1$
+    } catch (IOException e) {
+      throw new SVNException(
+          Policy.bind(
+              "CheckoutCommand.cleanupFailed", location.getPath(), e.toString()), // $NON-NLS-1$
+          e);
+    }
   }
 
   /*
