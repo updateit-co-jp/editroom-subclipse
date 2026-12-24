@@ -27,6 +27,7 @@ import org.eclipse.swt.widgets.DirectoryDialog;
 import org.eclipse.swt.widgets.Shell;
 import org.eclipse.ui.IWorkingSet;
 import org.eclipse.ui.actions.WorkspaceModifyOperation;
+import jp.updateit.editroom.subclipse.core.CheckoutTargetNames;
 import jp.updateit.subclipse.core.ISVNCoreConstants;
 import jp.updateit.subclipse.core.ISVNRemoteFolder;
 import jp.updateit.subclipse.core.resources.SVNWorkspaceRoot;
@@ -110,6 +111,7 @@ public class CheckoutIntoAction extends CheckoutAsProjectAction {
               final boolean renameMultipleProjects = shouldRenameMultipleProjects();
               List targetProjects = new ArrayList();
               Map targetFolders = new HashMap();
+              CheckoutTargetNames targetNames = new CheckoutTargetNames();
 
               monitor.beginTask(null, 100);
               for (int i = 0; i < folders.length; i++) {
@@ -153,6 +155,7 @@ public class CheckoutIntoAction extends CheckoutAsProjectAction {
                   } else {
                     project = SVNWorkspaceRoot.getProject(projectName);
                   }
+                  targetNames.add(project.getName());
                   targetFolders.put(project.getName(), folders[i]);
                   targetProjects.add(project);
                 } else return;
