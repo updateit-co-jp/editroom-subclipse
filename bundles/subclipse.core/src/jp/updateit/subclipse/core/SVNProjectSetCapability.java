@@ -35,6 +35,7 @@ import org.eclipse.team.core.ProjectSetCapability;
 import org.eclipse.team.core.ProjectSetSerializationContext;
 import org.eclipse.team.core.RepositoryProvider;
 import org.eclipse.team.core.TeamException;
+import jp.updateit.editroom.subclipse.core.CheckoutTargetNames;
 import jp.updateit.subclipse.core.commands.CheckoutCommand;
 import jp.updateit.subclipse.core.repo.SVNRepositoryLocation;
 import jp.updateit.subclipse.core.resources.RemoteFolder;
@@ -164,6 +165,9 @@ public class SVNProjectSetCapability extends ProjectSetCapability {
       String[] referenceStrings,
       Map<IProject, LoadInfo> infoMap)
       throws SVNException {
+    // Inspect the entire set before constructing LoadInfo (which may register repositories).
+    validateReferenceNames(referenceStrings);
+    CheckoutTargetNames resolvedNames = new CheckoutTargetNames();
     Collection<IProject> result = new ArrayList<IProject>();
     for (String referenceString : referenceStrings) {
       StringTokenizer tokenizer = new StringTokenizer(referenceString, ","); // $NON-NLS-1$
@@ -175,6 +179,7 @@ public class SVNProjectSetCapability extends ProjectSetCapability {
         }
         LoadInfo info = new LoadInfo(context, tokenizer);
         IProject proj = info.getProject();
+        resolvedNames.add(proj.getName());
         result.add(proj);
         infoMap.put(proj, info);
       } catch (NoSuchElementException e) {
@@ -183,6 +188,23 @@ public class SVNProjectSetCapability extends ProjectSetCapability {
       }
     }
     return (IProject[]) result.toArray(new IProject[result.size()]);
+  }
+
+  /** Validate supported PSF references before contacting SVN or preparing any projects. */
+  static void validateReferenceNames(String[] referenceStrings) throws SVNException {
+    CheckoutTargetNames names = new CheckoutTargetNames();
+    for (String referenceString : referenceStrings) {
+      StringTokenizer tokenizer = new StringTokenizer(referenceString, ","); // $NON-NLS-1$
+      try {
+        String version = tokenizer.nextToken();
+        if (!version.equals("0.9.3")) continue; // $NON-NLS-1$
+        tokenizer.nextToken(); // repository URL or local path
+        names.add(tokenizer.nextToken());
+      } catch (NoSuchElementException e) {
+        throw new IllegalArgumentException(
+            "malformed project reference: " + referenceString, e); // $NON-NLS-1$
+      }
+    }
   }
 
   /**

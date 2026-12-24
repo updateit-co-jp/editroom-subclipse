@@ -34,6 +34,7 @@ import org.eclipse.ui.IWorkbenchPart;
 import org.eclipse.ui.IWorkingSet;
 import org.eclipse.ui.IWorkingSetManager;
 import org.eclipse.ui.PlatformUI;
+import jp.updateit.editroom.subclipse.core.CheckoutTargetNames;
 import jp.updateit.subclipse.core.ISVNCoreConstants;
 import jp.updateit.subclipse.core.ISVNRemoteFolder;
 import jp.updateit.subclipse.core.SVNException;
@@ -140,6 +141,7 @@ public class CheckoutAsProjectOperation extends SVNOperation {
   }
 
   public void execute(IProgressMonitor monitor) throws SVNException, InterruptedException {
+    CheckoutTargetNames.validate(localFolders);
     // First checkout all projects, then bring them into workspace.
     //    	List failedProjects = new ArrayList();
     monitor.beginTask(null, remoteFolders.length * 1000);

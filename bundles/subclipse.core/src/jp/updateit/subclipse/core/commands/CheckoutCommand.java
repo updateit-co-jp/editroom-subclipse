@@ -32,6 +32,7 @@ import org.eclipse.core.runtime.IPath;
 import org.eclipse.core.runtime.IProgressMonitor;
 import org.eclipse.team.core.RepositoryProvider;
 import org.eclipse.team.core.TeamException;
+import jp.updateit.editroom.subclipse.core.CheckoutTargetNames;
 import jp.updateit.editroom.subclipse.core.ExistingFolderCleanup;
 import jp.updateit.subclipse.core.ISVNCoreConstants;
 import jp.updateit.subclipse.core.ISVNRemoteFolder;
@@ -234,6 +235,7 @@ public class CheckoutCommand implements ISVNCommand {
    * @see jp.updateit.subclipse.core.commands.ISVNCommand#run(org.eclipse.core.runtime.IProgressMonitor)
    */
   public void run(IProgressMonitor monitor) throws SVNException {
+    CheckoutTargetNames.validate(projects);
     try {
       // Even direct API callers without a UI approval must establish absence for all targets
       // before starting the first checkout. A caller cannot implicitly approve deletion.
