@@ -19,6 +19,7 @@ import org.eclipse.core.runtime.IPath;
 import org.eclipse.core.runtime.Path;
 import org.eclipse.jface.dialogs.IDialogSettings;
 import org.eclipse.jface.wizard.WizardPage;
+import org.eclipse.osgi.util.NLS;
 import org.eclipse.swt.SWT;
 import org.eclipse.swt.events.SelectionAdapter;
 import org.eclipse.swt.events.SelectionEvent;
@@ -246,22 +247,15 @@ public class ConflictHandlingWizardPage extends WizardPage {
     File file = new File(conflictDescriptor.getPath());
     if (conflictDescriptor.getReason() == SVNConflictDescriptor.Reason.deleted
         || conflictDescriptor.getReason() == SVNConflictDescriptor.Reason.moved_away)
-      setMessage(
-          "Tree conflict on "
-              + file.getName()
-              + "."); //$NON-NLS-1$ //$NON-NLS-1$ //$NON-NLS-2$
+      setMessage(NLS.bind(Messages.ConflictHandlingWizardPage_treeConflict, file.getName()));
     else if (conflictDescriptor.getConflictKind() == SVNConflictDescriptor.Kind.property)
       setMessage(
-          "SVN cannot automatically merge property "
-              + conflictDescriptor.getPropertyName()
-              + Messages.ConflictHandlingWizardPage_15
-              + file.getName()
-              + "."); //$NON-NLS-1$ //$NON-NLS-2$ //$NON-NLS-3$
+          NLS.bind(
+              Messages.ConflictHandlingWizardPage_cannotMergeProperty,
+              conflictDescriptor.getPropertyName(),
+              file.getName()));
     else
-      setMessage(
-          "SVN cannot automatically merge file "
-              + file.getName()
-              + "."); //$NON-NLS-1$ //$NON-NLS-1$ //$NON-NLS-2$
+      setMessage(NLS.bind(Messages.ConflictHandlingWizardPage_cannotMergeFile, file.getName()));
 
     setControl(outerContainer);
   }

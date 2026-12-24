@@ -1,3 +1,8 @@
+/**
+ * Modifications Copyright (c) 2026 update it, Inc. All rights reserved.
+ * Licensed under the Eclipse Public License v1.0.
+ */
+
 package jp.updateit.subclipse.ui.wizards;
 
 import java.net.MalformedURLException;
@@ -249,7 +254,7 @@ public class ReplaceWithBranchTagWizardMainPage extends SVNWizardPage {
     try {
       url = new SVNUrl(urlCombo.getText());
     } catch (MalformedURLException e) {
-      MessageDialog.openError(getShell(), "Replace with Branch/Tag", e.getMessage()); // $NON-NLS-1$
+      MessageDialog.openError(getShell(), Policy.bind("ReplaceWithBranchTagWizard.0"), e.getMessage()); // $NON-NLS-1$
       return false;
     }
     if (headButton.getSelection()) revision = SVNRevision.HEAD;
@@ -259,7 +264,7 @@ public class ReplaceWithBranchTagWizardMainPage extends SVNWizardPage {
       } catch (ParseException e1) {
         MessageDialog.openError(
             getShell(),
-            "Replace with Branch/Tag",
+            Policy.bind("ReplaceWithBranchTagWizard.0"),
             Policy.bind("SwitchDialog.invalid")); // $NON-NLS-1$ //$NON-NLS-2$
         return false;
       }

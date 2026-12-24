@@ -1,3 +1,8 @@
+/**
+ * Modifications Copyright (c) 2026 update it, Inc. All rights reserved.
+ * Licensed under the Eclipse Public License v1.0.
+ */
+
 package jp.updateit.subclipse.ui.wizards.dialogs;
 
 import org.eclipse.jface.dialogs.IDialogConstants;
@@ -7,6 +12,7 @@ import org.eclipse.swt.graphics.Point;
 import org.eclipse.swt.widgets.Button;
 import org.eclipse.swt.widgets.Composite;
 import org.eclipse.swt.widgets.Shell;
+import jp.updateit.subclipse.ui.Policy;
 import jp.updateit.subclipse.ui.SVNUIPlugin;
 import jp.updateit.subclipse.ui.wizards.ClosableWizardDialog;
 
@@ -33,14 +39,14 @@ public class SvnWizardDialog extends ClosableWizardDialog {
     super.createButtonsForButtonBar(parent);
     if (yesNo) {
       Button cancelButton = getButton(IDialogConstants.CANCEL_ID);
-      if (cancelButton != null) cancelButton.setText("No");
+      if (cancelButton != null) cancelButton.setText(Policy.bind("SvnWizardDialog.no")); // $NON-NLS-1$
     }
   }
 
   public Button createButton(Composite parent, int id, String label, boolean defaultButton) {
     String customLabel;
     if (id == IDialogConstants.FINISH_ID) {
-      if (yesNo) customLabel = "Yes";
+      if (yesNo) customLabel = Policy.bind("SvnWizardDialog.yes"); // $NON-NLS-1$
       else customLabel = "OK";
     } else customLabel = label;
     return super.createButton(parent, id, customLabel, defaultButton);

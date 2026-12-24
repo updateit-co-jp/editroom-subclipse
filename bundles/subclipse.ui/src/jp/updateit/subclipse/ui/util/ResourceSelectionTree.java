@@ -22,6 +22,8 @@ import org.eclipse.core.resources.IResource;
 import org.eclipse.core.resources.IWorkspaceRoot;
 import org.eclipse.core.runtime.IPath;
 import org.eclipse.jface.action.Action;
+import org.eclipse.jface.action.ControlContribution;
+import org.eclipse.jface.action.IContributionItem;
 import org.eclipse.jface.action.IMenuListener;
 import org.eclipse.jface.action.IMenuManager;
 import org.eclipse.jface.action.MenuManager;
@@ -46,6 +48,7 @@ import org.eclipse.swt.graphics.Point;
 import org.eclipse.swt.layout.GridData;
 import org.eclipse.swt.layout.GridLayout;
 import org.eclipse.swt.widgets.Composite;
+import org.eclipse.swt.widgets.Control;
 import org.eclipse.swt.widgets.Menu;
 import org.eclipse.swt.widgets.ToolBar;
 import org.eclipse.swt.widgets.Tree;
@@ -218,6 +221,13 @@ public class ResourceSelectionTree extends Composite {
     return state; // An unchecked actual directory can still contain a checked deletion.
   }
 
+  /** Hides a control added by {@link IToolbarControlCreator} without leaving its space behind. */
+  public static void hideToolbarControl(Control control) {
+    control.setVisible(false);
+    ((GridData) control.getLayoutData()).exclude = true;
+    control.requestLayout();
+  }
+
   public void setCustomOptions(Action[] customOptions) {
     this.customOptions = customOptions;
   }
@@ -268,11 +278,6 @@ public class ResourceSelectionTree extends Composite {
     }
     viewerPane.setTopLeft(toolbarLabel);
 
-    int buttonGroupColumns = 1;
-    if (toolbarControlCreator != null) {
-      buttonGroupColumns = buttonGroupColumns + toolbarControlCreator.getControlCount();
-    }
-
     //		Composite buttonGroup = new Composite(toolbarGroup, SWT.NONE);
     //		GridLayout buttonLayout = new GridLayout();
     //		buttonLayout.numColumns = buttonGroupColumns;
@@ -282,18 +287,37 @@ public class ResourceSelectionTree extends Composite {
     //		gridData = new GridData(GridData.HORIZONTAL_ALIGN_END);
     //		buttonGroup.setLayoutData(gridData);
 
-    ToolBar toolbar = new ToolBar(viewerPane, SWT.FLAT);
+    Composite toolbarGroup = new Composite(viewerPane, SWT.NONE);
+    ToolBarManager contributions = new ToolBarManager();
+    if (toolbarControlCreator != null) {
+      toolbarControlCreator.createToolbarControls(contributions);
+    }
+    // A control inside a ToolBar sits on a separator item, which GTK themes paint as a gray band
+    // behind transparent controls and where hidden ones were. Keep such controls next to it.
+    for (IContributionItem item : contributions.getItems()) {
+      if (item instanceof ControlContribution) item.fill(toolbarGroup);
+    }
+    ToolBar toolbar = new ToolBar(toolbarGroup, SWT.FLAT);
+    for (Control control : toolbarGroup.getChildren()) {
+      control.setLayoutData(new GridData(SWT.BEGINNING, SWT.CENTER, false, true));
+    }
+    GridLayout toolbarGroupLayout = new GridLayout(toolbarGroup.getChildren().length, false);
+    toolbarGroupLayout.marginWidth = 0;
+    toolbarGroupLayout.marginHeight = 0;
+    toolbarGroup.setLayout(toolbarGroupLayout);
     //		GridLayout toolbarLayout = new GridLayout();
     //		toolbarLayout.numColumns = 3;
     //		toolbar.setLayout(toolbarLayout);
     //		toolbar.setLayoutData(new GridData(GridData.FILL_BOTH));
 
-    viewerPane.setTopCenter(toolbar);
+    viewerPane.setTopCenter(toolbarGroup);
 
     ToolBarManager toolbarManager = new ToolBarManager(toolbar);
 
     if (toolbarControlCreator != null) {
-      toolbarControlCreator.createToolbarControls(toolbarManager);
+      for (IContributionItem item : contributions.getItems()) {
+        if (!(item instanceof ControlContribution)) toolbarManager.add(item);
+      }
       toolbarManager.add(new Separator());
     }
 

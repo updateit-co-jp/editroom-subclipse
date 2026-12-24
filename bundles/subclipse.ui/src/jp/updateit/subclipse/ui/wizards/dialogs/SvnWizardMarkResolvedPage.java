@@ -1,3 +1,8 @@
+/**
+ * Modifications Copyright (c) 2026 update it, Inc. All rights reserved.
+ * Licensed under the Eclipse Public License v1.0.
+ */
+
 package jp.updateit.subclipse.ui.wizards.dialogs;
 
 import org.eclipse.core.resources.IResource;
@@ -113,14 +118,14 @@ public class SvnWizardMarkResolvedPage extends SvnWizardDialogPage {
     if (!propertyConflicts) {
       chooseUserVersionForConflictsButton = new Button(conflictGroup, SWT.RADIO);
       chooseUserVersionForConflictsButton.setText(
-          "Resolve conflicts in local file with my changes.");
+          Policy.bind("ResolveDialog.useMineConflicts")); // $NON-NLS-1$
     }
     chooseIncomingVersionButton = new Button(conflictGroup, SWT.RADIO);
     chooseIncomingVersionButton.setText(Policy.bind("ResolveDialog.useTheirs")); // $NON-NLS-1$
     if (!propertyConflicts) {
       chooseIncomingVersionForConflictsButton = new Button(conflictGroup, SWT.RADIO);
       chooseIncomingVersionForConflictsButton.setText(
-          "Resolve conflicts in local file with changes from incoming file.");
+          Policy.bind("ResolveDialog.useTheirsConflicts")); // $NON-NLS-1$
     }
     chooseBaseVersionButton = new Button(conflictGroup, SWT.RADIO);
     chooseBaseVersionButton.setText(Policy.bind("ResolveDialog.useBase")); // $NON-NLS-1$

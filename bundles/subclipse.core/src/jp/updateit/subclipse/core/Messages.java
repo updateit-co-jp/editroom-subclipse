@@ -1,3 +1,8 @@
+/**
+ * Modifications Copyright (c) 2026 update it, Inc. All rights reserved.
+ * Licensed under the Eclipse Public License v1.0.
+ */
+
 package jp.updateit.subclipse.core;
 
 import org.eclipse.osgi.util.NLS;
@@ -7,10 +12,9 @@ public class Messages extends NLS {
       "jp.updateit.subclipse.core.messages"; //$NON-NLS-1$
   public static String SVNTeamProviderType_0;
   public static String SVNTeamProviderType_1;
-  public static String SVNTeamProviderType_2;
-  public static String SVNTeamProviderType_3;
-  public static String SVNTeamProviderType_4;
-  public static String SVNTeamProviderType_5;
+  public static String SVNTeamProviderType_upgrade;
+  public static String SVNTeamProviderType_addTitle;
+  public static String SVNTeamProviderType_addQuestion;
 
   static {
     // initialize resource bundle
