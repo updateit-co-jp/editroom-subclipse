@@ -10,6 +10,8 @@
 
 - **Revision Graph の両方の更新。** 最新リビジョンまで取得済みの場合は履歴を重複して追加せず、その後のコミットも表示します。以前の版で重複が生じた場合は、SVN リポジトリー・ビューで対象リポジトリーを右クリックして「リビジョングラフのキャッシュを消去」を実行し、グラフを開き直してください。SVN のリポジトリーや作業コピーは削除しません。
 
+- Linux で「チーム > SVN > ラベル装飾」を最後に開いた状態から設定画面を開き直すと、Eclipse が終了することがある問題を修正しました（[#367](https://github.com/updateit-co-jp/editroom-subclipse/issues/367)）。
+
 ### 上流 4.3.4 の後に取り込まれた変更
 
 * SVNPluginAction delegates not notified of selection change after first instance of commit dialog [#279](https://github.com/subclipse/subclipse/pull/279)

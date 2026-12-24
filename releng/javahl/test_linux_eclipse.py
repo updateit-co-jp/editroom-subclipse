@@ -142,7 +142,7 @@ class Runner:
         classes = output / "classes"
         classes.mkdir()
         self.run("probe-compile", [str(self.jdk_bin / "javac"), "--release", "21", "-proc:none",
-                                  str(HERE / "KeepLocalWorkbenchTest.java"),
+                                  str(HERE / "KeepLocalWorkbenchTest.java"), str(HERE / "DecoratorPreferencesSmoke.java"),
                                   "-cp", os.pathsep.join([str(api), str(eclipse / "plugins" / "*")]),
                                   "-d", str(classes), str(HERE / "EclipseLinuxSmoke.java"),
                                   str(HERE / "CommitSelectionSmoke.java"), str(HERE / "SyncDecorationSmoke.java"),

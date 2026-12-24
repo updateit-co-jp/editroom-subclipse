@@ -25,6 +25,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Observable;
 import java.util.Observer;
+import java.util.function.Function;
 import org.eclipse.core.resources.IResource;
 import org.eclipse.core.runtime.Preferences;
 import org.eclipse.jface.dialogs.Dialog;
@@ -44,6 +45,8 @@ import org.eclipse.jface.viewers.LabelProvider;
 import org.eclipse.jface.viewers.TreeViewer;
 import org.eclipse.jface.viewers.Viewer;
 import org.eclipse.swt.SWT;
+import org.eclipse.swt.custom.CTabFolder;
+import org.eclipse.swt.custom.CTabItem;
 import org.eclipse.swt.events.ModifyEvent;
 import org.eclipse.swt.events.ModifyListener;
 import org.eclipse.swt.events.SelectionAdapter;
@@ -562,24 +565,19 @@ public class SVNDecoratorPreferencesPage extends PreferencePage
   /** @see PreferencePage#createContents(Composite) */
   protected Control createContents(Composite parent) {
 
-    // create a tab folder for the page
-    TabFolder tabFolder = new TabFolder(parent, SWT.NONE);
+    // GTK's native TabFolder realizes hidden Text controls while measuring the saved
+    // preferences page. On reopen this can crash in the input method's unrealize handler.
+    // Keep the native folder on the other platforms.
+    Composite tabFolder =
+        "gtk".equals(SWT.getPlatform()) // $NON-NLS-1$
+            ? new CTabFolder(parent, SWT.BORDER)
+            : new TabFolder(parent, SWT.NONE);
     tabFolder.setLayoutData(new GridData(GridData.FILL_BOTH));
-
-    // general decoration options
-    TabItem tabItem = new TabItem(tabFolder, SWT.NONE);
-    tabItem.setText(Policy.bind("SVNDecoratorPreferencesPage.generalTabFolder")); // $NON-NLS-1$
-    tabItem.setControl(createGeneralDecoratorPage(tabFolder));
-
-    // text decoration options
-    tabItem = new TabItem(tabFolder, SWT.NONE);
-    tabItem.setText(Policy.bind("SVNDecoratorPreferencesPage.textLabel")); // $NON-NLS-1$	
-    tabItem.setControl(createTextDecoratorPage(tabFolder));
-
-    // image decoration options
-    tabItem = new TabItem(tabFolder, SWT.NONE);
-    tabItem.setText(Policy.bind("Icon_Overlays_24")); // $NON-NLS-1$	
-    tabItem.setControl(createIconDecoratorPage(tabFolder));
+    addTab(tabFolder, "SVNDecoratorPreferencesPage.generalTabFolder", //$NON-NLS-1$
+        this::createGeneralDecoratorPage);
+    addTab(tabFolder, "SVNDecoratorPreferencesPage.textLabel", this::createTextDecoratorPage); //$NON-NLS-1$
+    addTab(tabFolder, "Icon_Overlays_24", this::createIconDecoratorPage); //$NON-NLS-1$
+    if (tabFolder instanceof CTabFolder custom) custom.setSelection(0);
 
     initializeValues();
 
@@ -594,6 +592,19 @@ public class SVNDecoratorPreferencesPage extends PreferencePage
         .addPropertyChangeListener(fThemeListener = new ThemeListener(fPreview));
     Dialog.applyDialogFont(parent);
     return tabFolder;
+  }
+
+  private static void addTab(
+      Composite folder, String labelKey, Function<Composite, Control> contents) {
+    if (folder instanceof CTabFolder custom) {
+      CTabItem item = new CTabItem(custom, SWT.NONE);
+      item.setText(Policy.bind(labelKey));
+      item.setControl(contents.apply(folder));
+    } else {
+      TabItem item = new TabItem((TabFolder) folder, SWT.NONE);
+      item.setText(Policy.bind(labelKey));
+      item.setControl(contents.apply(folder));
+    }
   }
 
   /** creates the controls for the first tab folder (Decorator page) */
