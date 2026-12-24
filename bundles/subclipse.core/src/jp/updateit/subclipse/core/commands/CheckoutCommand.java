@@ -7,12 +7,23 @@
  * <p>Contributors: Subclipse project committers - initial API and implementation
  * ****************************************************************************
  */
+
+/**
+ * Modifications Copyright (c) 2026 update it, Inc. All rights reserved.
+ * Licensed under the Eclipse Public License v1.0.
+ */
+
 package jp.updateit.subclipse.core.commands;
 
 import java.io.File;
+import java.io.IOException;
 import java.net.MalformedURLException;
+import java.nio.file.Files;
+import java.nio.file.LinkOption;
+import java.nio.file.NotDirectoryException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.CancellationException;
 import org.eclipse.core.resources.IContainer;
 import org.eclipse.core.resources.IProject;
 import org.eclipse.core.resources.IProjectDescription;
@@ -24,6 +35,7 @@ import org.eclipse.core.runtime.IProgressMonitor;
 import org.eclipse.core.runtime.Path;
 import org.eclipse.team.core.RepositoryProvider;
 import org.eclipse.team.core.TeamException;
+import jp.updateit.editroom.subclipse.core.ExistingFolderCleanup;
 import jp.updateit.subclipse.core.ISVNCoreConstants;
 import jp.updateit.subclipse.core.ISVNLocalFolder;
 import jp.updateit.subclipse.core.ISVNRemoteFolder;
@@ -304,10 +316,14 @@ public class CheckoutCommand implements ISVNCommand {
       } else if (project != null) {
         // Make sure there is no directory in the local file system.
         File location = new File(project.getParent().getLocation().toFile(), project.getName());
-        if (location.exists()) {
-          deepDelete(location);
+        // A checkout into another directory does not use this folder, so it must not delete it.
+        if ((destPath == null || destPath.getAbsoluteFile().equals(location.getAbsoluteFile()))
+            && Files.exists(location.toPath(), LinkOption.NOFOLLOW_LINKS)) {
+          deleteExistingFolder(location, monitor);
         }
       }
+    } catch (SVNException e) {
+      throw e; // Wrapping it again would lose the cancellation flag.
     } catch (CoreException e) {
       throw SVNException.wrapException(e);
     } finally {
@@ -319,16 +335,23 @@ public class CheckoutCommand implements ISVNCommand {
   }
 
   /*
-   * delete a folder recursively
+   * Delete the existing folder, but not the targets of links. Stop the checkout on failure.
    */
-  private void deepDelete(File resource) {
-    if (resource.isDirectory()) {
-      File[] fileList = resource.listFiles();
-      for (int i = 0; i < fileList.length; i++) {
-        deepDelete(fileList[i]);
-      }
+  private void deleteExistingFolder(File location, IProgressMonitor monitor) throws SVNException {
+    try {
+      ExistingFolderCleanup.delete(
+          location.toPath(), () -> monitor != null && monitor.isCanceled());
+    } catch (CancellationException e) {
+      throw new SVNException(Policy.bind("CheckoutCommand.cleanupCanceled"), true); // $NON-NLS-1$
+    } catch (NotDirectoryException e) {
+      throw new SVNException(
+          Policy.bind("CheckoutCommand.destinationIsLink", location.getPath()), e); // $NON-NLS-1$
+    } catch (IOException e) {
+      throw new SVNException(
+          Policy.bind(
+              "CheckoutCommand.cleanupFailed", location.getPath(), e.toString()), // $NON-NLS-1$
+          e);
     }
-    resource.delete();
   }
 
   /*
