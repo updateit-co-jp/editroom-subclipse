@@ -2,9 +2,9 @@
 <?compositeArtifactRepository version='1.0.0'?>
 <repository name="editroom-subclipse (preview channel)" type="org.eclipse.equinox.internal.p2.artifact.repository.CompositeArtifactRepository" version="1.0.0">
   <properties size="1">
-    <property name="p2.timestamp" value="1798017707000"/>
+    <property name="p2.timestamp" value="1798076196053"/>
   </properties>
   <children size="1">
-    <child location="../v5.0.0-dev905/"/>
+    <child location="../v5.0.0-dev906/"/>
   </children>
 </repository>
