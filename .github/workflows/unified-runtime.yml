@@ -18,6 +18,16 @@ on:
         description: Run ID that holds the archive
         required: true
         type: string
+      archive-sha:
+        description: Expected candidate ZIP SHA-256
+        required: false
+        type: string
+        default: ''
+      record-stable-evidence:
+        description: Record exact archive identity after each successful Stable runtime
+        required: false
+        type: boolean
+        default: false
   # Started by the build of a development pre-release, which does not wait for the result.
   workflow_dispatch:
     inputs:
@@ -75,11 +85,18 @@ jobs:
         path: verified-preview
     - name: Check the exact tested commit and candidate ZIP
       shell: bash
+      env:
+        EXPECTED_SOURCE: ${{ inputs.source }}
+        EXPECTED_SHA: ${{ inputs.archive-sha }}
       run: |
         set -euo pipefail
         TESTED_COMMIT=$(git rev-parse HEAD)
+        test "$TESTED_COMMIT" = "$EXPECTED_SOURCE"
         cd verified-preview
         test "$(cat source.sha)" = "$TESTED_COMMIT"
+        if [[ -n "$EXPECTED_SHA" ]]; then
+          test "$(cat candidate.sha256)" = "$EXPECTED_SHA  candidate.zip"
+        fi
         if [[ "$RUNNER_OS" == macOS ]]; then
           shasum -a 256 -c candidate.sha256
         else
@@ -158,3 +175,27 @@ jobs:
     - name: Check first-open Team Commit keyboard input in Cocoa
       if: matrix.os == 'macos' && matrix.arch == 'aarch64'
       run: bash releng/javahl/test-mac-commit-input.sh verified-preview/candidate.zip
+
+    - name: Record stable runtime evidence
+      if: inputs.record-stable-evidence == true
+      shell: bash
+      env:
+        EXPECTED_SOURCE: ${{ inputs.source }}
+        EXPECTED_SHA: ${{ inputs.archive-sha }}
+        ARCHIVE_ID: ${{ inputs.archive-id }}
+        ARCHIVE_RUN: ${{ inputs.archive-run }}
+        OS: ${{ matrix.os }}
+        ARCH: ${{ matrix.arch }}
+      run: |
+        python -B releng/stable-runtime-gate.py write-proof \
+          --source "$EXPECTED_SOURCE" --sha256 "$EXPECTED_SHA" \
+          --archive-id "$ARCHIVE_ID" --archive-run "$ARCHIVE_RUN" \
+          --candidate verified-preview --os "$OS" --arch "$ARCH"
+
+    - name: Upload stable runtime evidence
+      if: inputs.record-stable-evidence == true
+      uses: actions/upload-artifact@v5
+      with:
+        name: stable-runtime-proof-${{ matrix.os }}-${{ matrix.arch }}-attempt-${{ github.run_attempt }}
+        path: verified-runtime/runtime-proof.json
+        if-no-files-found: error

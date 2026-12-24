@@ -18,3 +18,4 @@ java -cp "$classes" jp.updateit.subclipse.graph.dialogs.GraphImageNameTest
 python3 -B releng/tests/test_unified_visibility.py
 python3 -B releng/tests/test_svnkit_free_site.py
 python3 -B releng/release-plan.py --test
+python3 -B releng/tests/test_stable_runtime_gate.py
