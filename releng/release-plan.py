@@ -25,9 +25,9 @@ def product_base():
 
 
 def plan(tag, base=None):
-    match = re.fullmatch(rf"({VERSION})(?:-({PREVIEW}))?", tag)
+    match = re.fullmatch(rf"({VERSION})(?:\.release|-({PREVIEW}))", tag)
     if not match:
-        raise ValueError(f"invalid release tag: {tag}")
+        raise ValueError(f"expected vX.Y.Z.release or a pre-release tag: {tag}")
     product, label = match[1][1:], match[2]
     if base is not None and product != base:
         raise ValueError(f"tag {tag} must match the source product version {base}")
@@ -53,7 +53,7 @@ if __name__ == "__main__":
     if sys.argv[1:] == ["--test"]:
         keys = ("prerelease", "native-previews", "native-test-waived", "unified-p2", "dev-release")
         for tag, expected in [
-            ("v5.0.0", (False, False, False, True, False)),
+            ("v5.0.0.release", (False, False, False, True, False)),
             ("v5.0.0-dev001", (True, False, False, True, True)),
             ("v5.0.0-dev005", (True, False, False, True, True)),
             ("v5.0.0-dev011", (True, False, False, True, True)),
@@ -63,7 +63,8 @@ if __name__ == "__main__":
         ]:
             assert tuple(plan(tag)[key] for key in keys) == expected
         for tag in [
-            "main", "v5.0.0-release", "v5.0.0-dev000", "v5.0.0-dev1000",
+            "main", "v5.0.0", "v.5.0.0.release", "v5.0.0.relrease", "v5.0.0.RELEASE",
+            "v5.0.1.release", "v5.0.0-release", "v5.0.0-dev000", "v5.0.0-dev1000",
             "v5.0.0-DEV011", "v5.0.0-dev011.1", "v5.0.0-dev", "v5.0.1-dev011",
             *(f"v5.0.0-dev{old}" for old in range(1, 11)),
         ]:
@@ -75,9 +76,9 @@ if __name__ == "__main__":
                 raise AssertionError(f"invalid or retired release tag accepted: {tag}")
         assert plan("v5.0.0-dev011", "5.0.0")["product-version"] == "5.0.0.dev011"
         assert plan("v5.0.0-dev901", "5.0.0")["product-version"] == "5.0.0.dev901"
-        assert plan("v5.0.0", "5.0.0")["product-version"] == "5.0.0.release"
+        assert plan("v5.0.0.release", "5.0.0")["product-version"] == "5.0.0.release"
         assert plan("v5.0.0-RC.1", "5.0.0")["product-version"] == "5.0.0.RC_1"
-        assert "RC_1" < "dev902" < plan("v5.0.0", "5.0.0")["qualifier"]
+        assert "RC_1" < "dev902" < plan("v5.0.0.release", "5.0.0")["qualifier"]
         # p2 compares these OSGi qualifiers as strings, so fixed width must match numeric order.
         qualifiers = [plan(f"v5.0.0-dev{n:03d}")["qualifier"] for n in range(1, 1000)]
         assert qualifiers == sorted(set(qualifiers))

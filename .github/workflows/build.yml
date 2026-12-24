@@ -10,7 +10,7 @@ on:
 
   push:
     branches: [ master ]
-    tags: [ 'v*.*.*' ]
+    tags: [ 'v*.*.*.release', 'v*.*.*-*' ]
 
   workflow_dispatch:
     inputs:
@@ -81,6 +81,10 @@ jobs:
         fi
         # A dispatch can check out an old tag with the old planner. Enforce the
         # current naming rule here as well to prevent publishing old-format tags from it.
+        if [[ "$RELEASE_TAG" != *-* && "$RELEASE_TAG" != *.release ]]; then
+          echo "::error::Stable tags must end in .release (vX.Y.Z.release)"
+          exit 1
+        fi
         label="${RELEASE_TAG#*-}"
         if [[ "${label,,}" == dev* && ( ! "$label" =~ ^dev[0-9]{3}$ || "$label" == dev000 ) ]]; then
           echo "::error::Development tags must end in -dev001 through -dev999"
