@@ -1,0 +1,119 @@
+<!doctype html>
+<!-- JA text reviewed: 804bda26930bd846f755618ed53473bb3ff4738ad4b7275d30871b7cc06d3a10 -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>editroom-subclipse | Keep using SVN in Eclipse</title>
+  <meta name="description" content="A JavaHL-only SVN plug-in for Eclipse. Compare it with upstream Subclipse and learn how to install the stable release.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="editroom-subclipse | Keep using SVN in Eclipse">
+  <meta property="og:url" content="https://updateit-co-jp.github.io/editroom-subclipse/en/">
+  <meta property="og:image" content="https://updateit-co-jp.github.io/editroom-subclipse/en/banner.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="../mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../style.css">
+  <link rel="alternate" hreflang="ja" href="https://updateit-co-jp.github.io/editroom-subclipse/">
+  <link rel="alternate" hreflang="en" href="https://updateit-co-jp.github.io/editroom-subclipse/en/">
+</head>
+<body id="top" class="branded home">
+  <a class="skip" href="#main">Skip to content</a>
+  <header>
+    <div class="wrap bar">
+      <a class="brand" href="./"><img src="../mark.svg" alt="" width="32" height="32">editroom-subclipse</a>
+      <nav aria-label="Main navigation">
+        <a href="./#comparison">Compare with upstream</a>
+        <a href="install/">Installation</a>
+        <a href="https://github.com/updateit-co-jp/editroom-subclipse">GitHub</a>
+        <a class="language" lang="ja" hreflang="ja" href="../">日本語</a>
+      </nav>
+    </div>
+  </header>
+  <main id="main">
+    <section class="hero">
+      <div class="wrap intro">
+        <div>
+          <h1><span>Keep using SVN</span> <span>in Eclipse</span></h1>
+          <p class="lead">editroom-subclipse is a fork of Subclipse, the Subversion plug-in for Eclipse. It is maintained independently by update it, Inc.</p>
+          <div class="actions">
+            <a class="button" href="install/">Installation guide</a>
+            <a class="source" href="#comparison">Compare with upstream ↓</a>
+          </div>
+          <p class="fine">Latest stable release: <a href="https://github.com/updateit-co-jp/editroom-subclipse/releases/tag/v5.0.0.release">v5.0.0.release</a> (December 24, 2026). For evaluation builds, see the <a href="prerelease/">pre-release guide</a>.</p>
+        </div>
+        <svg class="ring" viewBox="10 11 43 43" aria-hidden="true" focusable="false">
+          <circle cx="31" cy="33" r="20" fill="#f2faf7"/>
+          <circle cx="28.5" cy="35.5" r="15.5" fill="var(--brand)"/>
+          <circle cx="45" cy="19" r="10.5" fill="var(--brand)"/>
+          <circle cx="45" cy="19" r="7" fill="#ffc45e"/>
+        </svg>
+      </div>
+    </section>
+    <section id="comparison" class="wrap section">
+      <span id="development"></span>
+      <span id="features"></span>
+      <h2 id="comparison-heading">How does this fork differ from upstream Subclipse?</h2>
+      <p class="section-lead">When upstream Subclipse updates became less frequent, we forked the project. We continue to fix bugs we encounter in day-to-day development and make the plug-in easier to use.</p>
+      <table class="diff-table" aria-labelledby="comparison-heading">
+        <colgroup><col class="diff-topic"><col><col></colgroup>
+        <thead>
+          <tr><th scope="col">Feature</th><th scope="col">Upstream Subclipse</th><th scope="col">editroom-subclipse</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th scope="row">SVN connec&shy;tion</th>
+            <td>Recom&shy;mends JavaHL. You can also <a href="https://github.com/subclipse/subclipse/blob/776381af0ad1174e5db82f052194c71a7fb0cce4/README.md#svnkit">install SVNKit separately</a>.</td>
+            <td>Uses JavaHL only. It neither bundles SVNKit nor falls back to it if JavaHL is unavailable.</td>
+          </tr>
+          <tr>
+            <th scope="row">Require&shy;ments</th>
+            <td>See the <a href="https://github.com/subclipse/subclipse/wiki">upstream documen&shy;tation</a> for supported environ&shy;ments.</td>
+            <td>Currently requires Eclipse 4.36 (2025-06) or later, running on Java 21 or later.</td>
+          </tr>
+          <tr>
+            <th scope="row">Installa&shy;tion</th>
+            <td>Install from the <a href="https://github.com/subclipse/subclipse/discussions/157">upstream update site</a> or Eclipse Market&shy;place.</td>
+            <td>Follow the <a href="install/">installation guide</a> to use the stable update site or the combined p2 ZIP. Both serve all supported operating systems.</td>
+          </tr>
+          <tr>
+            <th scope="row">JavaHL and extra fea&shy;tures</th>
+            <td>Install JavaHL, Revision Graph and Mylyn integration separately as needed.</td>
+            <td>The core includes Revision Graph and Mylyn integration. If you select the optional JavaHL feature, Eclipse installs only the libraries for your supported Linux, Windows or macOS platform and CPU.</td>
+          </tr>
+          <tr>
+            <th scope="row">Every&shy;day opera&shy;tions</th>
+            <td colspan="2">Both let you check out, update and commit from Eclipse, and view history and diffs.</td>
+          </tr>
+          <tr>
+            <th scope="row">Writing patches</th>
+            <td>When writing a patch to a file, upstream <a href="https://github.com/subclipse/subclipse/blob/776381af0ad1174e5db82f052194c71a7fb0cce4/bundles/subclipse.ui/src/org/tigris/subversion/subclipse/ui/wizards/generatediff/GenerateDiffFileOperation.java#L118-L124">opens the destination before generating the diff</a>.</td>
+            <td>Replaces the file only after generating the patch successfully. <a href="https://github.com/updateit-co-jp/editroom-subclipse/pull/159">Failure, cancellation or an empty diff leaves the existing file intact</a>.</td>
+          </tr>
+          <tr>
+            <th scope="row">SVN prefer&shy;ences</th>
+            <td>Configure connec&shy;tions, history retrieval and other options under Team → SVN.</td>
+            <td>Fixes Japanese labels and the Restore Defaults action. Invalid history limits can no longer be saved.</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+  </main>
+  <footer>
+    <div class="wrap">
+      <nav class="editroom" aria-label="EDITROOM">
+        <p class="editroom__about"><img src="../editroom.svg" alt="EDITROOM" width="112" height="29"><span lang="en">OSS projects by update it, Inc.</span></p>
+        <ul class="editroom__products" role="list">
+          <li><a href="https://updateit-co-jp.github.io/editroom-tracmoon/">trac moon</a></li>
+          <li><a href="./">editroom-subclipse</a></li>
+          <li><a href="https://updateit-co-jp.github.io/editroom-mc-chappy/">MC-Chappy</a></li>
+        </ul>
+      </nav>
+      <nav class="links footer-product" aria-label="editroom-subclipse">
+        <a href="https://github.com/subclipse/subclipse">Upstream Subclipse</a>
+        <a href="https://github.com/updateit-co-jp/editroom-subclipse/blob/v5.0.0.release/LICENSE.md">License</a>
+      </nav>
+    </div>
+  </footer>
+</body>
+</html>

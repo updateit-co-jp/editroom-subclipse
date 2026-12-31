@@ -1,0 +1,118 @@
+<!doctype html>
+<!-- JA text reviewed: a344ebb4a124635bf5ac2ed44ad442c4fdd5b75d33297f9b94f5d4387bc22ca8 -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Installation guide | editroom-subclipse</title>
+  <meta name="description" content="Install the stable Eclipse plug-in from its update site or ZIP, check JavaHL requirements, or switch from upstream Subclipse.">
+  <link rel="icon" href="../../mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../../style.css">
+  <link rel="alternate" hreflang="ja" href="https://updateit-co-jp.github.io/editroom-subclipse/install/">
+  <link rel="alternate" hreflang="en" href="https://updateit-co-jp.github.io/editroom-subclipse/en/install/">
+</head>
+<body id="top" class="branded">
+  <a class="skip" href="#main">Skip to content</a>
+  <header>
+    <div class="wrap bar">
+      <a class="brand" href="../"><img src="../../mark.svg" alt="" width="32" height="32">editroom-subclipse</a>
+      <nav aria-label="Main navigation">
+        <a href="../#comparison">Compare with upstream</a>
+        <a href="./">Installation</a>
+        <a href="https://github.com/updateit-co-jp/editroom-subclipse">GitHub</a>
+        <a class="language" lang="ja" hreflang="ja" href="../../install/">日本語</a>
+      </nav>
+    </div>
+  </header>
+  <main id="main">
+    <section class="hero">
+      <div class="wrap guide-head">
+        <p class="crumb"><a href="../">editroom-subclipse</a> / Installation</p>
+        <h1>Installation guide</h1>
+        <p class="lead">Install the stable release of editroom-subclipse in Eclipse. You do not need to search Eclipse Marketplace.</p>
+        <p class="release-note"><strong>Latest stable release: v5.0.0.release</strong> (December 24, 2026). <a href="https://github.com/updateit-co-jp/editroom-subclipse/releases/tag/v5.0.0.release">Release notes and downloads</a> / <a href="../prerelease/">Pre-release guide (evaluation only)</a></p>
+        <p class="release-note"><strong>Already using upstream Subclipse?</strong> To install this fork in the same Eclipse installation, first uninstall upstream Subclipse and restart Eclipse. See <a href="#switch-from-upstream">Switching from upstream Subclipse</a>.</p>
+        <nav class="contents" aria-label="On this page"><a href="#before">Requirements</a><a href="#sources">Update site</a><a href="#steps">Installation</a><a href="#archive">ZIP</a><a href="#check">Verification</a></nav>
+      </div>
+    </section>
+    <section class="wrap row" id="before">
+      <div><p class="kicker">01 / Preparation</p><h2>Before you start</h2></div>
+      <div><p>The current requirements are <strong>Eclipse 4.36 (2025-06) or later, running on Java 21 or later</strong>. Check the release notes for the version you are installing. You do not need to change the Java settings of projects in your workspace.</p>
+      <p class="fine">This fork uses JavaHL only. If your distribution requires a separate JavaHL installation, provide the Eclipse adapter and native libraries for your OS and CPU. SVNKit is not supported.</p>
+      <p class="fine">If you installed a pre-release, uninstall it and restart Eclipse before installing the stable release from scratch. Disable the preview update site and register the stable URL below.</p></div>
+    </section>
+    <section class="wrap row" id="sources">
+      <div><p class="kicker">02 / Downloads</p><h2>Choose a stable distribution</h2></div>
+      <div>
+        <p>Use the same stable update site below on all supported operating systems. Keep this URL registered for future stable updates. The current release is v5.0.0.release.</p>
+        <p class="url-label"><a href="../../updates/stable/">Stable p2 URL to register in Eclipse</a> · <a href="../update-sites/stable/">Update site notes</a></p>
+        <code class="repo-url" id="url-stable">https://updateit-co-jp.github.io/editroom-subclipse/updates/stable/</code>
+        <p>Revision Graph and Mylyn integration are included in the core. JavaHL is optional. If selected, Eclipse installs only the libraries for the OS and CPU it is running on.</p>
+        <dl class="downloads">
+          <div><dt>Linux GTK x86_64</dt><dd>The operating system must provide shared libraries including APR, APR-util and Serf.</dd></div>
+          <div><dt>Windows x86_64</dt><dd>Install the Microsoft Visual C++ Redistributable (x64) separately.</dd></div>
+          <div><dt>macOS 15 Sequoia or later (Apple Silicon / Intel)</dt><dd>Use Eclipse and a Java runtime built for the same CPU architecture. JavaHL is bundled for both architectures.</dd></div>
+        </dl>
+        <p class="fine">v5.0.0.release passed runtime tests on Linux x86_64, Windows x86_64 and macOS Apple Silicon. No GitHub Actions runner was assigned for macOS Intel, so those tests did not run and that platform remains unverified. See the <a href="https://github.com/updateit-co-jp/editroom-subclipse/releases/tag/v5.0.0.release">release notes</a> for details.</p>
+        <p>If JavaHL is not bundled for your platform or you do not select it, you need a compatible external JavaHL installation for SVN operations.</p>
+      </div>
+    </section>
+    <section class="wrap row" id="steps">
+      <div><p class="kicker">03 / Eclipse</p><h2>Install from the update site</h2></div>
+      <div><ol class="steps">
+        <li>Open <strong>Help → Install New Software…</strong> in Eclipse and select <strong>Add…</strong>.</li>
+        <li>Enter a name such as “editroom-subclipse” and paste the shared update site URL above into <strong>Location</strong>. Do not use the URL of this guide or of the GitHub release page.</li>
+        <li>Select the registered site under “Work with”. In the “Subclipse” category, select <strong>editroom-subclipse</strong> (the core) and, to use the bundled JavaHL, <strong>editroom-subclipse JavaHL (Optional)</strong>. Selecting JavaHL alone also installs the core. Even “Select All” installs libraries only for the matching OS and CPU.</li>
+        <li>Enable “Contact all update sites during install to find required software” so Eclipse can retrieve missing dependencies from its official update sites. Review the dependencies, licenses and features to install, complete the installation, and restart Eclipse.</li>
+        <li><strong>Signatures:</strong> The stable release's Eclipse plug-in JARs are unsigned. If Eclipse asks whether to trust the content, check the source, the contents and your organization's policy. Do not install it where signatures are required.</li>
+      </ol><p class="fine"><a href="https://help.eclipse.org/latest/topic/org.eclipse.platform.doc.user/tasks/tasks-127.htm">Eclipse Help: adding an update site ↗</a></p></div>
+    </section>
+    <section class="wrap row" id="archive">
+      <div><p class="kicker">04 / Archive</p><h2>Install from a ZIP file</h2></div>
+      <div>
+        <p>Download the <a href="https://github.com/updateit-co-jp/editroom-subclipse/releases/download/v5.0.0.release/subclipse-v5.0.0.release.zip">combined p2 ZIP for v5.0.0.release</a> and its <a href="https://github.com/updateit-co-jp/editroom-subclipse/releases/download/v5.0.0.release/subclipse-v5.0.0.release.zip.sha256">SHA-256 checksum</a>, then verify the checksum. A match verifies the file, not the publisher's signature. The <strong>Source code</strong> archives and the Dropins ZIP for administrators are not for p2 installation.</p>
+        <p>Installing from a ZIP still requires an internet connection if a dependency is missing.</p>
+        <p>Choose Install New Software… → Add… → Archive… in Eclipse and select the ZIP without extracting it. Continue from step 3 of <a href="#steps">Install from the update site</a>.</p>
+      </div>
+    </section>
+    <section class="wrap row" id="switch-from-upstream">
+      <div><p class="kicker">05 / Migration</p><h2>Switch from upstream Subclipse</h2></div>
+      <div>
+        <p>To use the same Eclipse installation, remove upstream Subclipse first rather than installing over it. To try the fork without changing your setup, use a separate Eclipse installation and a separate workspace.</p>
+        <ol class="steps">
+          <li><strong>Back up and prepare.</strong> Back up your current Eclipse configuration, workspace and working copies, especially uncommitted changes. If you used SVNKit, you need JavaHL to switch. Check the <a href="#before">JavaHL requirements</a> first.</li>
+          <li><strong>Uninstall upstream Subclipse.</strong> Open About Eclipse → Installation Details → Installed Software, select upstream Subclipse and click Uninstall. Also remove upstream Revision Graph and Mylyn integration if installed. This fork cannot use a separately installed SVNKit.</li>
+          <li><strong>Restart before installing.</strong> Restart Eclipse and check that upstream Subclipse is no longer installed. Under Preferences → Install/Update → Available Software Sites, disable the upstream update site. Then install from <a href="#steps">this fork's update site</a> or its <a href="#archive">release ZIP</a>.</li>
+        </ol>
+        <p class="fine">If you manually unpacked upstream Subclipse into <code>dropins/</code>, quit Eclipse and move aside only the files you added for it. Do not delete the entire <code>dropins/</code> directory.</p>
+        <p class="fine"><a href="https://help.eclipse.org/latest/topic/org.eclipse.platform.doc.user/tasks/tasks-126.htm">Eclipse Help: uninstalling software ↗</a></p>
+      </div>
+    </section>
+    <section class="wrap row" id="check">
+      <div><p class="kicker">06 / Verification</p><h2>Check the installation</h2></div>
+      <div><ol class="steps">
+      <li>In Installation Details, check that the core and the features you selected are installed.</li>
+      <li>Open Team → SVN in Preferences and check that JavaHL is available. If it fails to load, check the Eclipse Error Log and the requirements for the version you installed.</li>
+      <li>Check that you can browse an SVN repository and check out a working copy. Report problems in <a href="https://github.com/updateit-co-jp/editroom-subclipse/issues">this fork's issue tracker</a>. Include your OS and CPU, Eclipse version, Java runtime version, distribution name and steps to reproduce. Do not include credentials or internal URLs.</li>
+      </ol></div>
+    </section>
+  </main>
+  <footer>
+    <div class="wrap">
+      <nav class="editroom" aria-label="EDITROOM">
+        <p class="editroom__about"><img src="../../editroom.svg" alt="EDITROOM" width="112" height="29"><span lang="en">OSS projects by update it, Inc.</span></p>
+        <ul class="editroom__products" role="list">
+          <li><a href="https://updateit-co-jp.github.io/editroom-tracmoon/">trac moon</a></li>
+          <li><a href="../">editroom-subclipse</a></li>
+          <li><a href="https://updateit-co-jp.github.io/editroom-mc-chappy/">MC-Chappy</a></li>
+        </ul>
+      </nav>
+      <nav class="links footer-product" aria-label="editroom-subclipse">
+        <a href="https://github.com/subclipse/subclipse">Upstream Subclipse</a>
+        <a href="https://github.com/updateit-co-jp/editroom-subclipse/blob/v5.0.0.release/LICENSE.md">License</a>
+      </nav>
+    </div>
+  </footer>
+</body>
+</html>

@@ -1,0 +1,88 @@
+<!doctype html>
+<!-- JA text reviewed: f18d59309c2c18d7a8959b7a873b9c2433dc72a03c65e16eb708884f5b1ab581 -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Pre-releases (evaluation only) | editroom-subclipse</title>
+  <meta name="description" content="Installation instructions and downloads for published editroom-subclipse evaluation builds, separate from the stable release.">
+  <link rel="icon" href="../../mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../../style.css">
+  <link rel="alternate" hreflang="ja" href="https://updateit-co-jp.github.io/editroom-subclipse/prerelease/">
+  <link rel="alternate" hreflang="en" href="https://updateit-co-jp.github.io/editroom-subclipse/en/prerelease/">
+</head>
+<body id="top" class="branded">
+  <a class="skip" href="#main">Skip to content</a>
+  <header>
+    <div class="wrap bar">
+      <a class="brand" href="../"><img src="../../mark.svg" alt="" width="32" height="32">editroom-subclipse</a>
+      <nav aria-label="Main navigation">
+        <a href="../#comparison">Compare with upstream</a>
+        <a href="../install/">Installation</a>
+        <a href="https://github.com/updateit-co-jp/editroom-subclipse">GitHub</a>
+        <a class="language" lang="ja" hreflang="ja" href="../../prerelease/">日本語</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="hero">
+      <div class="wrap guide-head">
+        <p class="crumb"><a href="../">editroom-subclipse</a> / Pre-releases</p>
+        <h1>Pre-releases (evaluation only)</h1>
+        <p class="lead">This is not a stable release. Try it in a separate Eclipse installation and workspace, not in your everyday environment.</p>
+        <p class="release-note"><strong>No update available for your evaluation build?</strong> Uninstall the current pre-release, restart Eclipse and install the new version from scratch. If you registered an older update site, replace its URL with the shared URL below. If upstream Subclipse is installed, follow the instructions for <a href="../install/#switch-from-upstream">switching from upstream</a>.</p>
+      </div>
+    </section>
+    <section class="wrap section" id="assets">
+      <h2>Preview update site</h2>
+      <p class="summary">The latest pre-release is <strong>v5.0.0-dev908</strong>. It targets Eclipse 4.36 (2025-06) or later, running on Java 21 or later. The preview update site is separate from the stable update site.</p>
+      <p class="url-label"><a href="../../updates/preview/">Preview p2 URL to register in Eclipse</a> · <a href="../update-sites/preview/">Update site notes</a></p>
+      <code class="repo-url" id="url-preview">https://updateit-co-jp.github.io/editroom-subclipse/updates/preview/</code>
+      <ol class="steps">
+        <li>In Help → Install New Software… → Add…, paste the URL above into “Location”. You do not need a separate URL for each OS.</li>
+        <li>Under “Subclipse”, Eclipse lists two features. <strong>editroom-subclipse</strong> includes the core, Revision Graph and Mylyn integration. To use the bundled JavaHL, also select <strong>editroom-subclipse JavaHL (Optional)</strong>. Selecting JavaHL alone also installs the core.</li>
+        <li>Review the dependencies and features to install. Restart Eclipse after installation.</li>
+      </ol>
+      <p class="fine">Even with “Select All”, Eclipse installs JavaHL only for its OS and CPU. If you do not select JavaHL or it is not bundled for your platform, you need compatible external JavaHL libraries for SVN operations.</p>
+      <p class="fine">The initial installation requires an internet connection to fetch missing dependencies from the official Eclipse update sites. Enable “Contact all update sites during install to find required software”. You do not need to register another update site manually.</p>
+      <p class="fine">Pre-release builds are not required to be signed and may be unsigned. Do not install them in environments that require signatures.</p>
+    </section>
+    <section class="wrap row" id="requirements">
+      <div><p class="kicker">JavaHL</p><h2>Platforms covered by the bundled JavaHL</h2></div>
+      <div>
+        <dl class="downloads">
+          <div><dt>Linux GTK x86_64</dt><dd>The operating system must provide shared libraries including APR, APR-util and Serf.</dd></div>
+          <div><dt>Windows x86_64</dt><dd>Install the Microsoft Visual C++ Redistributable (x64) separately.</dd></div>
+          <div><dt>macOS 15 Sequoia or later (Apple Silicon / Intel)</dt><dd>Use Eclipse and a Java runtime built for the same CPU architecture. JavaHL is bundled for both architectures. See the <a href="https://github.com/updateit-co-jp/editroom-subclipse/releases/tag/v5.0.0-dev908">dev908 release notes</a> for which platforms were tested.</dd></div>
+        </dl>
+        <p>Even if JavaHL is not bundled for your platform, you can select the core if its requirements are met. SVN operations that use JavaHL need a compatible adapter and native libraries.</p>
+      </div>
+    </section>
+    <section class="wrap row" id="archive">
+      <div><p class="kicker">v5.0.0-dev908</p><h2>Install from a ZIP file</h2></div>
+      <div>
+        <p>Download the <a href="https://github.com/updateit-co-jp/editroom-subclipse/releases/download/v5.0.0-dev908/subclipse-v5.0.0-dev908.zip">combined p2 ZIP</a> and its <a href="https://github.com/updateit-co-jp/editroom-subclipse/releases/download/v5.0.0-dev908/subclipse-v5.0.0-dev908.zip.sha256">SHA-256 checksum</a>, then verify the checksum. Choose Install New Software… → Add… → Archive… and select the ZIP without extracting it. Select the same features as for the update site. An internet connection is still required if dependencies are missing.</p>
+        <p class="fine"><a href="https://github.com/updateit-co-jp/editroom-subclipse/releases/tag/v5.0.0-dev908">Pre-release notes and downloads ↗</a></p>
+      </div>
+    </section>
+  </main>
+  <footer>
+    <div class="wrap">
+      <nav class="editroom" aria-label="EDITROOM">
+        <p class="editroom__about"><img src="../../editroom.svg" alt="EDITROOM" width="112" height="29"><span lang="en">OSS projects by update it, Inc.</span></p>
+        <ul class="editroom__products" role="list">
+          <li><a href="https://updateit-co-jp.github.io/editroom-tracmoon/">trac moon</a></li>
+          <li><a href="../">editroom-subclipse</a></li>
+          <li><a href="https://updateit-co-jp.github.io/editroom-mc-chappy/">MC-Chappy</a></li>
+        </ul>
+      </nav>
+      <nav class="links footer-product" aria-label="editroom-subclipse">
+        <a href="https://github.com/subclipse/subclipse">Upstream Subclipse</a>
+        <a href="https://github.com/updateit-co-jp/editroom-subclipse/blob/v5.0.0-dev908/LICENSE.md">License</a>
+      </nav>
+    </div>
+  </footer>
+</body>
+</html>
