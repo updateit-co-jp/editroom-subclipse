@@ -15,3 +15,11 @@
 ## 製品アイコンとバナーを更新する
 
 `mark.svg` の原稿は `master` の [`releng/icon-source/udi-subclipse/`](https://github.com/updateit-co-jp/editroom-subclipse/tree/master/releng/icon-source/udi-subclipse) にあります。同じファイルをコピーし、トップに直接書いたマークも同じ図形にそろえます。SNS 共有用の `banner.png` は、サイトの名称を入れた [`artwork/banner.svg`](artwork/banner.svg) を 1280×640 で書き出します。アプリや配布物側の名称と揃える必要はありません。
+
+## 日本語と英語の案内を一緒に更新する
+
+日本語を正本とし、トップ、`install/`、`prerelease/` を変更するときは `en/` 以下の同じページにも反映します。現行の `updates/stable/`・`updates/preview/` のブラウザ向け説明は、それぞれ `en/update-sites/stable/`・`en/update-sites/preview/` が英訳です。Eclipse に登録する URL、p2 メタデータ、版固定の過去の配布先は共通のままです。`en/` を配布 URL に加えないでください。ビルドやブラウザでの自動翻訳は不要です。
+
+1. 本文・表・注意点・ページタイトル・説明・リンクを日英で照合します。版番号、動作要件、テスト未実施の扱い、アーカイブとチェックサムのリンクは特に確認してください。
+2. ページを追加するときは、両言語のヘッダーに同じ内容のページへの切替を、head に日英双方の `rel="alternate"` を設定し、`tests/test_english_pages.py` の `PAIRS` に組を追加します。
+3. `python3 -B -m unittest discover -s tests -v` で、プロジェクト配下の内部リンク・アンカー、配布 URL、言語切替、日英の項目・公開版番号を検査します。日本語の本文・説明・ラベルが変わった場合は、英訳を確認してから、テストが期待値として示すハッシュを英語 HTML 冒頭の `JA text reviewed` に記録します。ハッシュは原文の更新の検知用で、翻訳の正しさを判定するものではありません。
