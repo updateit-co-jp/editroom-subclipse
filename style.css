@@ -252,6 +252,14 @@ code { font-family:ui-monospace,monospace; }
   .ring { width: 78%; margin: 2rem -6% -16% auto; }
 }
 
+/* English words need a wider heading column. Long words in the table carry &shy; for narrow screens. */
+.home:lang(en) h1 { font-size: clamp(2.4rem, 5.6vw, 4rem); }
+@media (max-width: 54rem) { .diff-topic:lang(en) { width: 30%; } }
+@media (max-width: 33rem) {
+  .diff-topic:lang(en) { width: 26%; }
+  .diff-table:lang(en) th { font-size: .8125rem; }
+}
+
 /* Shared EDITROOM footer: keep the markup and these rules the same on every EDITROOM site.
    The supplied SVG follows the page color scheme. */
 .editroom {
