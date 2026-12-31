@@ -14,7 +14,14 @@
 
 ## 製品アイコンとバナーを更新する
 
-`mark.svg` の原稿は `master` の [`releng/icon-source/udi-subclipse/`](https://github.com/updateit-co-jp/editroom-subclipse/tree/master/releng/icon-source/udi-subclipse) にあります。同じファイルをコピーし、トップに直接書いたマークも同じ図形にそろえます。SNS 共有用の `banner.png` は、サイトの名称を入れた [`artwork/banner.svg`](artwork/banner.svg) を 1280×640 で書き出します。アプリや配布物側の名称と揃える必要はありません。
+`mark.svg` の原稿は `master` の [`releng/icon-source/udi-subclipse/`](https://github.com/updateit-co-jp/editroom-subclipse/tree/master/releng/icon-source/udi-subclipse) にあります。同じファイルをコピーし、トップに直接書いたマークも同じ図形にそろえます。SNS 共有用の `banner.png` は、サイトの名称を入れた [`artwork/banner.svg`](artwork/banner.svg) を 1280×640 で書き出します。アプリや配布物側の名称と揃える必要はありません。英語トップの SNS 共有用画像は [英訳バナーの SVG](artwork/banner-en.svg) から `en/banner.png` に同じ 1280×640 で書き出します。日本語版の SVG と PNG は別のままにします。SVG の指定フォントは Noto Sans CJK JP です。Firefox ESR を使う場合も、リポジトリのルートから下記のように書き出せます（書き出し専用のプロファイルを使用します）。
+
+```sh
+profile=$(mktemp -d /var/tmp/subclipse-banner.XXXXXX)
+firefox-esr --headless --profile "$profile" --window-size 1280,640 --screenshot "$PWD/en/banner.png" "file://$PWD/artwork/banner-en.svg"
+```
+
+書き出した画像を表示し、文字やマークが切れたり重なったりしていないこと、日英トップの `og:image` がそれぞれの PNG を参照していることを確認してください。
 
 ## 日本語と英語の案内を一緒に更新する
 

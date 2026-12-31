@@ -1,11 +1,13 @@
 """Offline checks for the static GitHub Pages site. Run: python3 -m unittest discover -s tests"""
 import hashlib
 import re
+import struct
 import unittest
 from functools import cache
 from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import unquote, urljoin, urlsplit
+from xml.etree import ElementTree
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -128,6 +130,23 @@ class EnglishPages(unittest.TestCase):
                         self.assertTrue(target.is_file(), target)
                         if path.fragment:
                             self.assertIn(unquote(path.fragment), document(str(target.parent.relative_to(ROOT))).ids())
+
+    def test_language_specific_social_cards(self):
+        for route, image in (("", "banner.png"), ("en/", "en/banner.png")):
+            with self.subTest(route=route):
+                meta = {a.get("property"): a.get("content") for a in document(route).attrs("meta")}
+                self.assertEqual(meta["og:url"], SITE + route)
+                self.assertEqual(meta["og:image"], SITE + image)
+                png = (ROOT / image).read_bytes()
+                self.assertEqual(png[:8], b"\x89PNG\r\n\x1a\n")
+                self.assertEqual(png[12:16], b"IHDR")
+                self.assertEqual(struct.unpack(">II", png[16:24]), (1280, 640))
+        self.assertNotEqual((ROOT / "banner.png").read_bytes(), (ROOT / "en/banner.png").read_bytes())
+        namespace = {"svg": "http://www.w3.org/2000/svg"}
+        svg = ElementTree.parse(ROOT / "artwork/banner-en.svg").getroot()
+        self.assertEqual(svg.find("svg:title", namespace).text, "editroom-subclipse | Keep using SVN in Eclipse")
+        self.assertEqual([t.text for t in svg.findall("svg:text", namespace)],
+                         ["editroom-subclipse", "Keep using SVN", "in Eclipse", "update it, Inc."])
 
     def test_p2_urls_are_not_translated(self):
         for channel, guide in (("stable", "install/"), ("preview", "prerelease/")):
